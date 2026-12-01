@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Sync core for Oura API v2: OAuth2 refresh into a local DuckDB file, chunked pulls, and a process lock.
 - Package skeleton for `oura_lab` at version 0.0.0, with uv as the workflow.
 - Repository hygiene: ignore rules, a secret-scanning hook, and a privacy guard test.
 - Governance docs, architecture decision records, and GitHub templates.

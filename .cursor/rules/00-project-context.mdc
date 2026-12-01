@@ -12,7 +12,7 @@ This repository is code, docs, and synthetic fixtures. It is not a medical produ
 Phases:
 
 - Phase 0: Repository scaffold and project rules. Status: in progress.
-- Phase 1: Productize the existing pipeline (ingestion, analytics, validator, charts as a clean package with synthetic tests and CI). Status: not started.
+- Phase 1: Productize the existing pipeline (ingestion, analytics, validator, charts as a clean package with synthetic tests and CI). Status: in progress.
 - Phase 2: Coverage, warehouse and one-time historical backfill. Status: not started.
 - Phase 3: Analytics the Oura app does not offer (harden and extend). Status: not started.
 - Phase 4: Forecasts with measured error against observed values. Status: not started.
