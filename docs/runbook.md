@@ -16,7 +16,7 @@ Copy `.env.example` to `.env` and fill the values on the machine that runs the p
 | `OURA_CLIENT_SECRET` | yes | OAuth client secret. Sync fails if it is empty. |
 | `OURA_DATA_DIR` | yes | Directory outside this repository for the database, the token file, and the lock. |
 | `OURA_TIMEZONE` | no | IANA timezone name. Empty means `UTC`. |
-| `OURA_OVERLAP_DAYS` | no | Inclusive days an incremental sync pulls, ending today. Empty means 3. |
+| `OURA_OVERLAP_DAYS` | no | Days before today included with today. Empty means 3, so the window is 4 calendar days. |
 | `OURA_USER_AGENT` | no | `User-Agent` header. Empty means `oura-lab/<version>`. |
 | `OURA_INCLUDE_PERSONAL_INFO` | no | Set to `true` to request `personal_info`. Empty means off. See [privacy](privacy.md). |
 | `OURA_REDIRECT_URI` | no | Reserved for the OAuth authorization step. Sync does not read it. |
@@ -32,7 +32,7 @@ Put a token file at `tokens.json` inside `OURA_DATA_DIR` before the first sync. 
 
 The database file is `oura.duckdb` in the same directory. A lock file, `sync.lock`, stops a second sync. The second process exits with `another sync is already running`.
 
-Incremental sync pulls the overlap window up to today in `OURA_TIMEZONE`:
+Incremental sync pulls today plus the previous N days in `OURA_TIMEZONE`. N is `OURA_OVERLAP_DAYS` and defaults to 3, so the default window is 4 calendar days:
 
 ```bash
 uv run oura-lab sync

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- An incremental sync covers today plus the previous N days. The default of 3 is 4 calendar days.
+
 ### Added
 
 - Sync core for Oura API v2: OAuth2 refresh into a local DuckDB file, chunked pulls, and a process lock.

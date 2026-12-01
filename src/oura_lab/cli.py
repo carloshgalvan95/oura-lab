@@ -35,7 +35,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     sync_parser.add_argument(
         "--backfill",
         action="store_true",
-        help="Pull from 2018-01-01 instead of the recent overlap window.",
+        help="Pull from 2018-01-01 instead of today plus the previous overlap days.",
     )
     args = parser.parse_args(list(argv) if argv is not None else None)
     return _sync(backfill=bool(args.backfill))

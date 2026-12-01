@@ -61,7 +61,7 @@ def make_settings(
     Args:
         data_dir: Temporary directory for the test.
         timezone: Zone for the run. Defaults to UTC.
-        overlap_days: Inclusive days in an incremental window.
+        overlap_days: Days before today that an incremental sync also pulls.
         user_agent: Header sent on every request.
         include_personal_info: When true, personal_info is requested.
         client_id: Placeholder client id.

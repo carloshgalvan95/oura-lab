@@ -165,7 +165,8 @@ def _pull_all(
     today = datetime.fromtimestamp(now, settings.timezone).date()
     run_at = datetime.fromtimestamp(now, UTC)
     if mode == "incremental":
-        window_start = today - timedelta(days=settings.overlap_days - 1)
+        # Today plus the previous N days. N is 3 by default, so 4 calendar days.
+        window_start = today - timedelta(days=settings.overlap_days)
     else:
         window_start = BACKFILL_START
     connection = connect(settings.database_path)

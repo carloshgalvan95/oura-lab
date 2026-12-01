@@ -32,6 +32,8 @@ make check
 
 `uv sync --locked` creates a virtual environment from `uv.lock`. `make check` runs Ruff, the format check, mypy, and pytest with coverage.
 
+An incremental sync covers today plus the previous N days. N comes from `OURA_OVERLAP_DAYS` and defaults to 3, so the window is 4 calendar days. The command and the backfill are described in [docs/runbook.md](docs/runbook.md).
+
 Other targets are `make lint`, `make format`, `make typecheck`, `make test`, and `make install`. `make secrets` runs gitleaks when the binary is installed. I run that scan myself. See [docs/runbook.md](docs/runbook.md).
 
 ## Repository layout

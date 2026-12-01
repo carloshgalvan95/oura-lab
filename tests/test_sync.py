@@ -114,7 +114,7 @@ def test_date_chunks_cover_leap_day_and_the_new_year() -> None:
 
 
 def test_incremental_window_and_upsert(tmp_path: Path) -> None:
-    """An incremental run requests the overlap window and updates the same id."""
+    """An incremental run covers today plus the previous N days and updates the same id."""
     settings = _prepare(tmp_path)
     scores = iter([10, 80])
 
@@ -133,11 +133,11 @@ def test_incremental_window_and_upsert(tmp_path: Path) -> None:
     api.add(handler)
     _run(settings, api)
     queries = [api.query(request) for request in api.by_path("/daily_sleep")]
-    assert queries == [{"start_date": "2024-05-08", "end_date": "2024-05-11"}]
+    assert queries == [{"start_date": "2024-05-07", "end_date": "2024-05-11"}]
     heart = [api.query(request) for request in api.by_path("/heartrate")]
     assert heart == [
         {
-            "start_datetime": "2024-05-08T00:00:00+00:00",
+            "start_datetime": "2024-05-07T00:00:00+00:00",
             "end_datetime": "2024-05-11T00:00:00+00:00",
         }
     ]
@@ -154,7 +154,7 @@ def test_datetime_window_uses_the_configured_timezone(tmp_path: Path) -> None:
     _run(settings, api, clock=clock_at(moment))
     heart = [api.query(request) for request in api.by_path("/heartrate")]
     assert heart[0] == {
-        "start_datetime": "2024-05-09T00:00:00+09:00",
+        "start_datetime": "2024-05-08T00:00:00+09:00",
         "end_datetime": "2024-05-12T00:00:00+09:00",
     }
 
@@ -260,7 +260,7 @@ def test_skip_partial_and_vo2_alias(tmp_path: Path) -> None:
         if path.endswith("/daily_sleep"):
             state["sleep_pages"] += 1
             if "next_token=" not in request.url:
-                record = {"id": "s1", "day": "2024-02-10", "score": 1}
+                record = {"id": "s1", "day": "2024-02-09", "score": 1}
                 return HttpResponse(200, json_bytes({"data": [record], "next_token": "more"}), {})
             return HttpResponse(500, b"unavailable", {})
         if path.endswith("/sleep"):
@@ -272,10 +272,10 @@ def test_skip_partial_and_vo2_alias(tmp_path: Path) -> None:
             return HttpResponse(404, b"missing", {})
         if path.endswith("/vo2_max"):
             query = api.query(request)
-            if query.get("start_date") == "2024-02-10":
+            if query.get("start_date") == "2024-02-09":
                 record = {
                     "id": "v1",
-                    "day": "2024-02-10",
+                    "day": "2024-02-09",
                     "timestamp": "2024-02-10T00:00:00+00:00",
                     "vo2_max": 41,
                 }
@@ -318,12 +318,12 @@ def test_chunk_failure_continues(tmp_path: Path) -> None:
         if not request.url.split("?", 1)[0].endswith("/daily_sleep"):
             return None
         start = api.query(request).get("start_date")
-        if start == "2023-10-24":
-            record = {"id": "early", "day": "2023-10-24", "score": 3}
+        if start == "2023-10-23":
+            record = {"id": "early", "day": "2023-10-23", "score": 3}
             return HttpResponse(200, json_bytes({"data": [record], "next_token": None}), {})
-        if start == "2024-01-22":
+        if start == "2024-01-21":
             return HttpResponse(400, b"bad chunk", {})
-        if start == "2024-04-21":
+        if start == "2024-04-20":
             return HttpResponse(200, b'{"data":[],"next_token":null}', {})
         return HttpResponse(200, b'{"data":[],"next_token":null}', {})
 
@@ -331,9 +331,9 @@ def test_chunk_failure_continues(tmp_path: Path) -> None:
     api.add(handler)
     _run(settings, api)
     starts = [api.query(request).get("start_date") for request in api.by_path("/daily_sleep")]
-    assert starts == ["2023-10-24", "2024-01-22", "2024-04-21"]
+    assert starts == ["2023-10-23", "2024-01-21", "2024-04-20"]
     ends = [api.query(request).get("end_date") for request in api.by_path("/daily_sleep")]
-    assert ends == ["2024-01-22", "2024-04-21", "2024-05-11"]
+    assert ends == ["2024-01-21", "2024-04-20", "2024-05-11"]
     status = _rows(
         settings.database_path,
         "SELECT status, rows FROM sync_log WHERE endpoint = 'daily_sleep'",
