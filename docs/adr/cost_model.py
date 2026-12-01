@@ -165,8 +165,8 @@ def scenarios() -> list[tuple[str, dict[str, float]]]:
             0.005,
             2,
             1000,
-            1.0,
-            10000,
+            0.0,
+            0,
             0.025,
             3,
             1,
@@ -189,8 +189,8 @@ def scenarios() -> list[tuple[str, dict[str, float]]]:
             0.005,
             2,
             1000,
-            1.0,
-            10000,
+            0.0,
+            0,
             0.025,
             3,
             1,
@@ -296,6 +296,25 @@ def main() -> None:
         print(name)
         for key, value in lines.items():
             print("  ", key, value)
+    p1a = "P1-A. Android only, 1 user, permanent free tiers applied"
+    p1b = "P1-B. Android only, 1 user, no free tier at all"
+    p2a = "P2-A. Android + PWA, 2 users, permanent free tiers applied"
+    p2b = "P2-B. Android + PWA, 2 users, no free tier at all"
+    pwa_key = "S3: PWA assets (10 MB, 10,000 GET)"
+    print("phase 1 A", bills[p1a]["TOTAL"])
+    print("phase 1 B", bills[p1b]["TOTAL"])
+    print("pwa line A", bills[p2a][pwa_key])
+    print("pwa line B", bills[p2b][pwa_key])
+    print(
+        "increment 2 A",
+        round(bills[p2a]["TOTAL"] - bills[p1a]["TOTAL"] - bills[p2a][pwa_key], 4),
+    )
+    print(
+        "increment 2 B",
+        round(bills[p2b]["TOTAL"] - bills[p1b]["TOTAL"] - bills[p2b][pwa_key], 4),
+    )
+    print("end state A", bills[p2a]["TOTAL"])
+    print("end state B", bills[p2b]["TOTAL"])
     seconds = 30 * 24 * 3600
     print(
         "runaway ceiling arm 2GB",

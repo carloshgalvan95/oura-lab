@@ -50,9 +50,9 @@ DynamoDB's free tier applies to provisioned capacity, not on-demand. In scenario
 
 **Phases that change the bill.** The build order is in [ADR 0011](0011-phase-7-platform-and-api-contract.md). The totals are split to match it.
 
-1. **Phase 1: Android only, one user (me).** No CloudFront and no PWA bucket. The Android app calls API Gateway directly.
+1. **Phase 1: Android only, one user (me).** No CloudFront, no PWA bucket, and no customer managed KMS key. Phase 1 holds only my data. The Android app calls API Gateway directly.
 2. **Later increment 1: PWA hosting.** S3 assets and the CloudFront Free flat-rate plan. Built only after the look is final.
-3. **Later increment 2: the second user.** One more Cognito user, one more token secret, and more usage. She joins only after the PWA exists and I have tested it.
+3. **Later increment 2: the second user and one customer managed KMS key.** I add the key before her data lands. The step also adds one Cognito user, one token secret, and more usage. She joins only after the PWA exists and I have tested it.
 
 **Scenarios.** Each is a calculation I ran from the unit prices above, not a quote. `cost_model.py` in this folder reproduces every number.
 
@@ -71,50 +71,50 @@ DynamoDB's free tier applies to provisioned capacity, not on-demand. In scenario
 | DynamoDB writes, reads per month | 5,000 and 15,000 | same | 10,000 and 30,000 | same | 200,000 and 600,000 |
 | Secrets (app plus one per user) | 2 | 2 | 3 | 3 | 11 |
 | Secrets API calls per month | 1,000 | 1,000 | 2,000 | 2,000 | 100,000 |
-| KMS key (optional) | 1.00, 10,000 requests | same | 1.00, 20,000 requests | same | 3.00 (key plus two rotations), 500,000 requests |
+| KMS key | none | none | 1.0, 20,000 requests | same | 3.0 (key plus two rotations), 500,000 requests |
 | Logs ingested per month | 0.025 GB | 0.025 GB | 0.05 GB | 0.05 GB | 5 GB |
 | CloudWatch alarms | 3 | 3 | 3 | 3 | 10 |
 | ECR image storage | 1 GB | 1 GB | 1 GB | 1 GB | 3 GB |
-| Free tiers | Lambda, DynamoDB, Cognito, KMS requests, CloudWatch | none | same as P1-A | none | none |
+| Free tiers | Lambda, DynamoDB, Cognito, CloudWatch | none | Lambda, DynamoDB, Cognito, KMS requests, CloudWatch | none | none |
 
 | Line (USD per month) | P1-A | P1-B | P2-A | P2-B | C |
 | --- | --- | --- | --- | --- | --- |
-| Lambda: sync and read handlers | 0.00 | 0.15 | 0.00 | 0.29 | 36.06 |
-| API Gateway HTTP API: requests | 0.002 | 0.002 | 0.004 | 0.004 | 0.06 |
-| API Gateway: data transfer out | 0.02 | 0.02 | 0.03 | 0.03 | 1.58 |
-| S3: user data storage and requests | 0.02 | 0.02 | 0.04 | 0.04 | 0.53 |
-| S3: PWA assets | 0.00 | 0.00 | 0.004 | 0.004 | 0.004 |
-| DynamoDB | 0.00 | 0.01 | 0.00 | 0.01 | 0.23 |
-| Cognito (Essentials) | 0.00 | 0.02 | 0.00 | 0.03 | 0.15 |
-| Secrets Manager: secrets and API calls | 0.81 | 0.81 | 1.21 | 1.21 | 4.90 |
-| KMS: one customer managed key and requests | 1.00 | 1.03 | 1.00 | 1.06 | 4.50 |
-| CloudWatch: logs, 14 day storage, alarms | 0.00 | 0.31 | 0.00 | 0.33 | 3.57 |
-| ECR: container image storage | 0.10 | 0.10 | 0.10 | 0.10 | 0.30 |
-| CloudFront Free flat-rate plan | none | none | 0.00 | 0.00 | 0.00 |
-| AWS Budgets monitoring | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
-| **Total per month** | **1.94** | **2.45** | **2.39** | **3.11** | **51.88** |
+| Lambda: sync and read handlers | 0.0 | 0.1456 | 0.0 | 0.2912 | 36.0625 |
+| API Gateway HTTP API: requests | 0.0021 | 0.0021 | 0.0039 | 0.0039 | 0.0603 |
+| API Gateway: data transfer out | 0.0158 | 0.0158 | 0.0316 | 0.0316 | 1.582 |
+| S3: user data storage and requests | 0.0205 | 0.0205 | 0.041 | 0.041 | 0.53 |
+| S3: PWA assets | 0.0 | 0.0 | 0.0042 | 0.0042 | 0.0042 |
+| DynamoDB | 0.0 | 0.0063 | 0.0 | 0.0125 | 0.225 |
+| Cognito (Essentials) | 0.0 | 0.015 | 0.0 | 0.03 | 0.15 |
+| Secrets Manager: secrets and API calls | 0.805 | 0.805 | 1.21 | 1.21 | 4.9 |
+| KMS: customer managed key and requests | 0.0 | 0.0 | 1.0 | 1.06 | 4.5 |
+| CloudWatch: logs, 14 day storage, alarms | 0.0 | 0.3129 | 0.0 | 0.3257 | 3.57 |
+| ECR: container image storage | 0.1 | 0.1 | 0.1 | 0.1 | 0.3 |
+| CloudFront Free flat-rate plan | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| AWS Budgets monitoring | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| **Total per month** | **0.94** | **1.42** | **2.39** | **3.11** | **51.88** |
 
 **Increments, from the table above.**
 
 | Step | Adds, free tiers (A) | Adds, no free tier (B) |
 | --- | --- | --- |
-| Phase 1 total, Android only, one user | 1.94 | 2.45 |
-| Increment 1: PWA hosting (S3 assets, CloudFront Free plan) | under 0.01 | under 0.01 |
-| Increment 2: the second user (token secret, Cognito user, usage) | about 0.45 | about 0.66 |
-| End state, two users, both clients | 2.39 | 3.11 |
+| Phase 1 total, Android only, one user, no customer managed key | 0.94 | 1.42 |
+| Increment 1: PWA hosting (S3 assets, CloudFront Free plan) | 0.0042 | 0.0042 |
+| Increment 2: the second user and the customer managed key | 1.4458 | 1.6858 |
+| End state, two users, both clients, with the key | 2.39 | 3.11 |
 
-- Phase 1 costs about 1.9 USD per month with free tiers applied, and at most about 2.5 USD if no free tier applies. The PWA hosting adds less than a cent. The second user adds about 0.45 to 0.66 USD, mostly a 0.40 token secret.
-- Without the optional customer managed KMS key, phase 1 is about 0.94 USD (A) and 1.42 USD (B), and the end state is about 1.39 USD (A) and 2.05 USD (B). The key is optional in [ADR 0012](0012-phase-7-aws-backend.md).
-- Fixed fees dominate: the token secrets, the key, and the image storage are about 1.9 USD of the 2.45 USD in P1-B. Usage and the CloudWatch alarms are the rest, about 0.5 USD.
-- C is a stress case with the sync run sized ten times larger than my guess. It is a ceiling for planning, not a prediction. Its Lambda line is most of the total, so the real number to measure is sync time per run.
+- Phase 1 is 0.94 USD per month with free tiers applied (P1-A) and 1.42 USD with no free tier (P1-B). The KMS line in both columns is 0.0.
+- Increment 1 is the PWA asset line, 0.0042 in P2-A and in P2-B. Increment 2 is 1.4458 (A) and 1.6858 (B), from the printed totals minus phase 1 minus that PWA line. The end state is 2.39 (A) and 3.11 (B).
+- In P1-B, Secrets Manager is 0.805 and ECR is 0.1. In P2-B the KMS line is 1.06, Secrets Manager is 1.21, and ECR is 0.1. The key is not in phase 1. [ADR 0012](0012-phase-7-aws-backend.md) adds it before the second user's data lands.
+- C is a stress case with the sync run sized ten times larger than my guess. It is a ceiling for planning, not a prediction. Its Lambda line is 36.0625 of the 51.88 total, so the real number to measure is sync time per run.
 - The sync run seconds are the weakest assumption. I will measure them on synthetic data in `dev` before I trust any column.
-- If a run ever needs Fargate, 120 runs a month at 1 vCPU, 2 GB, 5 minutes each is about 0.49 USD in compute, before any networking charge, which is unverified.
+- If a run ever needs Fargate, 120 runs a month at 1 vCPU, 2 GB, 5 minutes each is 0.4937 USD in compute, before any networking charge, which is unverified.
 
-**Runaway ceiling.** One execution environment busy for a full 30 day month costs `2,592,000 s x memory x rate`. For the 2 GB arm64 `sync` function it is about 69 USD. For a function at the 10 GB maximum on x86 it would be about 432 USD. This is why `sync` has a fixed memory, reserved concurrency of 1, a 5 minute timeout, and a scheduler with a fixed rate and no automatic retry loop. These are caps built into the design. The budget below is only a warning.
+**Runaway ceiling.** One execution environment busy for a full 30 day month costs `2,592,000 s x memory x rate`. For the 2 GB arm64 `sync` function the script prints 69.12034560000001 USD. For a function at the 10 GB maximum on x86 it prints 432.00086400000004 USD. This is why `sync` has a fixed memory, reserved concurrency of 1, a 5 minute timeout, and a scheduler with a fixed rate and no automatic retry loop. These are caps built into the design. The budget below is only a warning.
 
 **Budget guardrail.**
 
-- One AWS Budgets monthly cost budget for the account, with a limit of 10 USD, about three times the worst of the two expected cases. Email alerts at 50 percent (5 USD) and 80 percent (8 USD) of actual cost, and at 100 percent of forecast and of actual cost.
+- One AWS Budgets monthly cost budget for the account, with a limit of 10 USD, set above the 3.11 end state in P2-B. Email alerts at 50 percent (5 USD) and 80 percent (8 USD) of actual cost, and at 100 percent of forecast and of actual cost.
 - A second early warning at 5 USD forecast, so a bad trend shows up before the limit.
 - One budget action at 100 percent of actual: attach an IAM deny policy to the `sync` role so it stops reading secrets and calling Oura. It uses one of the two action-enabled budgets that the page lists as free.
 - I do not treat the budget as a hard cap. Billing data updates with a delay that I have not verified, so a spike can pass the limit before an alert arrives. The hard limits are the design caps above.
@@ -136,8 +136,8 @@ DynamoDB's free tier applies to provisioned capacity, not on-demand. In scenario
 ## Consequences
 
 - I can quote a cost with sources and a date, and I can re-run the same calculation when prices change. I will re-read the sources before each phase gate and record the date.
-- Fixed fees decide the bill at this scale. Each added user adds about 0.40 USD for a token secret.
-- Deferring the PWA hosting defers a cost of under a cent per month, so the order of the build barely moves the bill. It moves the effort and the exposure: no static hosting and no second person's data exist until the look is final.
+- Fixed fees decide the bill at this scale. Each added user adds one token secret at 0.40 USD per month. Increment 2 also adds the customer managed key, so that step is 1.4458 (A) and 1.6858 (B).
+- Deferring the PWA hosting defers the 0.0042 asset line, so the order of the build barely moves the bill. It moves the effort and the exposure: no static hosting and no second person's data exist until the look is final.
 - The budget warns and one action stops the sync. The architecture is what limits the maximum spend.
 - Scenario C shows the project does not stay near cents if a sync run becomes ten times heavier. Measuring sync time is a gate before the second user.
 - I will not create any AWS resource, including the budget, until I approve it. The PWA increment and the second user each need their own approval.
@@ -157,7 +157,7 @@ The model is a document. If real bills exceed scenario B by a wide margin, I sto
 ## Alternatives considered
 
 - **Per-user tokens in DynamoDB encrypted by one KMS key.** The monthly fee stops growing per user, but it needs custom code and key policy. For two users the saving is small. I may revisit it near ten users.
-- **No customer managed KMS key.** Saves 1.00 USD per month, and loses the separate audit trail and the quick disable switch.
+- **No customer managed KMS key after phase 1.** Phase 1 already has none. Leaving the key out of the end state would drop the KMS line, 1.0 in P2-A and 1.06 in P2-B, and would lose the separate audit trail and the quick disable switch. I add the key before the second user's data lands.
 - **REST API instead of HTTP API.** 3.50 per million against 1.00. At this volume the difference is a few cents, so I chose HTTP API for the lower price and the simpler feature set.
 - **Provisioned DynamoDB at list price.** Higher than on-demand at this load, and only free inside the free tier.
 - **Run everything on one small always-on server.** Not priced. I rejected it earlier for operations reasons, not for cost.
