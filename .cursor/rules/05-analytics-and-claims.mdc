@@ -1,6 +1,6 @@
 ---
 description: Observational claims, sample size, and preregistration for analytics and validation
-globs: "src/**/analytics*/**, src/**/validate*/**"
+globs: src/oura_lab/stats.py,src/oura_lab/validate.py,tests/test_stats.py,tests/test_validate.py
 alwaysApply: false
 ---
 
@@ -8,7 +8,7 @@ Follow the Analytics and claims section in AGENTS.md.
 
 Use "is associated with" or "coincided". Do not claim a cause. N=1 is not proof of causality.
 
-Report n on every finding. When n is below 14, mark it as an early signal.
+Report n on every finding. When n is below 14, mark it as an early signal. The brief validator rejects a chart or block that breaks this.
 
 No medical advice. No dose suggestion.
 
