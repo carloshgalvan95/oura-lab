@@ -1156,7 +1156,7 @@ function Notes(): ReactNode {
     bits.push(`${name} ends ${end}. Days before ${fmt(num(item.before), 0)}, days after ${fmt(num(item.after), 0)}.`);
   }
   return (
-    <Section title="Context">
+    <Section heading="Context">
       <Text>{bits.join(" ")}</Text>
     </Section>
   );
@@ -1167,7 +1167,7 @@ function Verdict(): ReactNode {
   const tone = mode === "push" ? "success" : mode === "recover" ? "warning" : "info";
   const extra = (DATA.chat ?? []).filter((line) => line !== DATA.verdict.line);
   return (
-    <Section title="Verdict">
+    <Section heading="Verdict">
       <Callout tone={tone} lead={mode}>
         {DATA.verdict.line}
       </Callout>
@@ -1181,7 +1181,7 @@ function Verdict(): ReactNode {
 function Angles(): ReactNode {
   if (DATA.meta.quiet) {
     return (
-      <Section title="Quiet day">
+      <Section heading="Quiet day">
         <Text>Nothing in the day's findings is worth highlighting.</Text>
       </Section>
     );
@@ -1189,13 +1189,13 @@ function Angles(): ReactNode {
   const angles = DATA.angles ?? [];
   if (angles.length === 0) {
     return (
-      <Section title="No angle today">
+      <Section heading="No angle today">
         <Text>No finding is highlighted. The charts below still describe the day.</Text>
       </Section>
     );
   }
   return (
-    <Section title="Angle">
+    <Section heading="Angle">
       {angles.slice(0, 2).map((angle) => (
         <Callout key={angle.fingerprint} tone="info" lead={angle.title}>
           {`${angle.takeaway} ${angle.caveat}`}
@@ -1209,8 +1209,8 @@ export default function BriefCanvas(): ReactNode {
   const ink = tones(useGrokTheme());
   if (!Array.isArray(DATA.c) || DATA.meta == null || DATA.verdict == null) {
     return (
-      <Page width="wide">
-        <Section title="Brief">
+      <Page title="Oura Lab daily brief" width="wide">
+        <Section heading="Brief">
           <Text>No brief is loaded.</Text>
         </Section>
       </Page>
@@ -1226,54 +1226,54 @@ export default function BriefCanvas(): ReactNode {
   const showForecast =
     forecast != null && ["readiness", "hrv", "total_h"].some((key) => forecast[key] != null);
   return (
-    <Page width="wide">
+    <Page title="Oura Lab daily brief" width="wide" summary={DATA.verdict.line}>
       <Verdict />
       <Angles />
       {findBlock("fatigue") || findBlock("zlines") ? (
-        <Section title="Fatigue">
+        <Section heading="Fatigue">
           <FatigueChart ink={ink} />
           <ZChart ink={ink} />
         </Section>
       ) : null}
       {stress ? (
-        <Section title="Stress and recovery">
+        <Section heading="Stress and recovery">
           <StressChart ink={ink} block={stress} />
         </Section>
       ) : null}
       {findBlock("sleep_goal") || findBlock("regularity") ? (
-        <Section title="Sleep">
+        <Section heading="Sleep">
           <SleepChart ink={ink} />
           <RegularityChart ink={ink} />
         </Section>
       ) : null}
       {showForecast && forecast ? (
-        <Section title="Forecast">
+        <Section heading="Forecast">
           <ForecastChart ink={ink} block={forecast} />
         </Section>
       ) : null}
       {forest || lagmap ? (
-        <Section title="Associations">
+        <Section heading="Associations">
           {forest ? <ForestChart ink={ink} block={forest} /> : null}
           {lagmap ? <LagChart ink={ink} block={lagmap} /> : null}
         </Section>
       ) : null}
       {dose ? (
-        <Section title="Configured cycle">
+        <Section heading="Configured cycle">
           <DoseChart ink={ink} block={dose} />
         </Section>
       ) : null}
       {weight ? (
-        <Section title="Weight">
+        <Section heading="Weight">
           <WeightChart ink={ink} block={weight} />
         </Section>
       ) : null}
       {experiment ? (
-        <Section title="Experiment">
+        <Section heading="Experiment">
           <ExperimentChart ink={ink} block={experiment} />
         </Section>
       ) : null}
       <Notes />
-      <Section title="Method" collapsible>
+      <Section heading="Method" collapsible>
         <Text>
           Robust baselines, a two-sided CUSUM, exponential smoothing, permutation tests with
           Benjamini-Hochberg q-values, and Spearman lags. Figures are descriptive. They are not a
