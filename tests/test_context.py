@@ -113,6 +113,7 @@ def test_a_source_can_be_absent_and_the_other_day_stays_null(tmp_path: Path) -> 
         ("weight.json", {"days": [{"day": "2024-06-03", "kg": 0}]}, "positive"),
         ("experiment.json", {"days": [{"day": "2024-06-03", "code": "a note"}]}, "invalid code"),
         ("calendar.json", {"days": "nope"}, "days must be a list"),
+        ("tags.json", {"days": "nope"}, "days must be a list"),
         ("tags.json", {"days": ["nope"]}, "must be an object"),
         ("tag_labels.json", [], "must be a JSON object"),
         ("tag_labels.json", {"extra": {}}, "unknown key 'extra'"),
@@ -163,12 +164,13 @@ def test_tag_labels_accents_uuid_aliases_and_unnamed(tmp_path: Path) -> None:
     directory = tmp_path / "context"
     uuid_a = "11111111-2222-3333-4444-555555555555"
     uuid_b = "1111aaaa-2222-3333-4444-666666666666"
+    mapped = "22222222-3333-4444-5555-666666666666"
     long_label = "A" * 32
     too_long = "B" * 33
     _write(
         directory,
         "tag_labels.json",
-        {"labels": {"tag_generic_walk": "Habit A"}},
+        {"labels": {"tag_generic_walk": "Habit A", mapped: "Habit B"}},
     )
     _write(
         directory,
@@ -186,6 +188,7 @@ def test_tag_labels_accents_uuid_aliases_and_unnamed(tmp_path: Path) -> None:
                         "bad!",
                         1,
                         "tag_generic_walk",
+                        mapped,
                     ],
                 },
                 {"day": "2024-06-04", "tags": [uuid_b, "habit-a"]},
@@ -199,13 +202,14 @@ def test_tag_labels_accents_uuid_aliases_and_unnamed(tmp_path: Path) -> None:
         "Niño",
         long_label,
         "unnamed",
-        "custom-1111",
-        "custom-1111",
+        "custom-11111111",
+        "custom-11111111",
         "unnamed",
         "unnamed",
         "Habit A",
+        "Habit B",
     )
-    assert by_day[date(2024, 6, 4)] == ("custom-1111a", "habit-a")
+    assert by_day[date(2024, 6, 4)] == ("custom-1111aaaa", "habit-a")
     path = _database(tmp_path)
     assert build_context_view(path, directory) == (2, 3)
     connection = connect(path)
@@ -213,6 +217,28 @@ def test_tag_labels_accents_uuid_aliases_and_unnamed(tmp_path: Path) -> None:
     connection.close()
     assert too_long not in stored[0][0]
     assert "bad!" not in stored[0][0]
+
+
+def test_uuid_alias_is_the_same_in_either_order(tmp_path: Path) -> None:
+    """The same UUID keeps one alias. A shared 8 hex prefix uses the full form."""
+    uuid_a = "11111111-2222-3333-4444-555555555555"
+    uuid_b = "11111111-aaaa-3333-4444-666666666666"
+    uuid_c = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+    full_a = "custom-11111111222233334444555555555555"
+    full_b = "custom-11111111aaaa33334444666666666666"
+    short_c = "custom-aaaaaaaa"
+
+    def tags_for(order: list[str]) -> tuple[str, ...]:
+        directory = tmp_path / order[0][:8]
+        _write(directory, "tags.json", {"days": [{"day": "2024-06-03", "tags": order}]})
+        loaded = load_context(directory)
+        assert loaded.days[0].tags is not None
+        return loaded.days[0].tags
+
+    forward = [uuid_a, uuid_b, uuid_c, uuid_a.upper(), uuid_c.lower()]
+    backward = [uuid_c.upper(), uuid_b, uuid_a.lower(), uuid_a, uuid_c]
+    assert tags_for(forward) == (full_a, full_b, short_c, full_a, short_c)
+    assert tags_for(backward) == (short_c, full_b, full_a, full_a, short_c)
 
 
 def test_an_unreadable_context_file_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

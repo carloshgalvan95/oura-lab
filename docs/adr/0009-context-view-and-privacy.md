@@ -11,7 +11,7 @@ The brief and the warehouse have no `v_daily`. Date collections use a `day` colu
 
 `oura-lab context` replaces the table `context_day` and the view `v_context`. The join key is `day`. I do not create `v_daily` here. A missing input day is absent, so a left join stays null. Unknown JSON keys are rejected. The dose field is a short label. The experiment field is a short code, not a note body.
 
-A tag is the tag code. It may use letters, including accents, digits, spaces, hyphens, and underscores, up to 32 characters. A value that does not fit is stored as `unnamed`, and the command reports how many were replaced. It never prints the value. A UUID-shaped code is stored as `custom-` plus a short hex prefix, grown until it is unique in that run. Optional `tag_labels.json` maps a code to a label. The JSON stays outside this repository. The app will label custom tags later, in phase 7. This package does not build that.
+A tag is the tag code. It may use letters, including accents, digits, spaces, hyphens, and underscores, up to 32 characters. A value that does not fit is stored as `unnamed`, and the command reports how many were replaced. It never prints the value. A UUID-shaped code is stored as `custom-` plus its first 8 hex characters. If two different UUIDs in one run share those 8 characters, both are stored as `custom-` plus the full 32 hex characters. The alias does not depend on order. Optional `tag_labels.json` maps a code to a label. The JSON stays outside this repository. The app will label custom tags later, in phase 7. This package does not build that.
 
 What goes in: event count, total minutes, tag labels or short aliases, weight in kilograms, dose label, experiment code.
 

@@ -20,7 +20,7 @@ Counts and total minutes only. No titles and no attendees.
 
 A tag is a code or a label: letters (including accents), digits, spaces, hyphens, and underscores, up to 32 characters. A value that does not fit is stored as `unnamed`. The command prints `unnamed tags` and the count. It does not print the value.
 
-A value that is a UUID (36 characters, hex and hyphens) is stored as `custom-` plus its first 4 hex characters. If two different UUIDs in the same run share that prefix, the alias grows until it is unique. The same UUID always gets the same alias. The app will label custom tags later. That is phase 7, and this package does not build it.
+A value that is a UUID (36 characters, hex and hyphens) is stored as `custom-` plus its first 8 hex characters, lowercase, with the hyphens removed. The same UUID always yields that alias. If two different UUIDs in one run share those 8 characters, both are stored as `custom-` plus the full 32 hex characters. The app will label custom tags later. That is phase 7, and this package does not build it.
 
 Optional `tag_labels.json` maps a code to a label. The label uses the same 32 character rule. A missing file leaves codes unchanged. Unknown keys are rejected.
 

@@ -7,9 +7,10 @@ Missing fields on a present day stay null. Counts are never invented.
 
 Free text is not stored. A tag may be a short label or a code. A tag that
 does not fit the label rule is stored as ``unnamed``. A UUID-shaped code is
-stored as a short ``custom-`` alias. The dose label stays a short label, and
-an experiment note is a short code. Unknown keys are rejected. Values are
-not included in errors.
+stored as ``custom-`` plus 8 hex characters, or the full 32 when two codes
+share that prefix. The dose label stays a short label, and an experiment
+note is a short code. Unknown keys are rejected. Values are not included
+in errors.
 """
 
 from __future__ import annotations
@@ -87,7 +88,9 @@ def load_context(directory: Path) -> LoadedContext:
     book = _TagBook(labels)
     by_day: dict[date, ContextDay] = {}
     _merge_calendar(_read_file(directory, "calendar.json"), by_day)
-    _merge_tags(_read_file(directory, "tags.json"), by_day, book)
+    tags_payload = _read_file(directory, "tags.json")
+    _index_tags(tags_payload, book)
+    _merge_tags(tags_payload, by_day, book)
     _merge_weight(_read_file(directory, "weight.json"), by_day)
     _merge_dose(_read_file(directory, "dose.json"), by_day)
     _merge_experiment(_read_file(directory, "experiment.json"), by_day)
@@ -335,13 +338,32 @@ def _kg(value: object) -> float:
 
 
 class _TagBook:
-    """Resolves tag codes for one run. Aliases stay unique inside the run."""
+    """Resolves tag codes for one run. UUID aliases do not depend on order."""
 
     def __init__(self, labels: Mapping[str, str]) -> None:
         self._labels = labels
         self.unnamed = 0
+        self._seen: set[str] = set()
         self._uuid_alias: dict[str, str] = {}
-        self._alias_owner: dict[str, str] = {}
+
+    def note(self, value: object) -> None:
+        """Remember a UUID so colliding prefixes can share one rule."""
+        if not isinstance(value, str) or value in self._labels:
+            return
+        if _UUID.fullmatch(value) is None:
+            return
+        self._seen.add(value.casefold().replace("-", ""))
+
+    def prepare(self) -> None:
+        """Assign ``custom-`` plus 8 hex characters, or all 32 on a shared prefix."""
+        groups: dict[str, list[str]] = {}
+        for hex_chars in self._seen:
+            groups.setdefault(hex_chars[:8], []).append(hex_chars)
+        for prefix, members in groups.items():
+            use_full = len(members) > 1
+            for hex_chars in members:
+                body = hex_chars if use_full else prefix
+                self._uuid_alias[hex_chars] = "custom-" + body
 
     def resolve(self, value: object) -> str:
         """Return the stored tag. Invalid values become ``unnamed``."""
@@ -350,27 +372,27 @@ class _TagBook:
             if mapped is not None:
                 return mapped
             if _UUID.fullmatch(value) is not None:
-                return self._alias(value)
+                key = value.casefold().replace("-", "")
+                return self._uuid_alias[key]
             if _valid_tag(value):
                 return value
         self.unnamed += 1
         return _UNNAMED
 
-    def _alias(self, value: str) -> str:
-        key = value.casefold()
-        existing = self._uuid_alias.get(key)
-        if existing is not None:
-            return existing
-        hex_chars = key.replace("-", "")
-        length = 4
-        while True:
-            alias = "custom-" + hex_chars[:length]
-            owner = self._alias_owner.get(alias)
-            if owner is None or owner == key:
-                self._alias_owner[alias] = key
-                self._uuid_alias[key] = alias
-                return alias
-            length += 1
+
+def _index_tags(payload: object | None, book: _TagBook) -> None:
+    if isinstance(payload, dict):
+        raw = payload.get("days")
+        if isinstance(raw, list):
+            for item in raw:
+                if not isinstance(item, dict):
+                    continue
+                tags = item.get("tags")
+                if not isinstance(tags, list):
+                    continue
+                for tag in tags:
+                    book.note(tag)
+    book.prepare()
 
 
 def _load_tag_labels(directory: Path) -> dict[str, str]:
