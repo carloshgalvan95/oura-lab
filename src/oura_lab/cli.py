@@ -5,14 +5,17 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import sys
 from collections.abc import Sequence
+from datetime import datetime
 from pathlib import Path
 
 from oura_lab.auth import AuthError
 from oura_lab.brief import BriefError, generate_brief, load_analytics
 from oura_lab.canvas import StampError, stamp_canvas
 from oura_lab.config import ConfigError, load_data_location, load_settings
+from oura_lab.coverage import WarehouseError, collect_coverage, render_json, render_text
 from oura_lab.http import RetryError
 from oura_lab.lock import LockError, ProcessLock
 from oura_lab.storage import SchemaError, StorageError
@@ -40,7 +43,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         cannot be read. For brief, 0 is a valid brief, 1 means validation
         failed, 2 is configuration or the output path, and 3 is the warehouse.
         For canvas, 0 is a stamped file, 1 is a rule failure, and 2 means a
-        file cannot be read or written.
+        file cannot be read or written. For coverage, 0 is a report, 2 is
+        configuration, and 3 is a missing database or schema. For context,
+        0 is a view, 2 is a bad input, and 3 is the database.
     """
     parser = argparse.ArgumentParser(prog="oura-lab", description="Oura Lab commands.")
     subcommands = parser.add_subparsers(dest="command", required=True)
@@ -118,6 +123,43 @@ def main(argv: Sequence[str] | None = None) -> int:
         default="canvas/brief.tsx",
         help="Template path. Defaults to canvas/brief.tsx in the working directory.",
     )
+    coverage_parser = subcommands.add_parser(
+        "coverage",
+        help="Report row counts, date spans, gaps, and freshness.",
+        description="Report row counts, date spans, gaps, and freshness.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "examples:\n"
+            "  oura-lab coverage\n"
+            "  oura-lab coverage --json\n"
+            "\n"
+            "Exit codes: 0 a report, 2 configuration, "
+            "3 the database is missing or the schema cannot be read."
+        ),
+    )
+    coverage_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Print the report as JSON.",
+    )
+    context_parser = subcommands.add_parser(
+        "context",
+        help="Build the daily context view from private JSON.",
+        description="Build the daily context view from private JSON.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "examples:\n"
+            "  oura-lab context\n"
+            "\n"
+            "Exit codes: 0 the view was written, 2 a context file is invalid, "
+            "3 the database is missing or cannot be written."
+        ),
+    )
+    context_parser.add_argument(
+        "--dir",
+        default="",
+        help="Context directory. Defaults to OURA_LAB_CONTEXT_DIR.",
+    )
     args = parser.parse_args(list(argv) if argv is not None else None)
     if args.command == "validate":
         return _validate(Path(str(args.path)))
@@ -127,6 +169,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _brief(Path(str(args.out)))
     if args.command == "canvas":
         return _canvas(Path(str(args.source)), Path(str(args.out)), Path(str(args.template)))
+    if args.command == "coverage":
+        return _coverage(as_json=bool(args.json))
+    if args.command == "context":
+        return _context(str(args.dir))
     return _sync(backfill=bool(args.backfill))
 
 
@@ -214,6 +260,44 @@ def _canvas(source: Path, destination: Path, template: Path) -> int:
         print("cannot write the canvas file", file=sys.stderr)
         return 2
     print("ok")
+    return 0
+
+
+def _coverage(*, as_json: bool) -> int:
+    try:
+        database, timezone = load_data_location()
+    except ConfigError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    today = datetime.now(timezone).date()
+    try:
+        report = collect_coverage(database, timezone, today=today)
+    except WarehouseError as exc:
+        print(str(exc), file=sys.stderr)
+        return 3
+    text = render_json(report) if as_json else render_text(report)
+    print(text, end="")
+    return 0
+
+
+def _context(directory: str) -> int:
+    try:
+        database, _timezone = load_data_location()
+    except ConfigError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    chosen = directory.strip() or os.environ.get("OURA_LAB_CONTEXT_DIR", "").strip()
+    if chosen == "":
+        print("OURA_LAB_CONTEXT_DIR is required", file=sys.stderr)
+        return 2
+    from oura_lab.context import ContextError, build_context_view
+
+    try:
+        count = build_context_view(database, Path(chosen))
+    except ContextError as exc:
+        print(str(exc), file=sys.stderr)
+        return exc.exit_code
+    print(f"context days {count}")
     return 0
 
 
