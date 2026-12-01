@@ -1,0 +1,19 @@
+{
+  "meta": {"slot": "weekday_morning", "quiet": true},
+  "verdict": {"mode": "hold", "line": "Hold: synthetic index ended at 0.2."},
+  "registry": [
+    {"id": "fatigue", "cls": "trend", "metric": "fatigue_index", "n": 8, "early": true},
+    {"id": "zlines", "cls": "trend", "metric": "z_adverse", "n": 8, "early": true},
+    {"id": "sleep_goal", "cls": "balance", "metric": "sleep_cumulative_balance", "n": 8, "early": true},
+    {"id": "regularity", "cls": "derived", "metric": "bedtime_wake_regularity", "n": 8, "early": true}
+  ],
+  "c": [
+    {"id": "fatigue", "n": 8, "early": true, "days": ["2024-06-03", "2024-06-04", "2024-06-05", "2024-06-06", "2024-06-07", "2024-06-08", "2024-06-09", "2024-06-10"], "index": [0.05, 0.08, 0.1, 0.12, 0.09, 0.11, 0.14, 0.2], "ewma": [0.05, 0.06, 0.08, 0.09, 0.09, 0.1, 0.11, 0.14], "debt3": [null, null, 0.05, 0.06, 0.04, 0.05, 0.07, 0.08], "cited": [0.2], "regime": null},
+    {"id": "zlines", "n": 8, "early": true, "days": ["2024-06-03", "2024-06-04", "2024-06-05", "2024-06-06", "2024-06-07", "2024-06-08", "2024-06-09", "2024-06-10"], "hrv": [0.1, null, 0.2, -0.1, 0.0, 0.3, -0.2, 0.1], "rhr_min": [0.0, 0.1, -0.1, 0.2, 0.0, -0.2, 0.1, 0.0], "temp": [0.1, 0.0, -0.2, 0.1, 0.2, 0.0, -0.1, 0.1], "readiness": [0.0, 0.2, 0.1, -0.1, 0.0, 0.1, 0.2, 0.0], "anomalies": []},
+    {"id": "sleep_goal", "n": 8, "early": true, "days": ["2024-06-03", "2024-06-04", "2024-06-05", "2024-06-06", "2024-06-07", "2024-06-08", "2024-06-09", "2024-06-10"], "gap_h": [-0.4, 0.1, 0.0, -0.2, 0.3, 0.6, 0.2, null], "cumulative_h": [-0.4, -0.3, -0.3, -0.5, -0.2, 0.4, 0.6, null], "weekday_net_h": -0.2, "weekend_net_h": 0.8, "weekday_met": 3, "weekend_met": 2, "weekday_nights": 6, "weekend_nights": 2},
+    {"id": "regularity", "n": 8, "early": true, "days": ["2024-06-03", "2024-06-04", "2024-06-05", "2024-06-06", "2024-06-07", "2024-06-08", "2024-06-09", "2024-06-10"], "bed_min": [200, 210, null, 240, 260, 250, 230, 220], "wake_min": [390, 400, 410, 405, null, 450, 430, 420], "bed_sd_min": 21.602469, "wake_sd_min": 20.207259, "bed_median_min": 230.0, "wake_median_min": 410.0, "social_jet_lag_min": 20}
+  ],
+  "angles": [],
+  "chat": ["Hold: synthetic index ended at 0.2."],
+  "candidates": []
+}
