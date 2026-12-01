@@ -9,7 +9,7 @@ The lab covers four kinds of work:
 - A validator for those results.
 - Chart-only daily briefs.
 
-Phase 0 is the repository scaffold and the project rules. There is no pipeline code in the tree yet. Phase 1 productizes the existing pipeline.
+Phase 0 is the repository scaffold and the project rules. The sync core is in the tree: `uv run oura-lab sync` and `uv run oura-lab sync --backfill`. Analytics, the validator, charts, forecasts, and experiments are not implemented yet.
 
 ## What this repository is not
 
@@ -31,6 +31,8 @@ make check
 ```
 
 `uv sync --locked` creates a virtual environment from `uv.lock`. `make check` runs Ruff, the format check, mypy, and pytest with coverage.
+
+An incremental sync covers today plus the previous N days. N comes from `OURA_OVERLAP_DAYS` and defaults to 3, so the window is 4 calendar days. The command and the backfill are described in [docs/runbook.md](docs/runbook.md).
 
 Other targets are `make lint`, `make format`, `make typecheck`, `make test`, and `make install`. `make secrets` runs gitleaks when the binary is installed. I run that scan myself. See [docs/runbook.md](docs/runbook.md).
 
@@ -74,10 +76,12 @@ Other targets are `make lint`, `make format`, `make typecheck`, `make test`, and
 
 `src/oura_lab/` is the importable package. `tests/fixtures/` holds synthetic data only. `docs/adr/` holds architecture decision records. `AGENTS.md` is the long-form guide for coding agents. Short project rules live under `.cursor/rules/` and point at that guide.
 
+A pull request that changes a command, the layout, behavior, the privacy boundary, or a phase status also updates this file, `AGENTS.md`, and the rule that describes the change.
+
 ## Roadmap
 
 - Phase 0: Repository scaffold and project rules. Status: in progress.
-- Phase 1: Productize the existing pipeline (ingestion, analytics, validator, charts as a clean package with synthetic tests and CI). Status: not started.
+- Phase 1: Productize the existing pipeline (ingestion, analytics, validator, charts as a clean package with synthetic tests and CI). Status: in progress.
 - Phase 2: Coverage, warehouse and one-time historical backfill. Status: not started.
 - Phase 3: Analytics the Oura app does not offer (harden and extend). Status: not started.
 - Phase 4: Forecasts with measured error against observed values. Status: not started.

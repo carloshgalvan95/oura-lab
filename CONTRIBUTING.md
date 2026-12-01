@@ -30,13 +30,13 @@ Do not add a `Co-authored-by` trailer or any other trailer. Do not mention a too
 - No host paths.
 - Tests and examples use synthetic data only.
 - The author and committer are Carlos Galván <carloshgalvan95@gmail.com>.
-- Docs and the runbook match the behavior, and an ADR exists when the decision is hard to reverse.
+- README.md, AGENTS.md, the runbook, and any rule that describes the change match the behavior, and an ADR exists when the decision is hard to reverse.
 
 ## Project rules
 
 Short rules for coding agents live in `.cursor/rules/`. The long-form guide is [AGENTS.md](AGENTS.md). The cloud agent install command is `.cursor/environment.json`.
 
-I change a rule only through a pull request from a `docs/` branch. A rule stays shorter than `AGENTS.md` and must not contradict it.
+A pull request that changes something a rule describes updates that rule in the same pull request. A change that only edits the rules still comes from a `docs/` branch. A rule stays shorter than `AGENTS.md` and must not contradict it.
 
 ## Labels
 

@@ -9,4 +9,6 @@ Read the task fully. Read the real source of truth before editing. Stay inside s
 
 Run `make check` before pushing.
 
-Report commit hashes and subjects, the check output, the files touched, and any deviation.
+Before pushing, compare README.md, AGENTS.md, and `.cursor/rules/` with the diff. Update every one that describes a command, the layout, behavior, the privacy boundary, or a phase status the pull request changed.
+
+Report commit hashes and subjects, the check output, the files touched, what those docs say after the check, and any deviation.
