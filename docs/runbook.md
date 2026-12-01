@@ -137,11 +137,24 @@ From those nights it computes a robust z-score (median and MAD, with a floor), a
 
 Forecasts cover readiness and night HRV when at least six values exist, plus total sleep by weekday and weekend. Each fan reports its in-sample error and the error of a naive mean. Habit contrasts use a permutation test and a bootstrap interval, not the normal interval from `hedges_g`. Lag cells use Spearman with 1000 permutations and seed 7. Both families report q-values. The forest and lag-map charts stay `early: true`. A configured cycle and a weight series are omitted when they are not configured. Profile weight uses `weight` and `synced_at` only. The profile date is the sync day. The command does not read `email`.
 
-Sleep balance is the gap between total sleep and the weekday or weekend target, plus a cumulative sum. Regularity reports bedtime and wake spread and social jet lag. When a protocol file is set, the brief scores nap adherence from that file's hour window and duration bounds. The block does not depend on the protocol title.
+Sleep balance is the gap between total sleep and the weekday or weekend target, plus a cumulative sum. Regularity reports bedtime and wake spread and social jet lag. The regularity block also includes `days`, ISO dates for the valid nights, oldest first, aligned with `bed_min` and `wake_min`. When a protocol file is set, the brief scores nap adherence from that file's hour window and duration bounds. The block does not depend on the protocol title.
 
 Every chart and block reports `n`. When `n` is below 14, `early` is true. The experiment chart stays `early: true`.
 
 After writing the file, the command runs the same validator as `oura-lab validate`. Exit codes: 0 the brief is valid, 1 validation failed, 2 configuration or the output path, 3 the warehouse cannot produce a brief.
+
+## Stamp a canvas
+
+```bash
+uv run oura-lab canvas --from <brief.json> --out <file>
+uv run oura-lab lint-canvas <file>
+```
+
+The command reads the brief and the template, replaces the single line `const DATA = {} as unknown as Brief;` with the serialized brief, and writes the file only when the brief passes validation and the stamped text passes `lint-canvas`. `--template` defaults to `canvas/brief.tsx` in the working directory. The chart contract is [chart_spec.md](chart_spec.md).
+
+Exit codes: 0 the file was written, 1 the brief or the canvas failed a rule, 2 a file cannot be read or written. A missing `OURA_LAB_RULES_FILE` is not an error. A rules file that exists but cannot be used is exit 2.
+
+The template is not typechecked in CI. `lint-canvas` does not parse TypeScript. Synthetic briefs that exercise the charts are `tests/fixtures/synthetic_brief_charts.json` and `tests/fixtures/synthetic_brief_quiet.json`.
 
 An optional protocol file uses this shape. The dates and the window are placeholders:
 

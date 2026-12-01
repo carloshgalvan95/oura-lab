@@ -11,11 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - An incremental sync covers today plus the previous N days. The default of 3 is 4 calendar days.
 - A 401 whose body mentions a scope does not refresh the single-use token.
-- The project docs now say the sync core, the statistics helpers, the brief validator, and the deterministic brief engine are present. The brief includes forecasts and habit inference. Charts are still not implemented.
+- The project docs now say the sync core, the statistics helpers, the brief validator, the deterministic brief engine, and the chart template are present. The brief includes forecasts and habit inference.
+- The regularity block includes `days`, ISO dates aligned with the bedtime and wake minute fields.
 - A pull request that changes a command, the layout, behavior, the privacy boundary, or a phase status also updates README.md, AGENTS.md, and the rule that describes it.
 
 ### Added
 
+- Chart layer: `canvas/brief.tsx` draws each registry class from the brief blocks, and `oura-lab canvas --from <brief.json> --out <file>` stamps a validated brief into that template. The contract is `docs/chart_spec.md`. `stacked` is reserved and is not drawn.
 - Brief inference on the same command: forecasts with an in-sample error comparison, lagged Spearman correlations, habit contrasts with Benjamini-Hochberg q-values, an optional configured cycle, an optional weight trend, and candidate ranking with a five-day cooldown. An optional forecast log stays outside the warehouse. The strong-finding clause of the quiet-day rule uses those results.
 - Deterministic brief engine: `oura-lab brief --out <brief.json>` reads the local warehouse and writes a brief that passes the validator. Sleep targets load from `OURA_LAB_ANALYTICS_FILE`. A missing file is an error. The command does not call a model or the network, and it does not write the database.
 - Statistics helpers in `src/oura_lab/stats.py`: Pearson, Spearman with a seeded permutation p-value, Hedges' g, Benjamini-Hochberg, Theil-Sen, and EWMA. Missing values are dropped and are never treated as zero.
