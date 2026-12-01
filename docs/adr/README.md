@@ -22,3 +22,7 @@ The file name is `NNNN-short-title.md`. The template is [0000-template.md](0000-
 | [0008](0008-gradual-cutover-and-legacy-scripts.md) | Gradual cutover and legacy scripts | Proposed |
 | [0009](0009-context-view-and-privacy.md) | Context view and its privacy boundary | Proposed |
 | [0010](0010-phase-3-preregistration.md) | Phase 3 pre-registration | Accepted |
+| [0011](0011-phase-7-platform-and-api-contract.md) | Phase 7 platform: native Android first, PWA later, one contract | Proposed |
+| [0012](0012-phase-7-aws-backend.md) | Phase 7 backend on AWS | Proposed |
+| [0013](0013-phase-7-privacy-boundary-and-multi-user.md) | Phase 7 privacy boundary and multi-user | Proposed |
+| [0014](0014-phase-7-cost-model-and-guardrails.md) | Phase 7 cost model, budget guardrail, and teardown | Proposed |
