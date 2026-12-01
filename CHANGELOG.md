@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `oura-lab context` accepts tag codes up to 32 characters, stores a UUID-shaped code as a short `custom-` alias, stores a tag that does not fit as `unnamed`, and can rename codes from `tag_labels.json`. It prints the unnamed count and not the tag value.
 - The canvas template uses the host kit props: `Section` takes `heading`, `Page` requires `title`, and theme tokens are objects. CI still does not compile the template.
 - An incremental sync covers today plus the previous N days. The default of 3 is 4 calendar days.
 - A 401 whose body mentions a scope does not refresh the single-use token.
@@ -18,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `oura-lab coverage` reports row counts, date spans, gaps, and freshness from the local warehouse. `oura-lab context` builds `v_context` from private JSON kept outside the repository. The one-time backfill and the overlap window are described in the runbook. Phase 2 is in progress.
 - Gradual cutover runbook in `docs/cutover.md`, and a proposed ADR for legacy scripts, the English brief, and cooldown recording. Nothing in that runbook starts a live run.
 - Chart layer: `canvas/brief.tsx` draws each registry class from the brief blocks, and `oura-lab canvas --from <brief.json> --out <file>` stamps a validated brief into that template. The contract is `docs/chart_spec.md`. `stacked` is reserved and is not drawn.
 - Brief inference on the same command: forecasts with an in-sample error comparison, lagged Spearman correlations, habit contrasts with Benjamini-Hochberg q-values, an optional configured cycle, an optional weight trend, and candidate ranking with a five-day cooldown. An optional forecast log stays outside the warehouse. The strong-finding clause of the quiet-day rule uses those results.

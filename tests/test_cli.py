@@ -106,6 +106,8 @@ def test_module_help_lists_sync() -> None:
     assert "lint-canvas" in result.stdout
     assert "brief" in result.stdout
     assert "canvas" in result.stdout
+    assert "coverage" in result.stdout
+    assert "context" in result.stdout
 
 
 def test_validate_command_accepts_the_synthetic_fixture(
