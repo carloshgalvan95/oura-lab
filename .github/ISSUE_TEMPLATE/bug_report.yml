@@ -1,0 +1,36 @@
+name: Bug report
+description: Report a defect in Oura Lab. Do not include health data, tokens, or host paths.
+title: "fix: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the defect with synthetic details only. Leave out health data, tokens, calendar data, and host paths.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What went wrong, in a few sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: How to reproduce the defect with synthetic inputs.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: What you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: What happened instead.
+    validations:
+      required: true
