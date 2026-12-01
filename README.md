@@ -9,7 +9,7 @@ The lab covers four kinds of work:
 - A validator for those results.
 - Chart-only daily briefs.
 
-Phase 0 is the repository scaffold and the project rules. There is no pipeline code in the tree yet. Phase 1 productizes the existing pipeline.
+Phase 0 is the repository scaffold and the project rules. The sync core is in the tree: `uv run oura-lab sync` and `uv run oura-lab sync --backfill`. Analytics, the validator, charts, forecasts, and experiments are not implemented yet.
 
 ## What this repository is not
 

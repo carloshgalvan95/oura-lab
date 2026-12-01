@@ -6,7 +6,7 @@ This file is the long-form guide for coding agents in this repository. Short rul
 
 Oura Lab is my public portfolio repository for a personal data science lab on Oura ring data. The work I plan to land here is ingestion from the Oura API v2 with OAuth2 into DuckDB, deterministic analytics (correlations with lags, forecasts, and N-of-1 experiments), a validator, and chart-only daily briefs.
 
-Phase 0 is the repository scaffold and the project rules. There is no pipeline code yet. Phase 1 productizes the existing pipeline.
+Phase 0 is the repository scaffold and the project rules. The sync core is in the tree: `uv run oura-lab sync` and `uv run oura-lab sync --backfill`. Analytics, the validator, charts, forecasts, and experiments are not implemented yet.
 
 ## What this repository is not
 
