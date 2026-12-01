@@ -1,0 +1,331 @@
+"""Build a daily context view from private JSON kept outside this repository.
+
+``v_daily`` is not defined in this package. ``v_context`` is one row per day
+that appears in the inputs, keyed by ``day``, so a daily series can left-join
+it. A day with no input row is absent here and stays null on that join.
+Missing fields on a present day stay null. Counts are never invented.
+
+Free text is not stored. Tags and the dose label are short labels. An
+experiment note is a short code. Unknown keys are rejected.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+
+import duckdb
+
+from oura_lab.storage import StorageError, connect
+
+_FILES = ("calendar.json", "tags.json", "weight.json", "dose.json", "experiment.json")
+_LABEL = re.compile(r"^[A-Za-z0-9]+(?: [A-Za-z0-9]+)?$")
+_CODE = re.compile(r"^[A-Za-z0-9]+(?:-[A-Za-z0-9]+){0,4}$")
+_LABEL_MAX = 24
+_CODE_MAX = 32
+
+
+class ContextError(ValueError):
+    """Raised when a context file or the warehouse cannot be used.
+
+    ``exit_code`` is 2 for a bad input and 3 for the database.
+    """
+
+    def __init__(self, message: str, *, exit_code: int = 2) -> None:
+        super().__init__(message)
+        self.exit_code = exit_code
+
+
+@dataclass(frozen=True, slots=True)
+class ContextDay:
+    """One day of context. Absent sources stay None."""
+
+    day: date
+    calendar_events: int | None = None
+    calendar_minutes: int | None = None
+    tags: tuple[str, ...] | None = None
+    weight_kg: float | None = None
+    dose_label: str | None = None
+    experiment_code: str | None = None
+
+
+def load_context(directory: Path) -> tuple[ContextDay, ...]:
+    """Load every present context file in ``directory``.
+
+    Args:
+        directory: Directory of optional JSON files. A missing file means
+            that source is absent.
+
+    Returns:
+        One row per day that appears in any file, oldest first.
+
+    Raises:
+        ContextError: When the directory is missing or a file is the wrong shape.
+    """
+    if not directory.is_dir():
+        raise ContextError("context directory is missing")
+    by_day: dict[date, ContextDay] = {}
+    _merge_calendar(_read_file(directory, "calendar.json"), by_day)
+    _merge_tags(_read_file(directory, "tags.json"), by_day)
+    _merge_weight(_read_file(directory, "weight.json"), by_day)
+    _merge_dose(_read_file(directory, "dose.json"), by_day)
+    _merge_experiment(_read_file(directory, "experiment.json"), by_day)
+    return tuple(by_day[day] for day in sorted(by_day))
+
+
+def build_context_view(database: Path, directory: Path) -> int:
+    """Replace ``context_day`` and ``v_context`` from the JSON files.
+
+    Args:
+        database: An existing DuckDB file. This function does not create it.
+        directory: Directory of context JSON files.
+
+    Returns:
+        The number of context days written.
+
+    Raises:
+        ContextError: When the database is missing or an input is invalid.
+    """
+    if not database.is_file():
+        raise ContextError("warehouse database is missing", exit_code=3)
+    rows = load_context(directory)
+    try:
+        connection = connect(database)
+    except (StorageError, duckdb.Error):
+        raise ContextError("warehouse database cannot be opened", exit_code=3) from None
+    try:
+        _replace_view(connection, rows)
+    except duckdb.Error:
+        raise ContextError("warehouse schema cannot be written", exit_code=3) from None
+    finally:
+        connection.close()
+    return len(rows)
+
+
+def _read_file(directory: Path, name: str) -> object | None:
+    path = directory / name
+    if not path.exists():
+        return None
+    if not path.is_file():
+        raise ContextError(f"{name} cannot be read")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        raise ContextError(f"{name} cannot be read") from None
+    try:
+        loaded: object = json.loads(text)
+    except json.JSONDecodeError:
+        raise ContextError(f"{name} is not valid JSON") from None
+    return loaded
+
+
+def _days(payload: object, name: str, allowed: frozenset[str]) -> list[Mapping[str, object]]:
+    if not isinstance(payload, dict):
+        raise ContextError(f"{name} must be a JSON object")
+    extra = set(payload) - {"days"}
+    if extra:
+        key = sorted(extra)[0]
+        raise ContextError(f"{name} has unknown key '{key}'")
+    raw = payload.get("days")
+    if not isinstance(raw, list):
+        raise ContextError(f"{name} days must be a list")
+    rows: list[Mapping[str, object]] = []
+    seen: set[date] = set()
+    for item in raw:
+        if not isinstance(item, dict):
+            raise ContextError(f"{name} day entry must be an object")
+        unknown = set(item) - allowed
+        if unknown:
+            key = sorted(str(value) for value in unknown)[0]
+            raise ContextError(f"{name} has unknown key '{key}'")
+        day = _day(item.get("day"), name)
+        if day in seen:
+            raise ContextError(f"{name} has a repeated day")
+        seen.add(day)
+        rows.append(item)
+    return rows
+
+
+def _merge_calendar(payload: object | None, found: dict[date, ContextDay]) -> None:
+    if payload is None:
+        return
+    for item in _days(payload, "calendar.json", frozenset({"day", "events", "minutes"})):
+        day = _day(item.get("day"), "calendar.json")
+        events = _count(item.get("events"), "calendar.json", "events")
+        minutes = _count(item.get("minutes"), "calendar.json", "minutes")
+        current = found.get(day, ContextDay(day))
+        found[day] = ContextDay(
+            day=day,
+            calendar_events=events,
+            calendar_minutes=minutes,
+            tags=current.tags,
+            weight_kg=current.weight_kg,
+            dose_label=current.dose_label,
+            experiment_code=current.experiment_code,
+        )
+
+
+def _merge_tags(payload: object | None, found: dict[date, ContextDay]) -> None:
+    if payload is None:
+        return
+    for item in _days(payload, "tags.json", frozenset({"day", "tags"})):
+        day = _day(item.get("day"), "tags.json")
+        tags = _labels(item.get("tags"), "tags.json")
+        current = found.get(day, ContextDay(day))
+        found[day] = ContextDay(
+            day=day,
+            calendar_events=current.calendar_events,
+            calendar_minutes=current.calendar_minutes,
+            tags=tags,
+            weight_kg=current.weight_kg,
+            dose_label=current.dose_label,
+            experiment_code=current.experiment_code,
+        )
+
+
+def _merge_weight(payload: object | None, found: dict[date, ContextDay]) -> None:
+    if payload is None:
+        return
+    for item in _days(payload, "weight.json", frozenset({"day", "kg"})):
+        day = _day(item.get("day"), "weight.json")
+        kg = _kg(item.get("kg"))
+        current = found.get(day, ContextDay(day))
+        found[day] = ContextDay(
+            day=day,
+            calendar_events=current.calendar_events,
+            calendar_minutes=current.calendar_minutes,
+            tags=current.tags,
+            weight_kg=kg,
+            dose_label=current.dose_label,
+            experiment_code=current.experiment_code,
+        )
+
+
+def _merge_dose(payload: object | None, found: dict[date, ContextDay]) -> None:
+    if payload is None:
+        return
+    for item in _days(payload, "dose.json", frozenset({"day", "label"})):
+        day = _day(item.get("day"), "dose.json")
+        label = _label(item.get("label"), "dose.json")
+        current = found.get(day, ContextDay(day))
+        found[day] = ContextDay(
+            day=day,
+            calendar_events=current.calendar_events,
+            calendar_minutes=current.calendar_minutes,
+            tags=current.tags,
+            weight_kg=current.weight_kg,
+            dose_label=label,
+            experiment_code=current.experiment_code,
+        )
+
+
+def _merge_experiment(payload: object | None, found: dict[date, ContextDay]) -> None:
+    if payload is None:
+        return
+    for item in _days(payload, "experiment.json", frozenset({"day", "code"})):
+        day = _day(item.get("day"), "experiment.json")
+        code = _code(item.get("code"))
+        current = found.get(day, ContextDay(day))
+        found[day] = ContextDay(
+            day=day,
+            calendar_events=current.calendar_events,
+            calendar_minutes=current.calendar_minutes,
+            tags=current.tags,
+            weight_kg=current.weight_kg,
+            dose_label=current.dose_label,
+            experiment_code=code,
+        )
+
+
+def _replace_view(connection: duckdb.DuckDBPyConnection, rows: tuple[ContextDay, ...]) -> None:
+    connection.execute("DROP VIEW IF EXISTS v_context")
+    connection.execute("DROP TABLE IF EXISTS context_day")
+    connection.execute(
+        """
+        CREATE TABLE context_day (
+            day DATE PRIMARY KEY,
+            calendar_events INTEGER,
+            calendar_minutes INTEGER,
+            tags VARCHAR,
+            weight_kg DOUBLE,
+            dose_label VARCHAR,
+            experiment_code VARCHAR
+        )
+        """
+    )
+    for item in rows:
+        tags = None if item.tags is None else json.dumps(list(item.tags), ensure_ascii=False)
+        connection.execute(
+            """
+            INSERT INTO context_day (
+                day, calendar_events, calendar_minutes, tags,
+                weight_kg, dose_label, experiment_code
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            [
+                item.day,
+                item.calendar_events,
+                item.calendar_minutes,
+                tags,
+                item.weight_kg,
+                item.dose_label,
+                item.experiment_code,
+            ],
+        )
+    connection.execute(
+        """
+        CREATE VIEW v_context AS
+        SELECT day, calendar_events, calendar_minutes, tags,
+               weight_kg, dose_label, experiment_code
+        FROM context_day
+        """
+    )
+
+
+def _day(value: object, name: str) -> date:
+    if not isinstance(value, str):
+        raise ContextError(f"{name} day must be a date")
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        raise ContextError(f"{name} day must be a date") from None
+
+
+def _count(value: object, name: str, field: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ContextError(f"{name} {field} must be a non-negative integer")
+    return value
+
+
+def _kg(value: object) -> float:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise ContextError("weight.json kg must be a positive number")
+    number = float(value)
+    if number <= 0.0 or number != number or number in {float("inf"), float("-inf")}:
+        raise ContextError("weight.json kg must be a positive number")
+    return number
+
+
+def _labels(value: object, name: str) -> tuple[str, ...]:
+    if not isinstance(value, list):
+        raise ContextError(f"{name} tags must be a list")
+    labels: list[str] = []
+    for item in value:
+        labels.append(_label(item, name))
+    return tuple(labels)
+
+
+def _label(value: object, name: str) -> str:
+    if not isinstance(value, str) or len(value) > _LABEL_MAX or _LABEL.fullmatch(value) is None:
+        raise ContextError(f"{name} has an invalid label")
+    return value
+
+
+def _code(value: object) -> str:
+    if not isinstance(value, str) or len(value) > _CODE_MAX or _CODE.fullmatch(value) is None:
+        raise ContextError("experiment.json has an invalid code")
+    return value
