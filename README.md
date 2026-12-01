@@ -106,6 +106,7 @@ A pull request that changes a command, the layout, behavior, the privacy boundar
 - [Definition of done](docs/definition_of_done.md)
 - [Privacy](docs/privacy.md)
 - [Runbook](docs/runbook.md)
+- [Cutover](docs/cutover.md)
 - [Chart spec](docs/chart_spec.md)
 - [Architecture decision records](docs/adr/README.md)
 - [Agent guide](AGENTS.md)

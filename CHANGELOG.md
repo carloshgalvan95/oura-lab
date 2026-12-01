@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Gradual cutover runbook in `docs/cutover.md`, and a proposed ADR for legacy scripts, the English brief, and cooldown recording. Nothing in that runbook starts a live run.
 - Chart layer: `canvas/brief.tsx` draws each registry class from the brief blocks, and `oura-lab canvas --from <brief.json> --out <file>` stamps a validated brief into that template. The contract is `docs/chart_spec.md`. `stacked` is reserved and is not drawn.
 - Brief inference on the same command: forecasts with an in-sample error comparison, lagged Spearman correlations, habit contrasts with Benjamini-Hochberg q-values, an optional configured cycle, an optional weight trend, and candidate ranking with a five-day cooldown. An optional forecast log stays outside the warehouse. The strong-finding clause of the quiet-day rule uses those results.
 - Deterministic brief engine: `oura-lab brief --out <brief.json>` reads the local warehouse and writes a brief that passes the validator. Sleep targets load from `OURA_LAB_ANALYTICS_FILE`. A missing file is an error. The command does not call a model or the network, and it does not write the database.
