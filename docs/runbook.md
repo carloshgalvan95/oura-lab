@@ -50,6 +50,37 @@ Date collections are requested in chunks of at most 90 days. `end_date` is the d
 
 Exit codes: 0 when the run finishes, 1 when the lock is held, 2 when configuration is missing, 3 when the token file or the database schema cannot be used. Sync does not print the client id, the client secret, or token values.
 
+## One-time backfill
+
+I run the backfill once, from a checkout, with `OURA_DATA_DIR` set and `tokens.json` already in that directory. The token file stays outside this repository.
+
+```bash
+uv run oura-lab sync --backfill
+```
+
+The pull starts at `2018-01-01`. Heart rate and ring battery level start at the earliest day already stored when one exists. A 429 is retried. The client waits for `Retry-After` when that header is a number of seconds or an HTTP date, and otherwise uses its backoff, up to 8 attempts. The documented rate limit is 5000 requests per 5 minutes. Date windows are at most 90 days and heart-rate windows at most 30 days, which keeps a backfill under that limit, so sync does not add a second limiter. I run one sync at a time. The refresh token is single use, and a second sync would invalidate it. The process lock also refuses a second sync.
+
+After it finishes I read coverage. Counts and dates only:
+
+```bash
+uv run oura-lab coverage
+uv run oura-lab coverage --json
+```
+
+Exit codes: 0 a report, 2 configuration, 3 the database is missing or the schema cannot be read. Each collection line has the row count, the first day, the last day, the missing days inside that span, and freshness (days from the last day to today). A gap is a missing calendar day. Nothing is filled in. A table with no day grain, or with no dated rows, has null bounds and a null gap list. `sync_log` is a separate line. Datetime collections (`heartrate`, `ring_battery_level`) use `timestamp`. Date collections use `day`, or `start_day` when that is the day column (`enhanced_tag`, `rest_mode_period`).
+
+If the account has no history before mid-November 2026, the first day in the report is whenever the rows actually start. Days before that first day are not gaps. I treat the backfill as closed.
+
+## Raw records and the overlap window
+
+Every collection table stores the original JSON in `raw`, plus the typed columns and `synced_at`. I can rebuild those typed columns from `raw` without downloading the history again.
+
+The incremental window is today plus the previous N days. N is `OURA_OVERLAP_DAYS`. The default in `src/oura_lab/config.py` is 3, so the window is 4 calendar days. I set `OURA_OVERLAP_DAYS` when I want a wider overlap because recent days can still change.
+
+## Context view
+
+`v_daily` is not in this package. `oura-lab context` builds `v_context`, one row per day from private JSON outside the repo, joined on `day`. The schemas and the synthetic examples are in [context.md](context.md). `OURA_LAB_CONTEXT_DIR` names that directory. Exit codes: 0 the view was written, 2 a context file is invalid, 3 the database is missing or cannot be written.
+
 ## Statistics
 
 `src/oura_lab/stats.py` is pure Python and uses the standard library only. Missing values (`None` or NaN) are dropped and are never treated as zero. Each result includes `n`, the count that remains.
