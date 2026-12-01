@@ -213,3 +213,18 @@ def test_canvas_command_exit_codes(
     )
     assert blocked == 2
     assert "cannot write the canvas file" in capsys.readouterr().err
+
+
+def test_sections_use_heading_instead_of_title() -> None:
+    """The kit Section prop is heading. A title prop fails the host check."""
+    text = TEMPLATE.read_text(encoding="utf-8")
+    assert "<Section title=" not in text
+    assert text.count("<Section heading=") == 15
+
+
+def test_every_page_tag_has_a_title() -> None:
+    """Page requires a title. A tag without one fails the host check."""
+    text = TEMPLATE.read_text(encoding="utf-8")
+    pages = re.findall(r"<Page\b[^>]*>", text)
+    assert len(pages) == 2
+    assert all("title=" in page for page in pages)

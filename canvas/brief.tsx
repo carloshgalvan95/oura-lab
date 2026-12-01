@@ -18,12 +18,22 @@ type Row = { [key: string]: unknown };
 type Ink = {
   text: string;
   muted: string;
+  detail: string;
   border: string;
+  hairline: string;
   surface: string;
   series: [string, string, string, string];
   warn: string;
   up: string;
   down: string;
+};
+type Theme = {
+  kind: "light" | "dark";
+  text: { primary: string; secondary: string; tertiary: string; warning: string };
+  border: { default: string; subtle: string };
+  fill: { secondary: string };
+  dataviz: { categorical: readonly string[]; other: string; negative: string };
+  chart: readonly [string, string, string, string];
 };
 type Segment = { label: string; value: string };
 
@@ -31,40 +41,31 @@ const WIDTH = 720;
 const WEEK = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const DASH = ["", "6 3", "2 2", "8 3 2 3"];
 
-function pick(source: unknown, path: string[]): string | undefined {
-  let current = source;
-  for (const key of path) {
-    if (current == null || typeof current !== "object") return undefined;
-    current = (current as Record<string, unknown>)[key];
-  }
-  return typeof current === "string" && current.trim() !== "" ? current : undefined;
+function markAt(colors: readonly string[], index: number, fallback: string): string {
+  const color = colors[index];
+  return color != null && color !== "" ? color : fallback;
 }
 
-function seriesOf(theme: unknown): [string, string, string, string] | undefined {
-  const candidates = [
-    pick(theme, ["dataviz"]),
-    pick(theme, ["chart"]),
-    (theme as { color?: { dataviz?: unknown } } | null)?.color?.dataviz,
+function tones(theme: Theme): Ink {
+  const marks = theme.dataviz.categorical;
+  const rest = theme.dataviz.other;
+  const series: [string, string, string, string] = [
+    markAt(marks, 0, rest),
+    markAt(marks, 1, rest),
+    markAt(marks, 2, rest),
+    rest,
   ];
-  for (const candidate of [theme && (theme as { dataviz?: unknown }).dataviz, ...candidates]) {
-    if (!Array.isArray(candidate)) continue;
-    const colors = candidate.filter((item): item is string => typeof item === "string" && item !== "");
-    if (colors.length >= 4) return [colors[0], colors[1], colors[2], colors[3]];
-  }
-  return undefined;
-}
-
-function tones(theme: unknown): Ink {
-  const series = seriesOf(theme) ?? ["#0f766e", "#b45309", "#1d4ed8", "#6d28d9"];
   return {
-    text: pick(theme, ["text"]) ?? pick(theme, ["color", "text", "primary"]) ?? "#1c1917",
-    muted: pick(theme, ["textMuted"]) ?? pick(theme, ["color", "text", "secondary"]) ?? "#57534e",
-    border: pick(theme, ["border"]) ?? pick(theme, ["color", "border"]) ?? "#d6d3d1",
-    surface: pick(theme, ["fill"]) ?? pick(theme, ["color", "background", "secondary"]) ?? "#f5f5f4",
+    text: theme.text.primary,
+    muted: theme.text.tertiary,
+    detail: theme.text.secondary,
+    border: theme.border.default,
+    hairline: theme.border.subtle,
+    surface: theme.fill.secondary,
     series,
-    warn: pick(theme, ["warning"]) ?? "#b45309",
+    warn: theme.text.warning,
     up: series[0],
-    down: "#9a3412",
+    down: theme.dataviz.negative,
   };
 }
 
@@ -206,7 +207,7 @@ function Frame(props: {
     >
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline" }}>
         <span style={{ color: props.ink.text, fontWeight: 600 }}>{props.title}</span>
-        <span style={{ color: props.early ? props.ink.warn : props.ink.muted, fontSize: 13 }}>
+        <span style={{ color: props.early ? props.ink.warn : props.ink.detail, fontSize: 13 }}>
           {`n ${props.n}${props.early ? ", early signal" : ""}`}
         </span>
       </div>
@@ -295,7 +296,7 @@ function FatigueChart(props: { ink: Ink }): ReactNode {
           fill={props.ink.series[0]}
           fillOpacity={0.12}
         />
-        <line x1={48} x2={WIDTH - 72} y1={y2(0)} y2={y2(0)} stroke={props.ink.border} />
+        <line x1={48} x2={WIDTH - 72} y1={y2(0)} y2={y2(0)} stroke={props.ink.hairline} />
         <YEnds min={span.min} max={span.max} y={y2} ink={props.ink} />
         <Paths paths={linePaths(index, x, y2)} color={props.ink.series[2]} width={1.5} />
         <Paths paths={linePaths(ewma, x, y2)} color={props.ink.text} width={2.5} />
@@ -374,7 +375,7 @@ function ZChart(props: { ink: Ink }): ReactNode {
             <text x={48} y={14} fill={props.ink.text} fontSize={12}>
               {title}
             </text>
-            <line x1={48} x2={WIDTH - 16} y1={y(0)} y2={y(0)} stroke={props.ink.border} />
+            <line x1={48} x2={WIDTH - 16} y1={y(0)} y2={y(0)} stroke={props.ink.hairline} />
             <YEnds min={-3} max={3} y={y} ink={props.ink} digits={0} />
             <Paths paths={linePaths(values, x, y)} color={props.ink.series[seriesIndex]} width={1.75} dash={DASH[seriesIndex]} />
             {values.map((value, i) =>
@@ -430,7 +431,7 @@ function StressChart(props: { ink: Ink; block: Block }): ReactNode {
       caption="Each column is recovery minutes minus stress minutes. The two counts sit under the day. Positive is more recovery than stress."
     >
       <Plot label={aria("Stress balance", "columns", n, early)} height={height} chart="stress_balance" type="columns" cls="derived">
-        <line x1={48} x2={WIDTH - 16} y1={zero} y2={zero} stroke={props.ink.border} />
+        <line x1={48} x2={WIDTH - 16} y1={zero} y2={zero} stroke={props.ink.hairline} />
         <text x={WIDTH - 12} y={zero - 6} textAnchor="end" fill={props.ink.up} fontSize={10}>
           more recovery
         </text>
@@ -495,7 +496,7 @@ function SleepChart(props: { ink: Ink }): ReactNode {
       caption={`Daily gap against the configured target. Weekend columns are outlined. Weekday met ${fmt(num(block.weekday_met), 0)} of ${fmt(num(block.weekday_nights), 0)}, net ${fmt(num(block.weekday_net_h), 2)} h. Weekend met ${fmt(num(block.weekend_met), 0)} of ${fmt(num(block.weekend_nights), 0)}, net ${fmt(num(block.weekend_net_h), 2)} h.`}
     >
       <Plot label={aria("Sleep gap", "columns", n, early)} height={height} chart="sleep_goal" type="columns" cls="balance">
-        <line x1={48} x2={WIDTH - 16} y1={y(0)} y2={y(0)} stroke={props.ink.border} />
+        <line x1={48} x2={WIDTH - 16} y1={y(0)} y2={y(0)} stroke={props.ink.hairline} />
         <YEnds min={span.min} max={span.max} y={y} ink={props.ink} />
         {gap.map((value, index) => {
           if (value == null) return null;
@@ -519,7 +520,7 @@ function SleepChart(props: { ink: Ink }): ReactNode {
         <XDays days={days} x={(i) => xColumn(i, gap.length, 48, 16).cx} y={height - 10} ink={props.ink} />
       </Plot>
       <Plot label={aria("Cumulative sleep gap", "line", n, early)} height={height}>
-        <line x1={48} x2={WIDTH - 16} y1={yLine(0)} y2={yLine(0)} stroke={props.ink.border} />
+        <line x1={48} x2={WIDTH - 16} y1={yLine(0)} y2={yLine(0)} stroke={props.ink.hairline} />
         <YEnds min={lineSpan.min} max={lineSpan.max} y={yLine} ink={props.ink} />
         <Paths paths={linePaths(cumulative, x, yLine)} color={props.ink.text} width={2} />
         <text x={WIDTH - 12} y={yLine(cumulative[cumulative.length - 1] ?? 0)} textAnchor="end" fill={props.ink.text} fontSize={11}>
@@ -769,7 +770,7 @@ function ForestChart(props: { ink: Ink; block: Block }): ReactNode {
       caption="Left of zero is lower with the habit. Right is higher. These are associations. A heavier line marks q below 0.2. A hollow point has fewer than 5 days on one side."
     >
       <Plot label={aria("Habit associations", "bars", n, early)} height={height} chart="forest" type="bars" cls="effect">
-        <line x1={x(0)} x2={x(0)} y1={8} y2={height - 8} stroke={props.ink.border} />
+        <line x1={x(0)} x2={x(0)} y1={8} y2={height - 8} stroke={props.ink.hairline} />
         <text x={x(-4)} y={14} fill={props.ink.muted} fontSize={10}>
           -4
         </text>
@@ -949,7 +950,7 @@ function DoseChart(props: { ink: Ink; block: Block }): ReactNode {
         />
       ) : null}
       <Plot label={aria("Configured cycle", "line", n, early)} height={height} chart="dose" type="line" cls="dose_phase">
-        <line x1={48} x2={WIDTH - 56} y1={y(0)} y2={y(0)} stroke={props.ink.border} />
+        <line x1={48} x2={WIDTH - 56} y1={y(0)} y2={y(0)} stroke={props.ink.hairline} />
         <YEnds min={span.min} max={span.max} y={y} ink={props.ink} />
         {amounts.map((amount, seriesIndex) => {
           const byPhase: (number | null)[] = [null, null, null, null, null, null, null];
@@ -1156,7 +1157,7 @@ function Notes(): ReactNode {
     bits.push(`${name} ends ${end}. Days before ${fmt(num(item.before), 0)}, days after ${fmt(num(item.after), 0)}.`);
   }
   return (
-    <Section title="Context">
+    <Section heading="Context">
       <Text>{bits.join(" ")}</Text>
     </Section>
   );
@@ -1167,7 +1168,7 @@ function Verdict(): ReactNode {
   const tone = mode === "push" ? "success" : mode === "recover" ? "warning" : "info";
   const extra = (DATA.chat ?? []).filter((line) => line !== DATA.verdict.line);
   return (
-    <Section title="Verdict">
+    <Section heading="Verdict">
       <Callout tone={tone} lead={mode}>
         {DATA.verdict.line}
       </Callout>
@@ -1181,7 +1182,7 @@ function Verdict(): ReactNode {
 function Angles(): ReactNode {
   if (DATA.meta.quiet) {
     return (
-      <Section title="Quiet day">
+      <Section heading="Quiet day">
         <Text>Nothing in the day's findings is worth highlighting.</Text>
       </Section>
     );
@@ -1189,13 +1190,13 @@ function Angles(): ReactNode {
   const angles = DATA.angles ?? [];
   if (angles.length === 0) {
     return (
-      <Section title="No angle today">
+      <Section heading="No angle today">
         <Text>No finding is highlighted. The charts below still describe the day.</Text>
       </Section>
     );
   }
   return (
-    <Section title="Angle">
+    <Section heading="Angle">
       {angles.slice(0, 2).map((angle) => (
         <Callout key={angle.fingerprint} tone="info" lead={angle.title}>
           {`${angle.takeaway} ${angle.caveat}`}
@@ -1206,11 +1207,11 @@ function Angles(): ReactNode {
 }
 
 export default function BriefCanvas(): ReactNode {
-  const ink = tones(useGrokTheme());
+  const ink = tones(useGrokTheme() as Theme);
   if (!Array.isArray(DATA.c) || DATA.meta == null || DATA.verdict == null) {
     return (
-      <Page width="wide">
-        <Section title="Brief">
+      <Page title="Oura Lab daily brief" width="wide">
+        <Section heading="Brief">
           <Text>No brief is loaded.</Text>
         </Section>
       </Page>
@@ -1226,54 +1227,54 @@ export default function BriefCanvas(): ReactNode {
   const showForecast =
     forecast != null && ["readiness", "hrv", "total_h"].some((key) => forecast[key] != null);
   return (
-    <Page width="wide">
+    <Page title="Oura Lab daily brief" width="wide" summary={DATA.verdict.line}>
       <Verdict />
       <Angles />
       {findBlock("fatigue") || findBlock("zlines") ? (
-        <Section title="Fatigue">
+        <Section heading="Fatigue">
           <FatigueChart ink={ink} />
           <ZChart ink={ink} />
         </Section>
       ) : null}
       {stress ? (
-        <Section title="Stress and recovery">
+        <Section heading="Stress and recovery">
           <StressChart ink={ink} block={stress} />
         </Section>
       ) : null}
       {findBlock("sleep_goal") || findBlock("regularity") ? (
-        <Section title="Sleep">
+        <Section heading="Sleep">
           <SleepChart ink={ink} />
           <RegularityChart ink={ink} />
         </Section>
       ) : null}
       {showForecast && forecast ? (
-        <Section title="Forecast">
+        <Section heading="Forecast">
           <ForecastChart ink={ink} block={forecast} />
         </Section>
       ) : null}
       {forest || lagmap ? (
-        <Section title="Associations">
+        <Section heading="Associations">
           {forest ? <ForestChart ink={ink} block={forest} /> : null}
           {lagmap ? <LagChart ink={ink} block={lagmap} /> : null}
         </Section>
       ) : null}
       {dose ? (
-        <Section title="Configured cycle">
+        <Section heading="Configured cycle">
           <DoseChart ink={ink} block={dose} />
         </Section>
       ) : null}
       {weight ? (
-        <Section title="Weight">
+        <Section heading="Weight">
           <WeightChart ink={ink} block={weight} />
         </Section>
       ) : null}
       {experiment ? (
-        <Section title="Experiment">
+        <Section heading="Experiment">
           <ExperimentChart ink={ink} block={experiment} />
         </Section>
       ) : null}
       <Notes />
-      <Section title="Method" collapsible>
+      <Section heading="Method" collapsible>
         <Text>
           Robust baselines, a two-sided CUSUM, exponential smoothing, permutation tests with
           Benjamini-Hochberg q-values, and Spearman lags. Figures are descriptive. They are not a

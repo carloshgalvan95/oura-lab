@@ -21,7 +21,7 @@ The regularity block gains `days`: ISO dates for the valid nights, oldest first,
 
 - A reader can stamp a synthetic brief and lint the canvas without a host renderer.
 - Unknown keys on a block stay allowed, so `days` does not break an older reader.
-- The template can fail to render if the host module or the component props differ. That is outside CI.
+- CI does not compile or render TypeScript. `lint-canvas` accepts a file with the wrong kit props. Rendering a synthetic page in the host showed the names that compile: `Section` uses `heading`, `Page` requires `title`, and `useGrokTheme()` returns objects (`text`, `border`, `dataviz`, `kind`, and the ink tuple `chart`). The template reads those objects and does not substitute hex colors.
 - I will not add a table, an app-score headline, a second DATA line, an angles chart, or a `stacked` chart until a registry class needs one.
 - I will not put a TypeScript build in CI for this template.
 
