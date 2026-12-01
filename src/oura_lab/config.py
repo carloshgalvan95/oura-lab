@@ -66,6 +66,27 @@ class Settings:
         return self.data_dir / LOCK_FILENAME
 
 
+def load_data_location(environ: Mapping[str, str] | None = None) -> tuple[Path, ZoneInfo]:
+    """Return the warehouse path and timezone without reading secrets.
+
+    The path is ``oura.duckdb`` inside ``OURA_DATA_DIR``, the same file
+    ``Settings.database_path`` names. The client id and the client secret
+    are not read.
+
+    Args:
+        environ: A mapping to read instead of the process environment.
+
+    Returns:
+        The database path and the configured timezone.
+
+    Raises:
+        ConfigError: When ``OURA_DATA_DIR`` is missing or the timezone is invalid.
+    """
+    env = os.environ if environ is None else environ
+    data_dir = Path(_required(env, "OURA_DATA_DIR"))
+    return data_dir / DATABASE_FILENAME, _timezone(env.get("OURA_TIMEZONE"))
+
+
 def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
     """Load settings from the environment.
 

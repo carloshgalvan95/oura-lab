@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from tests.support import CLIENT_ID, CLIENT_SECRET
 
-from oura_lab.config import ConfigError, load_settings
+from oura_lab.config import DATABASE_FILENAME, ConfigError, load_data_location, load_settings
 
 
 def _env(tmp_path: Path) -> dict[str, str]:
@@ -123,6 +123,17 @@ def test_personal_info_flag_accepts_false(raw: str) -> None:
         "OURA_INCLUDE_PERSONAL_INFO": raw,
     }
     assert load_settings(env).include_personal_info is False
+
+
+def test_data_location_does_not_read_secrets(tmp_path: Path) -> None:
+    """The warehouse path needs the data directory and not the client secret."""
+    database, timezone = load_data_location(
+        {"OURA_DATA_DIR": str(tmp_path), "OURA_TIMEZONE": "Asia/Tokyo"}
+    )
+    assert database == tmp_path / DATABASE_FILENAME
+    assert str(timezone) == "Asia/Tokyo"
+    with pytest.raises(ConfigError, match="OURA_DATA_DIR is required"):
+        load_data_location({})
 
 
 def test_personal_info_flag_rejects_unknown_text() -> None:
