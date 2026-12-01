@@ -21,3 +21,4 @@ The file name is `NNNN-short-title.md`. The template is [0000-template.md](0000-
 | [0007](0007-chart-layer.md) | Chart layer on the brief contract | Accepted |
 | [0008](0008-gradual-cutover-and-legacy-scripts.md) | Gradual cutover and legacy scripts | Proposed |
 | [0009](0009-context-view-and-privacy.md) | Context view and its privacy boundary | Proposed |
+| [0010](0010-phase-3-preregistration.md) | Phase 3 pre-registration | Accepted |

@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Phase 3 pre-registration v1 in ADR 0010. Real-data confirmation runs are blocked until the gate and the held-out unlock.
 - `oura-lab coverage` reports row counts, date spans, gaps, and freshness from the local warehouse. `oura-lab context` builds `v_context` from private JSON kept outside the repository. The one-time backfill and the overlap window are described in the runbook. Phase 2 is in progress.
 - Gradual cutover runbook in `docs/cutover.md`, and a proposed ADR for legacy scripts, the English brief, and cooldown recording. Nothing in that runbook starts a live run.
 - Chart layer: `canvas/brief.tsx` draws each registry class from the brief blocks, and `oura-lab canvas --from <brief.json> --out <file>` stamps a validated brief into that template. The contract is `docs/chart_spec.md`. `stacked` is reserved and is not drawn.
