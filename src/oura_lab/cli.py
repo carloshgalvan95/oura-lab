@@ -11,12 +11,19 @@ from pathlib import Path
 
 from oura_lab.auth import AuthError
 from oura_lab.brief import BriefError, generate_brief, load_analytics
+from oura_lab.canvas import StampError, stamp_canvas
 from oura_lab.config import ConfigError, load_data_location, load_settings
 from oura_lab.http import RetryError
 from oura_lab.lock import LockError, ProcessLock
 from oura_lab.storage import SchemaError, StorageError
 from oura_lab.sync import SyncMode, run_sync
-from oura_lab.validate import DocumentError, RulesError, lint_canvas_file, validate_file
+from oura_lab.validate import (
+    DocumentError,
+    RulesError,
+    lint_canvas_file,
+    load_rules,
+    validate_file,
+)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -32,6 +39,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         lint-canvas, 0 is valid, 1 is a rule failure, and 2 means the file
         cannot be read. For brief, 0 is a valid brief, 1 means validation
         failed, 2 is configuration or the output path, and 3 is the warehouse.
+        For canvas, 0 is a stamped file, 1 is a rule failure, and 2 means a
+        file cannot be read or written.
     """
     parser = argparse.ArgumentParser(prog="oura-lab", description="Oura Lab commands.")
     subcommands = parser.add_subparsers(dest="command", required=True)
@@ -89,6 +98,26 @@ def main(argv: Sequence[str] | None = None) -> int:
         required=True,
         help="Path to write the brief JSON.",
     )
+    canvas_parser = subcommands.add_parser(
+        "canvas",
+        help="Stamp a brief into the chart template.",
+        description="Stamp a brief into the chart template.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "examples:\n"
+            "  oura-lab canvas --from <brief.json> --out <file>\n"
+            "\n"
+            "Exit codes: 0 valid, 1 the brief or the canvas failed a rule, "
+            "2 a file cannot be read or written."
+        ),
+    )
+    canvas_parser.add_argument("--from", dest="source", required=True, help="Brief JSON file.")
+    canvas_parser.add_argument("--out", required=True, help="Path to write the canvas file.")
+    canvas_parser.add_argument(
+        "--template",
+        default="canvas/brief.tsx",
+        help="Template path. Defaults to canvas/brief.tsx in the working directory.",
+    )
     args = parser.parse_args(list(argv) if argv is not None else None)
     if args.command == "validate":
         return _validate(Path(str(args.path)))
@@ -96,6 +125,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _lint_canvas(Path(str(args.path)))
     if args.command == "brief":
         return _brief(Path(str(args.out)))
+    if args.command == "canvas":
+        return _canvas(Path(str(args.source)), Path(str(args.out)), Path(str(args.template)))
     return _sync(backfill=bool(args.backfill))
 
 
@@ -148,6 +179,42 @@ def _brief(path: Path) -> int:
         print(str(exc), file=sys.stderr)
         return 2
     return _report(result.ok, [issue.message for issue in result.issues])
+
+
+def _canvas(source: Path, destination: Path, template: Path) -> int:
+    try:
+        raw = source.read_text(encoding="utf-8")
+    except OSError:
+        print("cannot read the brief file", file=sys.stderr)
+        return 2
+    try:
+        document: object = json.loads(raw)
+    except json.JSONDecodeError:
+        print("brief is not valid JSON", file=sys.stderr)
+        return 2
+    try:
+        template_text = template.read_text(encoding="utf-8")
+    except OSError:
+        print("cannot read the canvas template", file=sys.stderr)
+        return 2
+    try:
+        rules = load_rules()
+    except RulesError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    try:
+        stamped = stamp_canvas(document, template_text, rules=rules)
+    except StampError as exc:
+        for message in exc.messages:
+            print(message, file=sys.stderr)
+        return 1
+    try:
+        destination.write_text(stamped, encoding="utf-8")
+    except OSError:
+        print("cannot write the canvas file", file=sys.stderr)
+        return 2
+    print("ok")
+    return 0
 
 
 def _validate(path: Path) -> int:
