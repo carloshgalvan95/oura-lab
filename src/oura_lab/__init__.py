@@ -1,6 +1,6 @@
 """Oura Lab package.
 
-Phase 0 exposes the version only. Pipeline modules land in later pull requests.
+The sync core pulls Oura API v2 collections into a local DuckDB file.
 """
 
 __version__ = "0.0.0"
