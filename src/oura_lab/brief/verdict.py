@@ -4,8 +4,8 @@ The mode is ``recover``, ``push``, or ``hold``. The line is one English
 sentence of at most 140 characters. It describes where the last night sits
 relative to the person's baseline. It is not medical advice.
 
-``strong_finding`` is the habit and lag clause. This part of the engine
-always passes False. A later part supplies the real flag.
+``strong_finding`` is the habit and lag clause. The brief passes the real
+result of those tests.
 """
 
 from __future__ import annotations

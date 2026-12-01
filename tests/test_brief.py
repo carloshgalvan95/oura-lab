@@ -1121,7 +1121,16 @@ def test_flat_brief_is_quiet_and_passes_the_validator(tmp_path: Path) -> None:
     blocks = document["c"]
     assert isinstance(blocks, list)
     ids = [item["id"] for item in blocks if isinstance(item, dict)]
-    assert ids == ["fatigue", "zlines", "stress_balance", "sleep_goal", "regularity"]
+    assert ids == [
+        "fatigue",
+        "zlines",
+        "stress_balance",
+        "sleep_goal",
+        "regularity",
+        "forecast",
+        "forest",
+        "lagmap",
+    ]
     encoded = json.dumps(document)
     assert "\u2014" not in encoded
     assert "\u2013" not in encoded
@@ -1193,7 +1202,13 @@ def test_adverse_last_night_recovers_and_a_favorable_night_pushes(tmp_path: Path
     chat = pushed["chat"]
     assert isinstance(chat, list)
     assert len(chat) == 2
-    assert chat[1] == "No change stands outside your baseline."
+    pushed_candidates = pushed["candidates"]
+    assert isinstance(pushed_candidates, list)
+    assert pushed_candidates
+    top = pushed_candidates[0]
+    assert isinstance(top, dict)
+    assert chat[1] == top["summary"]
+    assert "caused" not in str(chat[1])
 
 
 def test_slot_uses_the_configured_timezone(tmp_path: Path) -> None:
@@ -1248,7 +1263,7 @@ def test_active_experiment_adds_a_second_line_when_the_day_is_not_quiet(tmp_path
     write_warehouse(
         data / "oura.duckdb",
         days,
-        last={"hrv": 90, "rhr": 30, "score": 95, "temp": -0.2, "seconds": 10 * 3600},
+        last={"hrv": 54, "rhr": 48, "score": 80, "temp": 0.0, "seconds": 8 * 3600},
     )
     protocol = _protocol(
         tmp_path,
