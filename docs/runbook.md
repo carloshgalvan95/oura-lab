@@ -156,6 +156,10 @@ Exit codes: 0 the file was written, 1 the brief or the canvas failed a rule, 2 a
 
 The template is not typechecked in CI. `lint-canvas` does not parse TypeScript. Synthetic briefs that exercise the charts are `tests/fixtures/synthetic_brief_charts.json` and `tests/fixtures/synthetic_brief_quiet.json`.
 
+## Cutover
+
+The live path is still the private scripts. The short sequence is in [cutover.md](cutover.md). Nothing changes without my explicit OK, and the daily brief is never interrupted.
+
 An optional protocol file uses this shape. The dates and the window are placeholders:
 
 ```json
