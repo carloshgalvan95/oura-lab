@@ -9,11 +9,11 @@ The lab covers four kinds of work:
 - A validator for those results.
 - Chart-only daily briefs.
 
-Phase 0 is this skeleton. Later phases add the pipeline in separate pull requests. There is no pipeline code in the tree yet.
+Phase 0 is the repository scaffold and the project rules. There is no pipeline code in the tree yet. Phase 1 productizes the existing pipeline.
 
 ## What this repository is not
 
-This repository is not a medical product, and it does not give medical advice. It is not a place to store health data, tokens, calendar data, or personal identifiers. It is not an MCP server, and it is not an Android app. Those two efforts are phases 6 and 7, and I am not starting them.
+This repository is not a medical product, and it does not give medical advice. It is not a place to store health data, tokens, calendar data, or personal identifiers. Phase 6 (MCP) and phase 7 (Android) must not be started.
 
 ## No health data
 
@@ -76,16 +76,14 @@ Other targets are `make lint`, `make format`, `make typecheck`, `make test`, and
 
 ## Roadmap
 
-- Phase 0: Repository skeleton (packaging, hygiene, docs, and CI). Status: in progress.
-- Phase 1: Ingestion from the Oura API v2 with OAuth2 into DuckDB. Status: not started.
-- Phase 2: Deterministic analytics (correlations with lags, and forecasts). Status: not started.
-- Phase 3: N-of-1 experiments. Status: not started.
-- Phase 4: Validator. Status: not started.
-- Phase 5: Chart-only daily briefs. Status: not started.
-- Phase 6: MCP. Status: do not start.
-- Phase 7: Android. Status: do not start.
-
-Phases 1 to 5 follow the components of the lab, in the order I will build them. Phases 6 and 7 stay closed.
+- Phase 0: Repository scaffold and project rules. Status: in progress.
+- Phase 1: Productize the existing pipeline (ingestion, analytics, validator, charts as a clean package with synthetic tests and CI). Status: not started.
+- Phase 2: Coverage, warehouse and one-time historical backfill. Status: not started.
+- Phase 3: Analytics the Oura app does not offer (harden and extend). Status: not started.
+- Phase 4: Forecasts with measured error against observed values. Status: not started.
+- Phase 5: N-of-1 experiments, one at a time, preregistered. Status: not started.
+- Phase 6: MCP of aggregates and API-driven narrative. Status: do not start.
+- Phase 7: Android app and hosting. Status: do not start.
 
 ## Docs
 

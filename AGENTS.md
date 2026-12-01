@@ -6,7 +6,7 @@ This file is the long-form guide for coding agents in this repository. Short rul
 
 Oura Lab is my public portfolio repository for a personal data science lab on Oura ring data. The work I plan to land here is ingestion from the Oura API v2 with OAuth2 into DuckDB, deterministic analytics (correlations with lags, forecasts, and N-of-1 experiments), a validator, and chart-only daily briefs.
 
-Phase 0 is the skeleton: packaging, hygiene, docs, and CI. Later phases add the pipeline in separate pull requests. There is no pipeline code yet.
+Phase 0 is the repository scaffold and the project rules. There is no pipeline code yet. Phase 1 productizes the existing pipeline.
 
 ## What this repository is not
 
@@ -14,16 +14,14 @@ It is not a medical product. It does not store health data, tokens, calendar dat
 
 ## Phases
 
-- Phase 0: Repository skeleton (packaging, hygiene, docs, and CI). Status: in progress.
-- Phase 1: Ingestion from the Oura API v2 with OAuth2 into DuckDB. Status: not started.
-- Phase 2: Deterministic analytics (correlations with lags, and forecasts). Status: not started.
-- Phase 3: N-of-1 experiments. Status: not started.
-- Phase 4: Validator. Status: not started.
-- Phase 5: Chart-only daily briefs. Status: not started.
-- Phase 6: MCP. Status: do not start.
-- Phase 7: Android. Status: do not start.
-
-I ordered phases 1 to 5 from the components named for this lab. Phases 6 and 7 stay closed.
+- Phase 0: Repository scaffold and project rules. Status: in progress.
+- Phase 1: Productize the existing pipeline (ingestion, analytics, validator, charts as a clean package with synthetic tests and CI). Status: not started.
+- Phase 2: Coverage, warehouse and one-time historical backfill. Status: not started.
+- Phase 3: Analytics the Oura app does not offer (harden and extend). Status: not started.
+- Phase 4: Forecasts with measured error against observed values. Status: not started.
+- Phase 5: N-of-1 experiments, one at a time, preregistered. Status: not started.
+- Phase 6: MCP of aggregates and API-driven narrative. Status: do not start.
+- Phase 7: Android app and hosting. Status: do not start.
 
 ## Layout
 
