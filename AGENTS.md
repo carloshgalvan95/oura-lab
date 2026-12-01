@@ -17,7 +17,7 @@ It is not a medical product. It does not store health data, tokens, calendar dat
 - Phase 0: Repository scaffold and project rules. Status: in progress.
 - Phase 1: Productize the existing pipeline (ingestion, analytics, validator, charts as a clean package with synthetic tests and CI). Status: in progress.
 - Phase 2: Coverage, warehouse and one-time historical backfill. Status: in progress.
-- Phase 3: Analytics the Oura app does not offer (harden and extend). Status: not started.
+- Phase 3: Analytics the Oura app does not offer (harden and extend). Status: not started. [ADR 0010](docs/adr/0010-phase-3-preregistration.md) locks v1. Real-data confirmation runs are blocked until the gate and the held-out unlock.
 - Phase 4: Forecasts with measured error against observed values. Status: not started.
 - Phase 5: N-of-1 experiments, one at a time, preregistered. Status: not started.
 - Phase 6: MCP of aggregates and API-driven narrative. Status: do not start.
@@ -113,7 +113,7 @@ Every finding reports n. When n is below 14, flag the finding as an early signal
 
 Do not give medical advice or suggest a dose.
 
-Preregister a measurement before running it. The preregistration names the reference, the candidates, the numeric acceptance rule, and the data. Thresholds do not move afterwards. A holdout is evaluated once.
+Preregister a measurement before running it. The preregistration names the reference, the candidates, the numeric acceptance rule, and the data. Thresholds do not move afterwards. A holdout is evaluated once. Phase 3 v1 is [ADR 0010](docs/adr/0010-phase-3-preregistration.md). Real-data confirmation runs are blocked until the gate and the held-out unlock.
 
 N=1 is not proof of causality.
 

@@ -12,4 +12,4 @@ Report n on every finding. When n is below 14, mark it as an early signal. The b
 
 No medical advice. No dose suggestion.
 
-Preregister before any measurement: reference, candidates, numeric acceptance rule, and data. Do not move a threshold afterwards. Evaluate a holdout once.
+Preregister before any measurement: reference, candidates, numeric acceptance rule, and data. Do not move a threshold afterwards. Evaluate a holdout once. Phase 3 confirmation on a real warehouse is blocked until the gate and the held-out unlock in ADR 0010.

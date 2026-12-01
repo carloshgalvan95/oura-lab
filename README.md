@@ -92,7 +92,7 @@ A pull request that changes a command, the layout, behavior, the privacy boundar
 - Phase 0: Repository scaffold and project rules. Status: in progress.
 - Phase 1: Productize the existing pipeline (ingestion, analytics, validator, charts as a clean package with synthetic tests and CI). Status: in progress.
 - Phase 2: Coverage, warehouse and one-time historical backfill. Status: in progress.
-- Phase 3: Analytics the Oura app does not offer (harden and extend). Status: not started.
+- Phase 3: Analytics the Oura app does not offer (harden and extend). Status: not started. [ADR 0010](docs/adr/0010-phase-3-preregistration.md) locks v1. Real-data confirmation runs are blocked until the gate and the held-out unlock.
 - Phase 4: Forecasts with measured error against observed values. Status: not started.
 - Phase 5: N-of-1 experiments, one at a time, preregistered. Status: not started.
 - Phase 6: MCP of aggregates and API-driven narrative. Status: do not start.
