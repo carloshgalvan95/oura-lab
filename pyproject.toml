@@ -13,7 +13,9 @@ license-files = ["LICENSE"]
 authors = [
     { name = "Carlos Galván", email = "carloshgalvan95@gmail.com" },
 ]
-dependencies = []
+dependencies = [
+    "duckdb==2.0.1",
+]
 
 [project.urls]
 Repository = "https://github.com/carloshgalvan95/oura-lab"
