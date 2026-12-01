@@ -76,6 +76,8 @@ Other targets are `make lint`, `make format`, `make typecheck`, `make test`, and
 
 `src/oura_lab/` is the importable package. `tests/fixtures/` holds synthetic data only. `docs/adr/` holds architecture decision records. `AGENTS.md` is the long-form guide for coding agents. Short project rules live under `.cursor/rules/` and point at that guide.
 
+A pull request that changes a command, the layout, behavior, the privacy boundary, or a phase status also updates this file, `AGENTS.md`, and the rule that describes the change.
+
 ## Roadmap
 
 - Phase 0: Repository scaffold and project rules. Status: in progress.

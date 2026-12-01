@@ -72,6 +72,8 @@ git log origin/main..HEAD --format=%B | grep -ci co-authored
 
 That count must be 0. Keep the pull request medium sized, with atomic commits.
 
+Before pushing, compare this file, `README.md`, and `.cursor/rules/` with the diff. If the pull request changes a command, the layout, behavior, the privacy boundary, or a phase status, those files must describe the new state. If none of them described what changed, say that in the report.
+
 ## Forbidden content
 
 Do not add health data, tokens, calendar data, personal identifiers, or host paths. Do not add a secret, a filled `.env` file, a database file, or an operational brief or agenda export.
@@ -116,14 +118,16 @@ N=1 is not proof of causality.
 
 ## Docs and ADRs
 
-Write docs in English. An ADR uses Context, Decision, and Consequences. Add an ADR when a choice is hard to reverse or sets a boundary for later work. Keep the README and the runbook in sync with behavior.
+Write docs in English. An ADR uses Context, Decision, and Consequences. Add an ADR when a choice is hard to reverse or sets a boundary for later work. Keep the README, this file, and the runbook in sync with behavior.
+
+A pull request that changes a command, the layout, behavior, the privacy boundary, or a phase status also updates `README.md`, this file, and every file under `.cursor/rules/` that describes the change.
 
 ## Workflow
 
 Read the task fully. Read the real source of truth before editing. Stay inside the task. Report an out-of-scope finding instead of fixing it.
 
-Run `make check` before pushing. In the report, include commit hashes and subjects, the check output, the files touched, and any deviation.
+Run `make check` before pushing. In the report, include commit hashes and subjects, the check output, the files touched, what changed in `README.md`, this file, and `.cursor/rules/`, and any deviation. If those files needed no edit, say why.
 
 ## Changing the rules
 
-Change a file under `.cursor/rules/` only through a pull request from a `docs/` branch. Keep the rule shorter than this file, and keep it consistent with this file.
+Keep each rule shorter than this file, and keep it consistent with this file. A pull request that changes something a rule describes updates that rule in the same pull request. A change that only edits the rules still comes from a `docs/` branch.

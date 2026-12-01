@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An incremental sync covers today plus the previous N days. The default of 3 is 4 calendar days.
 - A 401 whose body mentions a scope does not refresh the single-use token.
 - The project docs now say the sync core is present. Analytics, charts, forecasts, and experiments are still not implemented.
+- A pull request that changes a command, the layout, behavior, the privacy boundary, or a phase status also updates README.md, AGENTS.md, and the rule that describes it.
 
 ### Added
 

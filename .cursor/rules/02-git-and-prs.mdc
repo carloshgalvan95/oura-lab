@@ -16,3 +16,5 @@ Conventional Commits in English. One logical change per commit. Keep the pull re
 Push only the branch the task names. Do not open or update a pull request. Do not push to main.
 
 Before pushing, run `uv sync --locked` and `make check`.
+
+Before pushing, compare README.md, AGENTS.md, and `.cursor/rules/` with the diff when the change touches a command, the layout, behavior, the privacy boundary, or a phase status.

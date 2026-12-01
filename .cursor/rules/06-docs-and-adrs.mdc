@@ -10,4 +10,6 @@ Write English. Do not use a typographic long dash (U+2014 or U+2013).
 
 An ADR has Context, Decision, and Consequences. Add one when a choice is hard to reverse or sets a boundary.
 
-Update the README and docs/runbook.md when behavior changes.
+Update the README, AGENTS.md, and docs/runbook.md when behavior changes.
+
+A pull request that changes a command, the layout, behavior, the privacy boundary, or a phase status also updates README.md, AGENTS.md, and the rule that describes it.
