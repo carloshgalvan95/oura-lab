@@ -118,11 +118,24 @@ The command reads `oura.duckdb` inside `OURA_DATA_DIR` and writes one JSON brief
 
 Those numbers are examples. Optional `mad_floors` overrides the generic robust-z floors (`hrv` 2, `rhr_min` 1, `readiness` 3, `temp` 0.2, and the same kind of floor for night hours, total hours, latency, stress minutes, recovery minutes, and bedtime). Optional `protocol_path` and `correction_notes_path` point at other private JSON files. An empty string omits that file.
 
+Optional inference keys, also private:
+
+- `late_habit_hour` (default 15) and `long_nap_hours` (default 0.75).
+- `tag_names`: tag code to an English display name. A code that starts with `tag_generic_` can fall back to a short name taken from the code. Other codes that are not in the map and do not start with `tag_` are skipped.
+- `sensitive_tag_codes`: those tags are pooled as "Private habit" and are never labelled by name.
+- `late_window_codes`: codes that also count a late exposure at or after `late_habit_hour`.
+- `scheduled_cycle`: `weekday` (0 is Monday), `hour`, `steps` of `{from, amount}`, and optional `tag_code` or `comment_pattern`. The comment pattern is a case-insensitive substring. Amounts are configuration levels.
+- `named_periods`: `{id, end}` pairs for a pre/post count.
+- `usable_variance`: `false` adds a short note that calendar load has no usable variance. The brief does not read calendar content.
+- `forecast_log_path`, `weight_log_path`, and `state_path`: private files outside this repository. The forecast log is a CSV written only when the path is set. The weight log is read, not written. A missing state file means no fingerprint has been shown. Unknown keys are rejected.
+
 The frame uses `sleep`, `daily_readiness`, `daily_activity`, `daily_stress`, and `ring_configuration`. A missing measurement stays missing. The main night is the longest `long_sleep` on an Oura day. A nap is a `sleep` or `late_nap` row whose local start hour is in `[8, 20)` and whose duration is at least 0.1 hours. A night under 3 hours is not in the analytic sample. A night on the ring setup date is not in it either. Today is not a complete day, so today's activity and stress stay missing. A `steps` value of 0 also leaves the activity fields missing. The command needs at least 5 valid nights.
 
 From those nights it computes a robust z-score (median and MAD, with a floor), a three-day mean of sleep shortfall against the configured target, a fatigue index, an EWMA of that index, and a two-sided CUSUM. A point with an absolute z-score above 2 is an anomaly. The verdict is `recover`, `push`, or `hold` from the latest fatigue value and any adverse anomaly. The line is one sentence of at most 140 characters. It describes the latest night against the baseline. It is not medical advice.
 
-`meta.quiet` is true only for a hold with no anomaly on the last night, no CUSUM regime, and no strong finding. This command does not compute habit effects or lagged correlations, so the strong-finding clause is empty. A quiet brief has one chat line and no angles. Any other brief has two chat lines and still no angles. Candidates are an empty list until a later change fills them.
+`meta.quiet` is true only for a hold with no anomaly on the last night (`|z| > 2`, either direction), no CUSUM regime, and no strong habit or lag result. A result is strong when its Benjamini-Hochberg q-value is below 0.2, or when `p < 0.01` and `n >= 8`. The CUSUM onset stays at the index where that side last left zero. A quiet brief has one chat line and no angles. Any other brief has two chat lines: the verdict, then the top candidate summary, or an active-experiment line when there is no candidate, or a line that no change stands outside the baseline. Angles stay empty. Candidates carry `fingerprint`, `novelty`, `evidence`, and `summary`. Evidence includes integer `n`. A candidate shown fewer than five days ago, with `n` grown by fewer than three, has novelty 0. The same run key stays at 1.
+
+Forecasts cover readiness and night HRV when at least six values exist, plus total sleep by weekday and weekend. Each fan reports its in-sample error and the error of a naive mean. Habit contrasts use a permutation test and a bootstrap interval, not the normal interval from `hedges_g`. Lag cells use Spearman with 1000 permutations and seed 7. Both families report q-values. The forest and lag-map charts stay `early: true`. A configured cycle and a weight series are omitted when they are not configured. Profile weight uses `weight` and `synced_at` only. The profile date is the sync day. The command does not read `email`.
 
 Sleep balance is the gap between total sleep and the weekday or weekend target, plus a cumulative sum. Regularity reports bedtime and wake spread and social jet lag. When a protocol file is set, the brief scores nap adherence from that file's hour window and duration bounds. The block does not depend on the protocol title.
 

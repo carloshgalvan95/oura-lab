@@ -23,7 +23,7 @@ The document follows the validator: `meta` has only `slot` and `quiet`, `c` is a
 - Tests use placeholder targets of 8 hours and invented dates. They do not open a personal database.
 - I will not commit a filled analytics file, a host path, or a protocol that names a person.
 - Charts are still a separate step. This ADR does not draw them.
-- Adding forecasts or habit tests is a later change in this package, not a second brief builder.
+- Adding forecasts or habit tests is a later change in this package, not a second brief builder. [ADR 0006](0006-brief-inference.md) is that change.
 
 ## Alternatives considered
 

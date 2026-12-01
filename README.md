@@ -9,7 +9,7 @@ The lab covers four kinds of work:
 - A validator for those results.
 - Chart-only daily briefs.
 
-Phase 0 is the repository scaffold and the project rules. The sync core is in the tree: `uv run oura-lab sync` and `uv run oura-lab sync --backfill`. Statistics helpers and the brief validator are in the tree: `uv run oura-lab validate` and `uv run oura-lab lint-canvas`. The deterministic brief engine is in the tree: `uv run oura-lab brief --out <brief.json>`. Charts, forecasts, and habit inference are not implemented yet.
+Phase 0 is the repository scaffold and the project rules. The sync core is in the tree: `uv run oura-lab sync` and `uv run oura-lab sync --backfill`. Statistics helpers and the brief validator are in the tree: `uv run oura-lab validate` and `uv run oura-lab lint-canvas`. The deterministic brief engine is in the tree: `uv run oura-lab brief --out <brief.json>`. It includes forecasts, lagged correlations, and habit contrasts. Charts are not implemented yet.
 
 ## What this repository is not
 
@@ -36,7 +36,7 @@ An incremental sync covers today plus the previous N days. N comes from `OURA_OV
 
 `uv run oura-lab validate <brief.json>` checks a brief against the product rules. `uv run oura-lab lint-canvas <file>` checks a canvas file. Both are read-only. The brief contract, the exit codes, and `OURA_LAB_RULES_FILE` are in the runbook. `src/oura_lab/stats.py` holds the small statistics used by later analytics. It is pure Python and drops missing values instead of treating them as zero.
 
-`uv run oura-lab brief --out <brief.json>` builds that brief from the local warehouse. It does not call a model or the network, and it does not write the database. Sleep targets come from `OURA_LAB_ANALYTICS_FILE`, which stays outside this repository. The command, the exit codes, and the method are in the runbook.
+`uv run oura-lab brief --out <brief.json>` builds that brief from the local warehouse. It does not call a model or the network, and it does not write the database. Sleep targets, habit names, and optional log paths come from `OURA_LAB_ANALYTICS_FILE`, which stays outside this repository. The command, the exit codes, and the method are in the runbook.
 
 Other targets are `make lint`, `make format`, `make typecheck`, `make test`, and `make install`. `make secrets` runs gitleaks when the binary is installed. I run that scan myself. See [docs/runbook.md](docs/runbook.md).
 

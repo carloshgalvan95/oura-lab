@@ -9,7 +9,7 @@ Oura Lab is my public portfolio repository for a personal data science lab on Ou
 
 This repository is code, docs, and synthetic fixtures. It is not a medical product and it does not hold health data.
 
-The sync core is in the tree: `oura-lab sync` and `oura-lab sync --backfill`. Statistics helpers and the brief validator are in the tree: `oura-lab validate` and `oura-lab lint-canvas`. The brief engine is in the tree: `oura-lab brief --out <path>`. It reads the warehouse and `OURA_LAB_ANALYTICS_FILE`. Charts, forecasts, and habit inference are not implemented yet.
+The sync core is in the tree: `oura-lab sync` and `oura-lab sync --backfill`. Statistics helpers and the brief validator are in the tree: `oura-lab validate` and `oura-lab lint-canvas`. The brief engine is in the tree: `oura-lab brief --out <path>`. It reads the warehouse and `OURA_LAB_ANALYTICS_FILE`, and it includes forecasts, lagged correlations, and habit contrasts. Charts are not implemented yet.
 
 Phases:
 

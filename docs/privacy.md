@@ -52,8 +52,8 @@ A missing file, or an unset variable, is not an error. The validator then uses t
 
 ## Analytics file
 
-The brief needs sleep targets. Those targets, and any optional paths to a protocol file or sleep-correction notes, load from a JSON file whose path is `OURA_LAB_ANALYTICS_FILE`. The path belongs in `.env` and stays outside the repository. I do not write the real path, or a real target, in git.
+The brief needs sleep targets. Those targets, habit display names, tag codes, a configured cycle, and any optional paths load from a JSON file whose path is `OURA_LAB_ANALYTICS_FILE`. The path belongs in `.env` and stays outside the repository. I do not write the real path, or a real target, in git.
 
 A missing file, or an unset variable, is an error when generating a brief. The brief cannot invent a sleep target. An example object, with placeholder targets only, is in the [runbook](runbook.md).
 
-The file may name other private files. Those paths stay outside this repository. The brief command reads them and does not copy them into git. Tag names, schedules, and calendar content are not part of this command.
+The file may name other private files: a protocol, sleep-correction notes, a forecast log, a weight log, and a file of fingerprints already shown. Those paths stay outside this repository. The brief command reads them. It writes the forecast log only when that path is set, and it does not write the warehouse. Tag codes and display names stay in the private file. A code listed as sensitive is published only as "Private habit". Calendar content is not read. A private flag may say that calendar load has no usable variance. The repository does not contain real tag codes or sensitive labels.

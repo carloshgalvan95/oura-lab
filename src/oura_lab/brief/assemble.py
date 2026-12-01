@@ -1,7 +1,7 @@
 """Assemble a brief document that passes the validator.
 
-Angles stay empty. Candidates stay empty. The strong-finding flag stays
-false. Internal run details stay out of ``meta``.
+Angles stay empty. Candidates, forecasts, and habit tests are included.
+Internal run details stay out of ``meta``.
 """
 
 from __future__ import annotations
@@ -11,9 +11,21 @@ from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from oura_lab.brief.config import AnalyticsConfig
+from oura_lab.brief.candidates import Published, build_drafts, load_shown, rank_candidates
+from oura_lab.brief.config import AnalyticsConfig, NamedPeriod
+from oura_lab.brief.cycle import CycleReadout, read_cycle
+from oura_lab.brief.effects import HabitTest, LagCell, TagRow, habit_tests, lag_tests, load_tags
 from oura_lab.brief.experiment import ExperimentReadout, load_protocol, read_experiment
-from oura_lab.brief.frame import BriefError, Frame, load_frame, open_warehouse
+from oura_lab.brief.forecasts import (
+    EWMA_METHOD,
+    SLEEP_METHOD,
+    EwmaFan,
+    Forecasts,
+    SleepFan,
+    build_forecasts,
+    write_forecast_log,
+)
+from oura_lab.brief.frame import BriefError, DayRow, Frame, load_frame, open_warehouse
 from oura_lab.brief.indices import Indices, compute_indices
 from oura_lab.brief.sleep import (
     Regularity,
@@ -24,6 +36,7 @@ from oura_lab.brief.sleep import (
     stress_balance,
 )
 from oura_lab.brief.verdict import VerdictDecision, decide_verdict
+from oura_lab.brief.weight import WeightReadout, load_profile_weight, load_weight_log, merge_weight
 from oura_lab.validate import EARLY_BELOW
 
 MIN_VALID_NIGHTS = 5
@@ -59,6 +72,8 @@ def generate_brief(
     connection = open_warehouse(database)
     try:
         frame = load_frame(connection, analytics, timezone=timezone, today=moment.date())
+        tags = load_tags(connection, timezone)
+        profile = load_profile_weight(connection, timezone)
     finally:
         connection.close()
     if len(frame.valid_rows) < MIN_VALID_NIGHTS:
@@ -68,15 +83,58 @@ def generate_brief(
     regularity = sleep_regularity(frame.valid_rows)
     stress = stress_balance(frame.rows)
     experiment = _experiment(analytics, frame, moment.date())
-    decision = _decision(indices)
+    forecasts = build_forecasts(frame.valid_rows, analytics, early_below=EARLY_BELOW)
+    if analytics.forecast_log_path is not None:
+        write_forecast_log(
+            analytics.forecast_log_path,
+            forecasts,
+            made_at=moment,
+            timezone=timezone,
+        )
+    habits = habit_tests(frame.rows, tags, analytics, early_below=EARLY_BELOW)
+    lags = lag_tests(frame.rows, early_below=EARLY_BELOW)
+    strong = any(item.strong for item in habits) or any(item.strong for item in lags)
+    cycle = _cycle(analytics, frame, indices, tags, timezone)
+    weight = merge_weight(profile, load_weight_log(analytics.weight_log_path))
+    slot = _slot(moment)
+    last_day = indices.days[-1]
+    candidates = rank_candidates(
+        build_drafts(
+            habits=habits,
+            lags=lags,
+            anomalies=indices.anomalies,
+            last_index=len(indices.days) - 1,
+            regime=indices.regime,
+            cumulative_h=balance.cumulative_h[-1] if balance.cumulative_h else None,
+            last_day=last_day,
+            valid_n=len(indices.days),
+            cycle=cycle,
+            weight=weight,
+            early_below=EARLY_BELOW,
+        ),
+        load_shown(analytics.state_path),
+        today=moment.date(),
+        run_key=f"{last_day.isoformat()}|{slot}",
+    )
+    decision = _decision(indices, strong_finding=strong)
     return _document(
-        slot=_slot(moment),
+        slot=slot,
         decision=decision,
         indices=indices,
         balance=balance,
         regularity=regularity,
         stress=stress,
         experiment=experiment,
+        forecasts=forecasts,
+        habits=habits,
+        lags=lags,
+        cycle=cycle,
+        weight=weight,
+        candidates=candidates,
+        complete_n=sum(1 for row in frame.rows if row.complete),
+        periods=analytics.named_periods,
+        calendar_note=analytics.usable_variance is False,
+        valid_rows=frame.valid_rows,
     )
 
 
@@ -107,7 +165,19 @@ def _experiment(
     return read_experiment(protocol, frame, today)
 
 
-def _decision(indices: Indices) -> VerdictDecision:
+def _cycle(
+    analytics: AnalyticsConfig,
+    frame: Frame,
+    indices: Indices,
+    tags: tuple[TagRow, ...],
+    timezone: ZoneInfo,
+) -> CycleReadout | None:
+    if analytics.scheduled_cycle is None:
+        return None
+    return read_cycle(frame.valid_rows, indices, analytics.scheduled_cycle, tags, timezone)
+
+
+def _decision(indices: Indices, *, strong_finding: bool) -> VerdictDecision:
     last = len(indices.fatigue) - 1
     last_z = {
         "hrv": indices.hrv_z[last],
@@ -122,7 +192,7 @@ def _decision(indices: Indices) -> VerdictDecision:
         debt3=indices.debt3[last],
         last_anomalies=anomalies,
         regime=indices.regime,
-        strong_finding=False,
+        strong_finding=strong_finding,
     )
 
 
@@ -135,6 +205,16 @@ def _document(
     regularity: Regularity,
     stress: StressBalance,
     experiment: ExperimentReadout | None,
+    forecasts: Forecasts,
+    habits: Sequence[HabitTest],
+    lags: Sequence[LagCell],
+    cycle: CycleReadout | None,
+    weight: WeightReadout | None,
+    candidates: Sequence[Published],
+    complete_n: int,
+    periods: Sequence[NamedPeriod],
+    calendar_note: bool,
+    valid_rows: Sequence[DayRow],
 ) -> dict[str, object]:
     n = len(indices.days)
     early = n < EARLY_BELOW
@@ -157,24 +237,52 @@ def _document(
     registry.append(_chart("regularity", "derived", "bedtime_wake_regularity", n, early))
     blocks.append(_sleep_block(balance, n, early))
     blocks.append(_regularity_block(regularity, n, early))
+    registry.append(_chart("forecast", "forecast", "next_nights", n, early))
+    blocks.append(_forecast_block(forecasts, n, early))
+    if complete_n >= 1:
+        registry.append(_chart("forest", "effect", "tag_effects", complete_n, True))
+        registry.append(_chart("lagmap", "correlation", "lag_spearman", complete_n, True))
+        blocks.append(_forest_block(habits, complete_n))
+        blocks.append(_lag_block(lags, complete_n))
+    if cycle is not None and cycle.n >= 1:
+        registry.append(_chart("dose", "dose_phase", "dose_cycle_z", cycle.n, True))
+        blocks.append(_cycle_block(cycle))
+    if weight is not None and weight.n >= 1:
+        registry.append(_chart("weight", "trend", "weight_trend", weight.n, weight.early))
+        blocks.append(_weight_block(weight))
     if experiment is not None:
         exp_n = max(1, len(experiment.slots))
         registry.append(_chart("experiment", "experiment", "active_experiment", exp_n, True))
         blocks.append(_experiment_block(experiment, exp_n))
+    if calendar_note:
+        blocks.append(
+            {
+                "id": "calendar",
+                "note": "Calendar load has no usable variance for correlation.",
+            }
+        )
+    if periods:
+        blocks.append(_periods_block(periods, valid_rows))
     document: dict[str, object] = {}
     document["meta"] = {"slot": slot, "quiet": decision.quiet}
     document["verdict"] = {"mode": decision.mode, "line": decision.line}
     document["registry"] = registry
     document["c"] = blocks
     document["angles"] = []
-    document["chat"] = _chat(decision, experiment)
-    document["candidates"] = []
+    document["chat"] = _chat(decision, experiment, candidates)
+    document["candidates"] = [item.as_dict() for item in candidates]
     return document
 
 
-def _chat(decision: VerdictDecision, experiment: ExperimentReadout | None) -> list[str]:
+def _chat(
+    decision: VerdictDecision,
+    experiment: ExperimentReadout | None,
+    candidates: Sequence[Published],
+) -> list[str]:
     if decision.quiet:
         return [decision.line]
+    if candidates:
+        return [decision.line, candidates[0].summary]
     if experiment is not None and experiment.status == "active":
         second = f"An experiment is active, day {experiment.day_index} of {experiment.span}."
         return [decision.line, second]
@@ -305,6 +413,165 @@ def _experiment_block(experiment: ExperimentReadout, n: int) -> dict[str, object
     if experiment.note is not None:
         block["note"] = experiment.note
     return block
+
+
+def _forecast_block(forecasts: Forecasts, n: int, early: bool) -> dict[str, object]:
+    block: dict[str, object] = {}
+    block["id"] = "forecast"
+    block["n"] = n
+    block["early"] = early
+    block["method"] = EWMA_METHOD
+    block["sleep_method"] = SLEEP_METHOD
+    block["readiness"] = _ewma_payload(forecasts.readiness)
+    block["hrv"] = _ewma_payload(forecasts.hrv)
+    block["total_h"] = _sleep_payload(forecasts.total_h)
+    return block
+
+
+def _ewma_payload(fan: EwmaFan | None) -> dict[str, object] | None:
+    if fan is None:
+        return None
+    return {
+        "n": fan.n,
+        "early": fan.early,
+        "alpha": fan.alpha,
+        "mae": _num(fan.mae),
+        "mae_naive": _num(fan.mae_naive),
+        "scale": _num(fan.scale),
+        "days": _days(tuple(point.day for point in fan.points)),
+        "yhat": _nums(tuple(point.yhat for point in fan.points)),
+        "low": _nums(tuple(point.low for point in fan.points)),
+        "high": _nums(tuple(point.high for point in fan.points)),
+    }
+
+
+def _sleep_payload(fan: SleepFan | None) -> dict[str, object] | None:
+    if fan is None:
+        return None
+    targets: list[float] = []
+    goals: list[float] = []
+    for point in fan.points:
+        if point.target_h is None or point.p_goal is None:
+            raise BriefError("sleep forecast is missing a target")
+        targets.append(point.target_h)
+        goals.append(point.p_goal)
+    return {
+        "n": fan.n,
+        "early": fan.early,
+        "mae": _num(fan.mae),
+        "mae_naive": _num(fan.mae_naive),
+        "scale": _num(fan.scale),
+        "days": _days(tuple(point.day for point in fan.points)),
+        "yhat": _nums(tuple(point.yhat for point in fan.points)),
+        "low": _nums(tuple(point.low for point in fan.points)),
+        "high": _nums(tuple(point.high for point in fan.points)),
+        "target_h": _nums(targets),
+        "p_goal": _nums(goals),
+    }
+
+
+def _forest_block(habits: Sequence[HabitTest], n: int) -> dict[str, object]:
+    tests: list[object] = []
+    for item in habits:
+        tests.append(
+            {
+                "exposure": item.exposure,
+                "outcome": item.outcome,
+                "n_with": item.n_with,
+                "n_without": item.n_without,
+                "n": item.n,
+                "g": _num(item.g),
+                "ci_low": _num(item.low),
+                "ci_high": _num(item.high),
+                "p": _num(item.p),
+                "q": _num(item.q),
+                "early": item.early,
+            }
+        )
+    return {"id": "forest", "n": n, "early": True, "tests": tests}
+
+
+def _lag_block(lags: Sequence[LagCell], n: int) -> dict[str, object]:
+    cells: list[object] = []
+    for item in lags:
+        cells.append(
+            {
+                "predictor": item.predictor,
+                "outcome": item.outcome,
+                "lag": item.lag,
+                "n": item.n,
+                "rho": _num(item.rho),
+                "p": _num(item.p),
+                "q": _num(item.q),
+                "early": item.early,
+            }
+        )
+    return {"id": "lagmap", "n": n, "early": True, "cells": cells}
+
+
+def _cycle_block(cycle: CycleReadout) -> dict[str, object]:
+    means: list[object] = []
+    for mean in cycle.means:
+        means.append(
+            {
+                "outcome": mean.outcome,
+                "amount": _num(mean.amount),
+                "phase": mean.phase,
+                "mean_z": _num(mean.mean_z),
+                "n": mean.n,
+            }
+        )
+    contrasts: list[object] = []
+    for contrast in cycle.contrasts:
+        contrasts.append(
+            {
+                "outcome": contrast.outcome,
+                "diff": _num(contrast.diff),
+                "n_early": contrast.n_early,
+                "n_rest": contrast.n_rest,
+                "mean_early": _num(contrast.mean_early),
+                "mean_rest": _num(contrast.mean_rest),
+            }
+        )
+    return {
+        "id": "dose",
+        "n": cycle.n,
+        "early": True,
+        "note": "Configured cycle. Figures are z-score contrasts only.",
+        "means": means,
+        "contrasts": contrasts,
+    }
+
+
+def _weight_block(weight: WeightReadout) -> dict[str, object]:
+    block: dict[str, object] = {}
+    block["id"] = "weight"
+    block["n"] = weight.n
+    block["early"] = weight.early
+    block["days"] = _days(tuple(point.day for point in weight.points))
+    block["kg"] = _nums(tuple(point.kg for point in weight.points))
+    block["weekly_slope"] = _num(weight.weekly_slope)
+    block["slope_low"] = _num(weight.low)
+    block["slope_high"] = _num(weight.high)
+    if weight.profile_note:
+        block["note"] = "A profile date is the sync day, not a weigh-in day."
+    return block
+
+
+def _periods_block(periods: Sequence[NamedPeriod], rows: Sequence[DayRow]) -> dict[str, object]:
+    items: list[object] = []
+    for period in periods:
+        before = sum(1 for row in rows if row.day <= period.end)
+        after = sum(1 for row in rows if row.day > period.end)
+        items.append(
+            {
+                "name": period.id,
+                "end": period.end.isoformat(),
+                "before": before,
+                "after": after,
+            }
+        )
+    return {"id": "periods", "items": items}
 
 
 def _days(days: Sequence[date]) -> list[str]:
