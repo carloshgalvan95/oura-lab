@@ -158,7 +158,7 @@ The template is not typechecked in CI. `lint-canvas` does not parse TypeScript. 
 
 ## Cutover
 
-The live daily routine still uses the private scripts. This package does not run that routine. Stages, approvals, and rollback are in [cutover.md](cutover.md). I do not turn the routine off or rewrite it without an explicit OK, and I do not interrupt the daily brief.
+The live path is still the private scripts. The short sequence is in [cutover.md](cutover.md). Nothing changes without my explicit OK, and the daily brief is never interrupted.
 
 An optional protocol file uses this shape. The dates and the window are placeholders:
 
