@@ -1,7 +1,7 @@
 # 0001. Public repository and privacy boundary
 
 - Status: Accepted
-- Date: 2026-12-01
+- Date: 2026-11-30
 
 ## Context
 
