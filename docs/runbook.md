@@ -22,6 +22,7 @@ Copy `.env.example` to `.env` and fill the values on the machine that runs the p
 | `OURA_REDIRECT_URI` | no | Reserved for the OAuth authorization step. Sync does not read it. |
 | `LLM_API_KEY` | no | Not used by sync. |
 | `OURA_LAB_RULES_FILE` | no | Private JSON file of extra validator rules. A missing file is not an error. See [privacy](privacy.md). |
+| `OURA_LAB_ANALYTICS_FILE` | for `brief` | Private JSON file of sleep targets. A missing file is an error for `brief`. See [privacy](privacy.md). |
 
 Set `OURA_DATA_DIR` to a directory outside this repository. I do not record the real path in git. On a system that supports Unix permissions, sync creates that directory as mode `0700` and the database, its WAL file, and `tokens.json` as mode `0600`.
 
@@ -98,6 +99,57 @@ Other rules:
 
 A synthetic example that passes is `tests/fixtures/synthetic_valid_brief.json`. It is invented. It is not a measurement.
 
+## Build a brief
+
+```bash
+uv run oura-lab brief --out <brief.json>
+```
+
+The command reads `oura.duckdb` inside `OURA_DATA_DIR` and writes one JSON brief to the path you pass. It opens the database read-only. It does not sync, it does not write a log into the warehouse, and it does not call a model or the network. It does not read `OURA_CLIENT_ID` or `OURA_CLIENT_SECRET`. The timezone is `OURA_TIMEZONE`, and an empty value means `UTC`.
+
+`OURA_LAB_ANALYTICS_FILE` is required. A placeholder file looks like this:
+
+```json
+{
+  "weekday_sleep_target_hours": 8.0,
+  "weekend_sleep_target_hours": 8.0
+}
+```
+
+Those numbers are examples. Optional `mad_floors` overrides the generic robust-z floors (`hrv` 2, `rhr_min` 1, `readiness` 3, `temp` 0.2, and the same kind of floor for night hours, total hours, latency, stress minutes, recovery minutes, and bedtime). Optional `protocol_path` and `correction_notes_path` point at other private JSON files. An empty string omits that file.
+
+The frame uses `sleep`, `daily_readiness`, `daily_activity`, `daily_stress`, and `ring_configuration`. A missing measurement stays missing. The main night is the longest `long_sleep` on an Oura day. A nap is a `sleep` or `late_nap` row whose local start hour is in `[8, 20)` and whose duration is at least 0.1 hours. A night under 3 hours is not in the analytic sample. A night on the ring setup date is not in it either. Today is not a complete day, so today's activity and stress stay missing. A `steps` value of 0 also leaves the activity fields missing. The command needs at least 5 valid nights.
+
+From those nights it computes a robust z-score (median and MAD, with a floor), a three-day mean of sleep shortfall against the configured target, a fatigue index, an EWMA of that index, and a two-sided CUSUM. A point with an absolute z-score above 2 is an anomaly. The verdict is `recover`, `push`, or `hold` from the latest fatigue value and any adverse anomaly. The line is one sentence of at most 140 characters. It describes the latest night against the baseline. It is not medical advice.
+
+`meta.quiet` is true only for a hold with no anomaly on the last night, no CUSUM regime, and no strong finding. This command does not compute habit effects or lagged correlations, so the strong-finding clause is empty. A quiet brief has one chat line and no angles. Any other brief has two chat lines and still no angles. Candidates are an empty list until a later change fills them.
+
+Sleep balance is the gap between total sleep and the weekday or weekend target, plus a cumulative sum. Regularity reports bedtime and wake spread and social jet lag. When a protocol file is set, the brief scores nap adherence from that file's hour window and duration bounds. The block does not depend on the protocol title.
+
+Every chart and block reports `n`. When `n` is below 14, `early` is true. The experiment chart stays `early: true`.
+
+After writing the file, the command runs the same validator as `oura-lab validate`. Exit codes: 0 the brief is valid, 1 validation failed, 2 configuration or the output path, 3 the warehouse cannot produce a brief.
+
+An optional protocol file uses this shape. The dates and the window are placeholders:
+
+```json
+{
+  "id": "nap-window",
+  "title": "Afternoon rest",
+  "protocol": "A short nap inside a fixed hour window.",
+  "start": "2024-06-01",
+  "end": "2024-06-14",
+  "adherence": {
+    "start_from_hour": 13,
+    "start_to_hour": 16,
+    "min_h": 0.2,
+    "max_h": 0.75
+  }
+}
+```
+
+Optional correction notes are a list of `{"day": "2024-06-04", "hours": 0.5}`. Hours move from awake time into the night, and they are capped by the awake time already stored. The example is invented.
+
 ## Checks
 
 ```bash
@@ -126,4 +178,4 @@ A coding agent does not handle real secret values and does not fill `.env`.
 
 `.cursor/rules/` holds short rules for coding agents. `.cursor/environment.json` holds the install command, which is `uv sync --locked` after uv is on `PATH`.
 
-I change those files only in a pull request from a `docs/` branch. The long-form guide is [AGENTS.md](../AGENTS.md). A rule must stay consistent with that guide. I do not put secrets in either place.
+A change that only edits the rules comes from a `docs/` branch. A pull request that changes a command, the layout, behavior, the privacy boundary, or a phase status updates the rule that describes it in the same pull request. The long-form guide is [AGENTS.md](../AGENTS.md). A rule must stay consistent with that guide. I do not put secrets in either place.

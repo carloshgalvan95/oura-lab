@@ -9,7 +9,7 @@ The lab covers four kinds of work:
 - A validator for those results.
 - Chart-only daily briefs.
 
-Phase 0 is the repository scaffold and the project rules. The sync core is in the tree: `uv run oura-lab sync` and `uv run oura-lab sync --backfill`. Statistics helpers and the brief validator are in the tree: `uv run oura-lab validate` and `uv run oura-lab lint-canvas`. Charts, the brief engine, forecasts, and experiments are not implemented yet.
+Phase 0 is the repository scaffold and the project rules. The sync core is in the tree: `uv run oura-lab sync` and `uv run oura-lab sync --backfill`. Statistics helpers and the brief validator are in the tree: `uv run oura-lab validate` and `uv run oura-lab lint-canvas`. The deterministic brief engine is in the tree: `uv run oura-lab brief --out <brief.json>`. Charts, forecasts, and habit inference are not implemented yet.
 
 ## What this repository is not
 
@@ -35,6 +35,8 @@ make check
 An incremental sync covers today plus the previous N days. N comes from `OURA_OVERLAP_DAYS` and defaults to 3, so the window is 4 calendar days. The command and the backfill are described in [docs/runbook.md](docs/runbook.md).
 
 `uv run oura-lab validate <brief.json>` checks a brief against the product rules. `uv run oura-lab lint-canvas <file>` checks a canvas file. Both are read-only. The brief contract, the exit codes, and `OURA_LAB_RULES_FILE` are in the runbook. `src/oura_lab/stats.py` holds the small statistics used by later analytics. It is pure Python and drops missing values instead of treating them as zero.
+
+`uv run oura-lab brief --out <brief.json>` builds that brief from the local warehouse. It does not call a model or the network, and it does not write the database. Sleep targets come from `OURA_LAB_ANALYTICS_FILE`, which stays outside this repository. The command, the exit codes, and the method are in the runbook.
 
 Other targets are `make lint`, `make format`, `make typecheck`, `make test`, and `make install`. `make secrets` runs gitleaks when the binary is installed. I run that scan myself. See [docs/runbook.md](docs/runbook.md).
 
@@ -76,7 +78,7 @@ Other targets are `make lint`, `make format`, `make typecheck`, `make test`, and
 `-- uv.lock
 ```
 
-`src/oura_lab/` is the importable package. `tests/fixtures/` holds synthetic data only. `docs/adr/` holds architecture decision records. `AGENTS.md` is the long-form guide for coding agents. Short project rules live under `.cursor/rules/` and point at that guide.
+`src/oura_lab/` is the importable package. `src/oura_lab/brief/` is the deterministic brief engine. `tests/fixtures/` holds synthetic data only. `docs/adr/` holds architecture decision records. `AGENTS.md` is the long-form guide for coding agents. Short project rules live under `.cursor/rules/` and point at that guide.
 
 A pull request that changes a command, the layout, behavior, the privacy boundary, or a phase status also updates this file, `AGENTS.md`, and the rule that describes the change.
 

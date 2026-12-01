@@ -16,3 +16,4 @@ The file name is `NNNN-short-title.md`. The template is [0000-template.md](0000-
 | [0002](0002-evolve-python-duckdb-pipeline.md) | Evolve the Python and DuckDB pipeline | Accepted |
 | [0003](0003-package-layout-and-sync-core.md) | Package layout and sync core | Accepted |
 | [0004](0004-brief-validator-and-private-rules.md) | Brief validator and private rules file | Accepted |
+| [0005](0005-brief-engine-and-analytics-file.md) | Brief engine layout and private analytics file | Accepted |
