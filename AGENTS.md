@@ -6,7 +6,7 @@ This file is the long-form guide for coding agents in this repository. Short rul
 
 Oura Lab is my public portfolio repository for a personal data science lab on Oura ring data. The work I plan to land here is ingestion from the Oura API v2 with OAuth2 into DuckDB, deterministic analytics (correlations with lags, forecasts, and N-of-1 experiments), a validator, and chart-only daily briefs.
 
-Phase 0 is the repository scaffold and the project rules. The sync core is in the tree: `uv run oura-lab sync` and `uv run oura-lab sync --backfill`. Statistics helpers and the brief validator are in the tree: `uv run oura-lab validate` and `uv run oura-lab lint-canvas`. The deterministic brief engine is in the tree: `uv run oura-lab brief --out <brief.json>`. It reads the local warehouse and `OURA_LAB_ANALYTICS_FILE`, and it includes forecasts, lagged correlations, and habit contrasts. Charts are in the tree: `canvas/brief.tsx`, stamped with `uv run oura-lab canvas --from <brief.json> --out <file>`. The contract is `docs/chart_spec.md`.
+Phase 0 is the repository scaffold and the project rules. The sync core is in the tree: `uv run oura-lab sync` and `uv run oura-lab sync --backfill`. Statistics helpers and the brief validator are in the tree: `uv run oura-lab validate` and `uv run oura-lab lint-canvas`. The deterministic brief engine is in the tree: `uv run oura-lab brief --out <brief.json>`. It reads the local warehouse and `OURA_LAB_ANALYTICS_FILE`, and it includes forecasts, lagged correlations, and habit contrasts. Charts are in the tree: `canvas/brief.tsx`, stamped with `uv run oura-lab canvas --from <brief.json> --out <file>`. The contract is `docs/chart_spec.md`. `uv run oura-lab coverage` reports gaps in the local warehouse. `uv run oura-lab context` builds `v_context` from private JSON outside this repository. There is no `v_daily` view.
 
 ## What this repository is not
 
@@ -16,7 +16,7 @@ It is not a medical product. It does not store health data, tokens, calendar dat
 
 - Phase 0: Repository scaffold and project rules. Status: in progress.
 - Phase 1: Productize the existing pipeline (ingestion, analytics, validator, charts as a clean package with synthetic tests and CI). Status: in progress.
-- Phase 2: Coverage, warehouse and one-time historical backfill. Status: not started.
+- Phase 2: Coverage, warehouse and one-time historical backfill. Status: in progress.
 - Phase 3: Analytics the Oura app does not offer (harden and extend). Status: not started.
 - Phase 4: Forecasts with measured error against observed values. Status: not started.
 - Phase 5: N-of-1 experiments, one at a time, preregistered. Status: not started.
@@ -25,7 +25,7 @@ It is not a medical product. It does not store health data, tokens, calendar dat
 
 ## Layout
 
-- `src/oura_lab/`: importable package. `stats.py` is the statistics helpers. `validate.py` is the brief validator and the canvas lint. `brief/` builds a brief from the warehouse. `canvas.py` stamps a brief into the chart template.
+- `src/oura_lab/`: importable package. `stats.py` is the statistics helpers. `validate.py` is the brief validator and the canvas lint. `brief/` builds a brief from the warehouse. `canvas.py` stamps a brief into the chart template. `coverage.py` reports warehouse gaps. `context.py` builds `v_context`.
 - `canvas/brief.tsx`: the chart template. One DATA line, inline SVG, no tables.
 - `tests/`: tests and synthetic fixtures.
 - `docs/`: definition of done, privacy, the chart spec, and the runbook.

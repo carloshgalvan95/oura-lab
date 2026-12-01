@@ -9,7 +9,7 @@ The lab covers four kinds of work:
 - A validator for those results.
 - Chart-only daily briefs.
 
-Phase 0 is the repository scaffold and the project rules. The sync core is in the tree: `uv run oura-lab sync` and `uv run oura-lab sync --backfill`. Statistics helpers and the brief validator are in the tree: `uv run oura-lab validate` and `uv run oura-lab lint-canvas`. The deterministic brief engine is in the tree: `uv run oura-lab brief --out <brief.json>`. It includes forecasts, lagged correlations, and habit contrasts. Charts are in the tree: `canvas/brief.tsx`, stamped with `uv run oura-lab canvas --from <brief.json> --out <file>`. The chart contract is [docs/chart_spec.md](docs/chart_spec.md).
+Phase 0 is the repository scaffold and the project rules. The sync core is in the tree: `uv run oura-lab sync` and `uv run oura-lab sync --backfill`. Statistics helpers and the brief validator are in the tree: `uv run oura-lab validate` and `uv run oura-lab lint-canvas`. The deterministic brief engine is in the tree: `uv run oura-lab brief --out <brief.json>`. It includes forecasts, lagged correlations, and habit contrasts. Charts are in the tree: `canvas/brief.tsx`, stamped with `uv run oura-lab canvas --from <brief.json> --out <file>`. The chart contract is [docs/chart_spec.md](docs/chart_spec.md). `uv run oura-lab coverage` reports warehouse gaps. `uv run oura-lab context` builds `v_context` from private JSON kept outside this repository. The schemas are in [docs/context.md](docs/context.md).
 
 ## What this repository is not
 
@@ -91,7 +91,7 @@ A pull request that changes a command, the layout, behavior, the privacy boundar
 
 - Phase 0: Repository scaffold and project rules. Status: in progress.
 - Phase 1: Productize the existing pipeline (ingestion, analytics, validator, charts as a clean package with synthetic tests and CI). Status: in progress.
-- Phase 2: Coverage, warehouse and one-time historical backfill. Status: not started.
+- Phase 2: Coverage, warehouse and one-time historical backfill. Status: in progress.
 - Phase 3: Analytics the Oura app does not offer (harden and extend). Status: not started.
 - Phase 4: Forecasts with measured error against observed values. Status: not started.
 - Phase 5: N-of-1 experiments, one at a time, preregistered. Status: not started.
@@ -108,6 +108,7 @@ A pull request that changes a command, the layout, behavior, the privacy boundar
 - [Runbook](docs/runbook.md)
 - [Cutover](docs/cutover.md)
 - [Chart spec](docs/chart_spec.md)
+- [Context view](docs/context.md)
 - [Architecture decision records](docs/adr/README.md)
 - [Agent guide](AGENTS.md)
 
