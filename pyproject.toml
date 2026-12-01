@@ -17,6 +17,9 @@ dependencies = [
     "duckdb==2.0.1",
 ]
 
+[project.scripts]
+oura-lab = "oura_lab.cli:main"
+
 [project.urls]
 Repository = "https://github.com/carloshgalvan95/oura-lab"
 
@@ -52,6 +55,7 @@ warn_unused_configs = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--cov=oura_lab --cov-report=term-missing"
+pythonpath = ["."]
 
 [tool.coverage.run]
 source = ["oura_lab"]
