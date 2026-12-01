@@ -19,3 +19,4 @@ The file name is `NNNN-short-title.md`. The template is [0000-template.md](0000-
 | [0005](0005-brief-engine-and-analytics-file.md) | Brief engine layout and private analytics file | Accepted |
 | [0006](0006-brief-inference.md) | Brief inference without a model | Accepted |
 | [0007](0007-chart-layer.md) | Chart layer on the brief contract | Accepted |
+| [0008](0008-gradual-cutover-and-legacy-scripts.md) | Gradual cutover and legacy scripts | Proposed |
