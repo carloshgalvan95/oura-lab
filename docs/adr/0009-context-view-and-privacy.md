@@ -9,17 +9,19 @@ The brief and the warehouse have no `v_daily`. Date collections use a `day` colu
 
 ## Decision
 
-`oura-lab context` replaces the table `context_day` and the view `v_context`. The join key is `day`. I do not create `v_daily` here. A missing input day is absent, so a left join stays null. Unknown JSON keys are rejected. Tags and the dose field are short labels. The experiment field is a short code, not a note body.
+`oura-lab context` replaces the table `context_day` and the view `v_context`. The join key is `day`. I do not create `v_daily` here. A missing input day is absent, so a left join stays null. Unknown JSON keys are rejected. The dose field is a short label. The experiment field is a short code, not a note body.
 
-What goes in: event count, total minutes, label list, weight in kilograms, dose label, experiment code.
+A tag is the tag code. It may use letters, including accents, digits, spaces, hyphens, and underscores, up to 32 characters. A value that does not fit is stored as `unnamed`, and the command reports how many were replaced. It never prints the value. A UUID-shaped code is stored as `custom-` plus a short hex prefix, grown until it is unique in that run. Optional `tag_labels.json` maps a code to a label. The JSON stays outside this repository. The app will label custom tags later, in phase 7. This package does not build that.
 
-What never goes in: event titles, attendees, dose amounts, free text, and any file from the private directory committed to this repo.
+What goes in: event count, total minutes, tag labels or short aliases, weight in kilograms, dose label, experiment code.
+
+What never goes in: event titles, attendees, dose amounts, the original invalid tag text, and any file from the private directory committed to this repo.
 
 ## Consequences
 
 - Re-running the command replaces the view. It does not download history and it does not read the token file.
 - A later `v_daily` can left-join `v_context` on `day` without a second copy of the rules.
-- Risk: a label that passes the pattern can still be personal. I keep the files outside the repo and I do not log their values.
+- Risk: a label that passes the pattern can still be personal. I keep the files outside the repo and I do not log their values. Custom tag text waits for the app.
 - Rollback: drop `v_context` and `context_day`, or revert the merge. The Oura tables are untouched.
 
 ## Alternatives considered
