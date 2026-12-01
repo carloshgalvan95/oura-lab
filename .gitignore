@@ -1,0 +1,65 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Local databases and sidecars
+*.duckdb
+*.duckdb.wal
+*.db
+*.sqlite
+*.sqlite3
+
+# Credential files
+*.pem
+*.key
+
+# Logs
+*.log
+
+# Private and local data
+data/
+private/
+config.local.*
+
+# Notebook outputs
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+
+# Operational csv and json. Fixtures and the environment file are allowlisted.
+*.csv
+*.json
+!tests/fixtures/
+!tests/fixtures/**
+!tests/fixtures/**/*.csv
+!tests/fixtures/**/*.json
+!.cursor/environment.json
+
+# Still ignored inside the allowlist
+brief*.json
+agenda*.json
+tokens*.json
+
+# Local-only editor files
+.cursor/*.local.*
+.cursor/mcp.json
+.cursor/debug*
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# OS
+.DS_Store
