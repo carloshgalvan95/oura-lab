@@ -21,7 +21,7 @@ Facts that force the platform choice:
 
 I will ship two clients on one backend, in this order. **Native Android first. The PWA second, only after the look is final.**
 
-1. **Native Android first.** Kotlin and Jetpack Compose. I draw the charts myself on the Compose canvas, so I control every pixel of the look. A chart library would limit styling, and the look is the point. I install it on my own phone as a signed release build. I do not need a store for that. I did not verify store fees or review rules, and they are not needed yet.
+1. **Native Android first.** Kotlin and Jetpack Compose. I draw the charts myself on the Compose canvas, so I control every pixel of the look. A chart library would limit styling, and the look is the point. I install a signed release build on my own phone. There is no store.
 2. **Look freeze.** The look is final when I say so in writing. Until then the visual layer changes freely. After it, changes to the look are deliberate and versioned.
 3. **PWA second.** TypeScript, installable, strict content security policy, no third-party scripts. It is built after the look freeze and after I have used the Android app myself. It reproduces the frozen look. The second person uses the PWA on her iPhone, and only after I have tested it myself and she has given consent ([ADR 0013](0013-phase-7-privacy-boundary-and-multi-user.md)). The PWA also runs on Android, so it is a fallback for any Android user.
 4. **Contract first, in two layers.** Both layers live in this repository, and both are written before the second client exists.
