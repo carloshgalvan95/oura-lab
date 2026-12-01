@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The canvas template uses the host kit props: `Section` takes `heading`, `Page` requires `title`, and theme tokens are objects. CI still does not compile the template.
 - An incremental sync covers today plus the previous N days. The default of 3 is 4 calendar days.
 - A 401 whose body mentions a scope does not refresh the single-use token.
 - The project docs now say the sync core, the statistics helpers, the brief validator, the deterministic brief engine, and the chart template are present. The brief includes forecasts and habit inference.
