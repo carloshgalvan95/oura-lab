@@ -9,7 +9,7 @@ Oura Lab is my public portfolio repository for a personal data science lab on Ou
 
 This repository is code, docs, and synthetic fixtures. It is not a medical product and it does not hold health data.
 
-The sync core is in the tree: `oura-lab sync` and `oura-lab sync --backfill`. Statistics helpers and the brief validator are in the tree: `oura-lab validate` and `oura-lab lint-canvas`. The brief engine is in the tree: `oura-lab brief --out <path>`. It reads the warehouse and `OURA_LAB_ANALYTICS_FILE`, and it includes forecasts, lagged correlations, and habit contrasts. Charts are not implemented yet.
+The sync core is in the tree: `oura-lab sync` and `oura-lab sync --backfill`. Statistics helpers and the brief validator are in the tree: `oura-lab validate` and `oura-lab lint-canvas`. The brief engine is in the tree: `oura-lab brief --out <path>`. It reads the warehouse and `OURA_LAB_ANALYTICS_FILE`, and it includes forecasts, lagged correlations, and habit contrasts. Charts are in the tree: `canvas/brief.tsx`, stamped with `oura-lab canvas --from <brief.json> --out <file>`.
 
 Phases:
 
@@ -24,4 +24,4 @@ Phases:
 
 Do not start phase 6 or phase 7.
 
-Layout: `src/oura_lab/`, `tests/`, `docs/`, `docs/adr/`, `.github/`, `scripts/`. ADRs are in `docs/adr/`. The runbook is `docs/runbook.md`. The agent guide is `AGENTS.md`.
+Layout: `src/oura_lab/`, `canvas/`, `tests/`, `docs/`, `docs/adr/`, `.github/`, `scripts/`. ADRs are in `docs/adr/`. The chart spec is `docs/chart_spec.md`. The runbook is `docs/runbook.md`. The agent guide is `AGENTS.md`.

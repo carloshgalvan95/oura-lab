@@ -6,7 +6,7 @@ This file is the long-form guide for coding agents in this repository. Short rul
 
 Oura Lab is my public portfolio repository for a personal data science lab on Oura ring data. The work I plan to land here is ingestion from the Oura API v2 with OAuth2 into DuckDB, deterministic analytics (correlations with lags, forecasts, and N-of-1 experiments), a validator, and chart-only daily briefs.
 
-Phase 0 is the repository scaffold and the project rules. The sync core is in the tree: `uv run oura-lab sync` and `uv run oura-lab sync --backfill`. Statistics helpers and the brief validator are in the tree: `uv run oura-lab validate` and `uv run oura-lab lint-canvas`. The deterministic brief engine is in the tree: `uv run oura-lab brief --out <brief.json>`. It reads the local warehouse and `OURA_LAB_ANALYTICS_FILE`, and it includes forecasts, lagged correlations, and habit contrasts. Charts are not implemented yet.
+Phase 0 is the repository scaffold and the project rules. The sync core is in the tree: `uv run oura-lab sync` and `uv run oura-lab sync --backfill`. Statistics helpers and the brief validator are in the tree: `uv run oura-lab validate` and `uv run oura-lab lint-canvas`. The deterministic brief engine is in the tree: `uv run oura-lab brief --out <brief.json>`. It reads the local warehouse and `OURA_LAB_ANALYTICS_FILE`, and it includes forecasts, lagged correlations, and habit contrasts. Charts are in the tree: `canvas/brief.tsx`, stamped with `uv run oura-lab canvas --from <brief.json> --out <file>`. The contract is `docs/chart_spec.md`.
 
 ## What this repository is not
 
@@ -25,9 +25,10 @@ It is not a medical product. It does not store health data, tokens, calendar dat
 
 ## Layout
 
-- `src/oura_lab/`: importable package. `stats.py` is the statistics helpers. `validate.py` is the brief validator and the canvas lint. `brief/` builds a brief from the warehouse.
+- `src/oura_lab/`: importable package. `stats.py` is the statistics helpers. `validate.py` is the brief validator and the canvas lint. `brief/` builds a brief from the warehouse. `canvas.py` stamps a brief into the chart template.
+- `canvas/brief.tsx`: the chart template. One DATA line, inline SVG, no tables.
 - `tests/`: tests and synthetic fixtures.
-- `docs/`: definition of done, privacy, and the runbook.
+- `docs/`: definition of done, privacy, the chart spec, and the runbook.
 - `docs/adr/`: architecture decision records.
 - `.github/`: templates, code owners, and workflows.
 - `scripts/`: small repository checks.

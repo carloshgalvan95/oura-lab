@@ -924,9 +924,11 @@ def test_sleep_balance_and_regularity_match_a_known_week() -> None:
         bedtime_end=datetime(2024, 6, 9, 8, 0, tzinfo=UTC),
     )
     regular = sleep_regularity([weekday, weekend])
+    assert regular.days == (date(2024, 6, 4), date(2024, 6, 9))
     assert regular.social_jet_lag_min == pytest.approx(120.0)
     assert regular.bed_sd_min == pytest.approx(sample_sd([240.0, 360.0]))
     lone = sleep_regularity([weekday])
+    assert lone.days == (date(2024, 6, 4),)
     assert lone.bed_sd_min is None
     assert lone.bed_median_min == pytest.approx(240.0)
     assert lone.social_jet_lag_min is None
@@ -1131,6 +1133,16 @@ def test_flat_brief_is_quiet_and_passes_the_validator(tmp_path: Path) -> None:
         "forest",
         "lagmap",
     ]
+    regularity = next(
+        item for item in blocks if isinstance(item, dict) and item["id"] == "regularity"
+    )
+    assert regularity["days"] == [day.isoformat() for day in days]
+    bed_min = regularity["bed_min"]
+    wake_min = regularity["wake_min"]
+    assert isinstance(bed_min, list)
+    assert isinstance(wake_min, list)
+    assert len(bed_min) == len(days)
+    assert len(wake_min) == len(days)
     encoded = json.dumps(document)
     assert "\u2014" not in encoded
     assert "\u2013" not in encoded

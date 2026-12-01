@@ -9,7 +9,7 @@ The lab covers four kinds of work:
 - A validator for those results.
 - Chart-only daily briefs.
 
-Phase 0 is the repository scaffold and the project rules. The sync core is in the tree: `uv run oura-lab sync` and `uv run oura-lab sync --backfill`. Statistics helpers and the brief validator are in the tree: `uv run oura-lab validate` and `uv run oura-lab lint-canvas`. The deterministic brief engine is in the tree: `uv run oura-lab brief --out <brief.json>`. It includes forecasts, lagged correlations, and habit contrasts. Charts are not implemented yet.
+Phase 0 is the repository scaffold and the project rules. The sync core is in the tree: `uv run oura-lab sync` and `uv run oura-lab sync --backfill`. Statistics helpers and the brief validator are in the tree: `uv run oura-lab validate` and `uv run oura-lab lint-canvas`. The deterministic brief engine is in the tree: `uv run oura-lab brief --out <brief.json>`. It includes forecasts, lagged correlations, and habit contrasts. Charts are in the tree: `canvas/brief.tsx`, stamped with `uv run oura-lab canvas --from <brief.json> --out <file>`. The chart contract is [docs/chart_spec.md](docs/chart_spec.md).
 
 ## What this repository is not
 
@@ -38,6 +38,8 @@ An incremental sync covers today plus the previous N days. N comes from `OURA_OV
 
 `uv run oura-lab brief --out <brief.json>` builds that brief from the local warehouse. It does not call a model or the network, and it does not write the database. Sleep targets, habit names, and optional log paths come from `OURA_LAB_ANALYTICS_FILE`, which stays outside this repository. The command, the exit codes, and the method are in the runbook.
 
+`uv run oura-lab canvas --from <brief.json> --out <file>` copies `canvas/brief.tsx` and replaces its DATA line with the brief. It writes the file only when the brief passes `validate` and the result passes `lint-canvas`. The template path defaults to `canvas/brief.tsx`.
+
 Other targets are `make lint`, `make format`, `make typecheck`, `make test`, and `make install`. `make secrets` runs gitleaks when the binary is installed. I run that scan myself. See [docs/runbook.md](docs/runbook.md).
 
 ## Repository layout
@@ -65,8 +67,11 @@ Other targets are `make lint`, `make format`, `make typecheck`, `make test`, and
 |   `-- workflows/
 |-- .gitignore
 |-- .pre-commit-config.yaml
+|-- canvas/
+|   `-- brief.tsx
 |-- docs/
 |   |-- adr/
+|   |-- chart_spec.md
 |   |-- definition_of_done.md
 |   |-- privacy.md
 |   `-- runbook.md
@@ -78,7 +83,7 @@ Other targets are `make lint`, `make format`, `make typecheck`, `make test`, and
 `-- uv.lock
 ```
 
-`src/oura_lab/` is the importable package. `src/oura_lab/brief/` is the deterministic brief engine. `tests/fixtures/` holds synthetic data only. `docs/adr/` holds architecture decision records. `AGENTS.md` is the long-form guide for coding agents. Short project rules live under `.cursor/rules/` and point at that guide.
+`src/oura_lab/` is the importable package. `src/oura_lab/brief/` is the deterministic brief engine. `canvas/brief.tsx` is the chart template. `tests/fixtures/` holds synthetic data only. `docs/adr/` holds architecture decision records. `AGENTS.md` is the long-form guide for coding agents. Short project rules live under `.cursor/rules/` and point at that guide.
 
 A pull request that changes a command, the layout, behavior, the privacy boundary, or a phase status also updates this file, `AGENTS.md`, and the rule that describes the change.
 
@@ -101,6 +106,7 @@ A pull request that changes a command, the layout, behavior, the privacy boundar
 - [Definition of done](docs/definition_of_done.md)
 - [Privacy](docs/privacy.md)
 - [Runbook](docs/runbook.md)
+- [Chart spec](docs/chart_spec.md)
 - [Architecture decision records](docs/adr/README.md)
 - [Agent guide](AGENTS.md)
 

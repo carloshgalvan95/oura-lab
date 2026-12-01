@@ -368,6 +368,7 @@ def _regularity_block(regularity: Regularity, n: int, early: bool) -> dict[str, 
     block["id"] = "regularity"
     block["n"] = n
     block["early"] = early
+    block["days"] = _days(regularity.days)
     block["bed_min"] = _optional_nums(regularity.bed_min)
     block["wake_min"] = _optional_nums(regularity.wake_min)
     block["bed_sd_min"] = _num(regularity.bed_sd_min)

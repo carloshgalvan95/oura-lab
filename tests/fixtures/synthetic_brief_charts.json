@@ -1,0 +1,169 @@
+{
+  "meta": {"slot": "weekday_morning", "quiet": false},
+  "verdict": {"mode": "hold", "line": "Hold: synthetic index ended at 0.42."},
+  "registry": [
+    {"id": "fatigue", "cls": "trend", "metric": "fatigue_index", "n": 10, "early": true},
+    {"id": "zlines", "cls": "trend", "metric": "z_adverse", "n": 10, "early": true},
+    {"id": "stress_balance", "cls": "derived", "metric": "stress_recovery_balance", "n": 10, "early": true},
+    {"id": "sleep_goal", "cls": "balance", "metric": "sleep_cumulative_balance", "n": 10, "early": true},
+    {"id": "regularity", "cls": "derived", "metric": "bedtime_wake_regularity", "n": 10, "early": true},
+    {"id": "forecast", "cls": "forecast", "metric": "next_nights", "n": 10, "early": true},
+    {"id": "forest", "cls": "effect", "metric": "tag_effects", "n": 10, "early": true},
+    {"id": "lagmap", "cls": "correlation", "metric": "lag_spearman", "n": 10, "early": true},
+    {"id": "dose", "cls": "dose_phase", "metric": "dose_cycle_z", "n": 10, "early": true},
+    {"id": "weight", "cls": "trend", "metric": "weight_trend", "n": 6, "early": true},
+    {"id": "experiment", "cls": "experiment", "metric": "active_experiment", "n": 8, "early": true}
+  ],
+  "c": [
+    {
+      "id": "fatigue",
+      "n": 10,
+      "early": true,
+      "days": ["2024-06-03", "2024-06-04", "2024-06-05", "2024-06-06", "2024-06-07", "2024-06-08", "2024-06-09", "2024-06-10", "2024-06-11", "2024-06-12"],
+      "index": [0.05, 0.08, 0.02, 0.1, 0.04, 0.06, 0.55, 0.6, 0.5, 0.42],
+      "ewma": [0.05, 0.06, 0.04, 0.07, 0.05, 0.06, 0.28, 0.4, 0.44, 0.43],
+      "debt3": [null, null, 0.1, 0.12, 0.08, 0.09, 0.4, 0.7, 0.8, 0.6],
+      "cited": [0.42],
+      "regime": {"dir": "up", "i": 6}
+    },
+    {
+      "id": "zlines",
+      "n": 10,
+      "early": true,
+      "days": ["2024-06-03", "2024-06-04", "2024-06-05", "2024-06-06", "2024-06-07", "2024-06-08", "2024-06-09", "2024-06-10", "2024-06-11", "2024-06-12"],
+      "hrv": [0.2, -0.4, null, 0.1, 2.4, 0.3, -0.2, 0.0, 0.4, -0.1],
+      "rhr_min": [0.1, 0.3, -0.2, 0.0, 0.5, -0.4, 0.2, 0.1, -0.3, 0.2],
+      "temp": [-0.2, -0.8, 0.1, 0.4, 0.2, -0.1, 0.3, 0.0, 0.2, -0.2],
+      "readiness": [0.3, 0.1, 0.0, -0.4, 0.2, 0.5, -0.1, 0.2, 0.1, 0.0],
+      "anomalies": [
+        {"metric": "hrv", "i": 4, "z": 2.4, "adv": true},
+        {"metric": "temp", "i": 1, "z": -0.8, "adv": false}
+      ]
+    },
+    {"id": "stress_balance", "n": 10, "early": true, "days": ["2024-06-03", "2024-06-04", "2024-06-05", "2024-06-06", "2024-06-07", "2024-06-08", "2024-06-09", "2024-06-10", "2024-06-11", "2024-06-12"], "stress_min": [40, 55, 30, 70, 20, 45, 35, 80, 25, 50], "recovery_min": [70, 40, 60, null, 50, 90, 30, 40, 70, 55], "balance": [30, -15, 30, null, 30, 45, -5, -40, 45, 5]},
+    {"id": "sleep_goal", "n": 10, "early": true, "days": ["2024-06-03", "2024-06-04", "2024-06-05", "2024-06-06", "2024-06-07", "2024-06-08", "2024-06-09", "2024-06-10", "2024-06-11", "2024-06-12"], "gap_h": [-1.0, -0.2, 0.1, null, 0.0, 0.5, 0.3, 0.4, -0.5, 0.2], "cumulative_h": [-1.0, -1.2, -1.1, null, -1.1, -0.6, -0.3, 0.1, -0.4, -0.2], "weekday_net_h": -1.0, "weekend_net_h": 0.8, "weekday_met": 4, "weekend_met": 2, "weekday_nights": 8, "weekend_nights": 2},
+    {"id": "regularity", "n": 10, "early": true, "days": ["2024-06-03", "2024-06-04", "2024-06-05", "2024-06-06", "2024-06-07", "2024-06-08", "2024-06-09", "2024-06-10", "2024-06-11", "2024-06-12"], "bed_min": [240, 250, null, 260, 255, 300, 310, 245, 248, 242], "wake_min": [400, 410, 405, null, 420, 480, 470, 415, 408, 402], "bed_sd_min": 25.755798, "wake_sd_min": 30.037477, "bed_median_min": 250.0, "wake_median_min": 410.0, "social_jet_lag_min": 36},
+    {
+      "id": "forecast",
+      "n": 10,
+      "early": true,
+      "method": "Exponential smoothing with an 80% interval from in-sample error",
+      "sleep_method": "Day-type mean with an 80% interval from leave-one-out error",
+      "readiness": {"n": 10, "early": true, "alpha": 0.3, "mae": 0.4, "mae_naive": 0.8, "scale": 1.0, "days": ["2024-06-13", "2024-06-14", "2024-06-15"], "yhat": [0.2, 0.1, -0.1], "low": [-0.6, -0.8, -1.0], "high": [1.0, 1.0, 0.8]},
+      "hrv": {"n": 10, "early": true, "alpha": 0.3, "mae": 1.1, "mae_naive": 0.9, "scale": 4.0, "days": ["2024-06-13", "2024-06-14", "2024-06-15"], "yhat": [48, 47, 49], "low": [40, 38, 39], "high": [56, 56, 58]},
+      "total_h": {"n": 10, "early": true, "mae": 0.3, "mae_naive": 0.5, "scale": 0.6, "days": ["2024-06-13", "2024-06-14", "2024-06-15"], "yhat": [7.4, 7.6, 8.1], "low": [6.6, 6.7, 7.0], "high": [8.2, 8.5, 9.2], "target_h": [8.0, 8.0, 8.5], "p_goal": [0.55, 0.62, 0.4]}
+    },
+    {
+      "id": "forest",
+      "n": 10,
+      "early": true,
+      "tests": [
+        {"exposure": "Habit A", "outcome": "hrv", "n_with": 5, "n_without": 5, "n": 10, "g": 0.8, "ci_low": 0.1, "ci_high": 1.5, "p": 0.03, "q": 0.1, "early": true},
+        {"exposure": "Habit B", "outcome": "rhr_min", "n_with": 5, "n_without": 5, "n": 10, "g": -0.4, "ci_low": -1.2, "ci_high": 0.4, "p": 0.4, "q": 0.5, "early": true},
+        {"exposure": "Habit C", "outcome": "temp", "n_with": 3, "n_without": 7, "n": 10, "g": 1.2, "ci_low": 0.2, "ci_high": 4.8, "p": 0.2, "q": 0.4, "early": true}
+      ]
+    },
+    {
+      "id": "lagmap",
+      "n": 10,
+      "early": true,
+      "cells": [
+        {"predictor": "fatigue_index", "outcome": "hrv", "lag": 1, "n": 8, "rho": 0.45, "p": 0.04, "q": 0.1, "early": true},
+        {"predictor": "fatigue_index", "outcome": "readiness", "lag": 1, "n": 8, "rho": null, "p": null, "q": null, "early": true},
+        {"predictor": "bed_min", "outcome": "hrv", "lag": 1, "n": 8, "rho": -0.2, "p": 0.3, "q": 0.4, "early": true},
+        {"predictor": "bed_min", "outcome": "readiness", "lag": 1, "n": 7, "rho": 0.1, "p": 0.5, "q": 0.5, "early": true},
+        {"predictor": "fatigue_index", "outcome": "hrv", "lag": 2, "n": 7, "rho": 0.3, "p": 0.2, "q": 0.3, "early": true},
+        {"predictor": "bed_min", "outcome": "readiness", "lag": 2, "n": 7, "rho": -0.5, "p": 0.05, "q": 0.15, "early": true}
+      ]
+    },
+    {
+      "id": "dose",
+      "n": 10,
+      "early": true,
+      "note": "Configured cycle. Figures are z-score contrasts only.",
+      "means": [
+        {"outcome": "hrv", "amount": 1, "phase": 0, "mean_z": 0.57, "n": 3},
+        {"outcome": "hrv", "amount": 1, "phase": 1, "mean_z": 0.47, "n": 4},
+        {"outcome": "hrv", "amount": 1, "phase": 2, "mean_z": 0.37, "n": 5},
+        {"outcome": "hrv", "amount": 1, "phase": 3, "mean_z": 0.27, "n": 6},
+        {"outcome": "hrv", "amount": 1, "phase": 4, "mean_z": 0.17, "n": 3},
+        {"outcome": "hrv", "amount": 1, "phase": 5, "mean_z": 0.07, "n": 4},
+        {"outcome": "hrv", "amount": 1, "phase": 6, "mean_z": -0.03, "n": 5},
+        {"outcome": "hrv", "amount": 2, "phase": 0, "mean_z": 0.37, "n": 3},
+        {"outcome": "hrv", "amount": 2, "phase": 1, "mean_z": 0.27, "n": 4},
+        {"outcome": "hrv", "amount": 2, "phase": 2, "mean_z": 0.17, "n": 5},
+        {"outcome": "hrv", "amount": 2, "phase": 3, "mean_z": 0.07, "n": 6},
+        {"outcome": "hrv", "amount": 2, "phase": 4, "mean_z": -0.03, "n": 3},
+        {"outcome": "hrv", "amount": 2, "phase": 5, "mean_z": -0.13, "n": 4},
+        {"outcome": "hrv", "amount": 2, "phase": 6, "mean_z": -0.23, "n": 5},
+        {"outcome": "rhr_min", "amount": 1, "phase": 0, "mean_z": -0.57, "n": 3},
+        {"outcome": "rhr_min", "amount": 1, "phase": 1, "mean_z": -0.47, "n": 4},
+        {"outcome": "rhr_min", "amount": 1, "phase": 2, "mean_z": -0.37, "n": 5},
+        {"outcome": "rhr_min", "amount": 1, "phase": 3, "mean_z": -0.27, "n": 6},
+        {"outcome": "rhr_min", "amount": 1, "phase": 4, "mean_z": -0.17, "n": 3},
+        {"outcome": "rhr_min", "amount": 1, "phase": 5, "mean_z": -0.07, "n": 4},
+        {"outcome": "rhr_min", "amount": 1, "phase": 6, "mean_z": 0.03, "n": 5},
+        {"outcome": "rhr_min", "amount": 2, "phase": 0, "mean_z": -0.37, "n": 3},
+        {"outcome": "rhr_min", "amount": 2, "phase": 1, "mean_z": -0.27, "n": 4},
+        {"outcome": "rhr_min", "amount": 2, "phase": 2, "mean_z": -0.17, "n": 5},
+        {"outcome": "rhr_min", "amount": 2, "phase": 3, "mean_z": -0.07, "n": 6},
+        {"outcome": "rhr_min", "amount": 2, "phase": 4, "mean_z": 0.03, "n": 3},
+        {"outcome": "rhr_min", "amount": 2, "phase": 5, "mean_z": 0.13, "n": 4},
+        {"outcome": "rhr_min", "amount": 2, "phase": 6, "mean_z": 0.23, "n": 5}
+      ],
+      "contrasts": [
+        {"outcome": "hrv", "diff": 0.3, "n_early": 4, "n_rest": 10, "mean_early": 0.4, "mean_rest": 0.1},
+        {"outcome": "rhr_min", "diff": -0.2, "n_early": 4, "n_rest": 10, "mean_early": -0.1, "mean_rest": 0.1}
+      ]
+    },
+    {"id": "weight", "n": 6, "early": true, "days": ["2024-06-03", "2024-06-04", "2024-06-05", "2024-06-06", "2024-06-07", "2024-06-08"], "kg": [70.0, 70.1, 70.0, 70.3, 70.2, 70.4], "weekly_slope": 0.5, "slope_low": 0.1, "slope_high": 0.9, "note": "A profile date is the sync day, not a weigh-in day."},
+    {
+      "id": "experiment",
+      "n": 8,
+      "early": true,
+      "experiment_id": "nap-window",
+      "title": "Afternoon rest",
+      "protocol": "Synthetic nap window",
+      "start": "2024-06-05",
+      "end": "2024-06-12",
+      "status": "active",
+      "day": 6,
+      "of": 8,
+      "slots": [
+        {"day": "2024-06-05", "adherence": "ok", "lat_min": 12, "night_h": 7.5},
+        {"day": "2024-06-06", "adherence": "ok", "lat_min": 15, "night_h": 7.8},
+        {"day": "2024-06-07", "adherence": "outside", "lat_min": 40, "night_h": 6.2},
+        {"day": "2024-06-08", "adherence": "none", "lat_min": 10, "night_h": 8.1},
+        {"day": "2024-06-09", "adherence": null, "lat_min": null, "night_h": null},
+        {"day": "2024-06-10", "adherence": "ok", "lat_min": 14, "night_h": 7.4},
+        {"day": "2024-06-11", "adherence": "outside", "lat_min": 35, "night_h": 6.0},
+        {"day": "2024-06-12", "adherence": null, "lat_min": 18, "night_h": 7.1}
+      ],
+      "baseline_lat_min": 18,
+      "baseline_night_h": 7.2,
+      "pre_naps": 2,
+      "eval_lat_min": null,
+      "eval_night_h": null,
+      "adherent": 3,
+      "tracked": 6,
+      "review": "2024-06-20"
+    },
+    {"id": "calendar", "note": "Calendar load has no usable variance for correlation."},
+    {
+      "id": "periods",
+      "items": [
+        {"name": "Period A", "end": "2024-06-10", "before": 8, "after": 2}
+      ]
+    }
+  ],
+  "angles": [],
+  "chat": ["Hold: synthetic index ended at 0.42.", "Habit A coincided with hrv, g 0.8, n 10."],
+  "candidates": [
+    {
+      "fingerprint": "fp-habit-a",
+      "novelty": 0.4,
+      "evidence": {"g": 0.8, "n": 10},
+      "summary": "Habit A coincided with a higher hrv contrast of 0.8."
+    }
+  ]
+}
