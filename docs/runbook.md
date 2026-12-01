@@ -28,7 +28,7 @@ Set `OURA_DATA_DIR` to a directory outside this repository. I do not record the 
 
 Paths and field names follow the Oura API v2 OpenAPI document `openapi-1.43.json`. The documented rate limit is 5000 requests per 5 minutes. Date windows stay under that limit, so sync does not add a second limiter.
 
-Put a token file at `tokens.json` inside `OURA_DATA_DIR` before the first sync. It must contain `access_token`, `refresh_token`, and `expires_at` (Unix seconds). Oura refresh tokens are single use. After a refresh, sync writes the new pair with a temporary file in that directory, an fsync, and a replace, before it uses the new access token. `expires_at` is stored 60 seconds before the server expiry. Sync refreshes only when the access token is expired, or once after a 401 that is not a missing-scope or "not authorized access" response.
+Put a token file at `tokens.json` inside `OURA_DATA_DIR` before the first sync. It must contain `access_token`, `refresh_token`, and `expires_at` (Unix seconds). Oura refresh tokens are single use. After a refresh, sync writes the new pair with a temporary file in that directory, an fsync, and a replace, before it uses the new access token. `expires_at` is stored 60 seconds before the server expiry. Sync refreshes only when the access token is expired, or once after a 401 whose body does not mention a scope and does not say "not authorized access".
 
 The database file is `oura.duckdb` in the same directory. A lock file, `sync.lock`, stops a second sync. The second process exits with `another sync is already running`.
 

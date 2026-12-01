@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - An incremental sync covers today plus the previous N days. The default of 3 is 4 calendar days.
+- A 401 whose body mentions a scope does not refresh the single-use token.
 
 ### Added
 

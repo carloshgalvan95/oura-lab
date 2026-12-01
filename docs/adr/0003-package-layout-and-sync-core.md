@@ -21,7 +21,7 @@ Schemas use the property names from OpenAPI document 1.43. Nested objects and ar
 
 - Tests inject the transport and the sleep function. They do not use the network and they do not sleep.
 - A later phase that adds analytics reads these tables. This ADR does not add a `v_daily` view, a scheduler, or a second store.
-- The new token pair is stored before the new access token is used. A 401 whose body reports a missing scope or says "not authorized access" does not refresh.
+- The new token pair is stored before the new access token is used. A 401 whose body mentions a scope or says "not authorized access" does not refresh.
 - An incremental sync covers today plus the previous N days (`OURA_OVERLAP_DAYS`, default 3), so the default window is 4 calendar days.
 - A missing field stays NULL. The original record is kept in `raw`.
 - Chunks are at most 90 days for date collections and 30 days for datetime collections. `end_date` is exclusive. Datetime windows use the same exclusive boundary because the OpenAPI document does not say whether `end_datetime` is inclusive.

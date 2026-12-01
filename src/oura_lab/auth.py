@@ -219,8 +219,8 @@ class AccessTokenProvider:
 class AuthorizedClient:
     """GET helper that attaches a bearer token.
 
-    A 401 refreshes once and retries once, unless the body indicates a missing
-    scope or says "not authorized access". Those responses are returned so the
+    A 401 refreshes once and retries once, unless the body mentions a scope
+    or says "not authorized access". Those responses are returned so the
     caller can skip the endpoint without burning the single-use refresh token.
     """
 
@@ -260,14 +260,10 @@ def is_scope_denial(body: bytes) -> bool:
         body: The response body.
 
     Returns:
-        True when the body reports a missing scope or "not authorized access".
+        True when the body mentions a scope or "not authorized access".
     """
     text = body.decode("utf-8", errors="replace").casefold()
-    if "not authorized access" in text:
-        return True
-    if "scope" in text and "missing" in text:
-        return True
-    return False
+    return "scope" in text or "not authorized access" in text
 
 
 def _tokens_from_response(result: HttpResult, now: int) -> TokenSet:

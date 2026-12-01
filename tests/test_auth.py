@@ -182,13 +182,25 @@ def test_missing_scope_does_not_refresh(tmp_path: Path) -> None:
     _assert_no_refresh(tmp_path, b'{"detail":"Missing required scope: daily"}')
 
 
+def test_insufficient_scope_does_not_refresh(tmp_path: Path) -> None:
+    """A 401 that only says insufficient scope does not refresh."""
+    _assert_no_refresh(tmp_path, b'{"error":"insufficient scope"}')
+
+
 def test_not_authorized_access_does_not_refresh(tmp_path: Path) -> None:
     """A 401 that says not authorized access does not burn the refresh token."""
     _assert_no_refresh(tmp_path, b'{"detail":"Not authorized access."}')
 
 
-def test_expired_token_401_refreshes_once_and_retries(tmp_path: Path) -> None:
-    """An expired-token 401 refreshes once and retries the same request once."""
+@pytest.mark.parametrize(
+    "body",
+    [
+        b'{"detail":"token expired"}',
+        b'{"detail":"unauthorized"}',
+    ],
+)
+def test_generic_401_refreshes_once_and_retries(tmp_path: Path, body: bytes) -> None:
+    """A 401 that is not a scope denial refreshes once and retries once."""
     store = _store(tmp_path, expires_at=NOW + 3600)
     api = FakeAPI()
     api_calls = {"n": 0}
@@ -201,7 +213,7 @@ def test_expired_token_401_refreshes_once_and_retries(tmp_path: Path) -> None:
         api_calls["n"] += 1
         if api_calls["n"] == 1:
             assert request.headers["Authorization"] == f"Bearer {ACCESS_TOKEN}"
-            return HttpResponse(401, b'{"detail":"token expired"}', {})
+            return HttpResponse(401, body, {})
         on_disk = json.loads(store.path.read_text(encoding="utf-8"))
         assert on_disk["access_token"] == "synthetic-access-token-1"
         assert request.headers["Authorization"] == "Bearer synthetic-access-token-1"
