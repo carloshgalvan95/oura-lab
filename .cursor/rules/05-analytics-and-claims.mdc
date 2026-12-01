@@ -1,6 +1,6 @@
 ---
 description: Observational claims, sample size, and preregistration for analytics and validation
-globs: src/oura_lab/stats.py,src/oura_lab/validate.py,tests/test_stats.py,tests/test_validate.py
+globs: src/oura_lab/stats.py,src/oura_lab/validate.py,src/oura_lab/brief/**/*.py,tests/test_stats.py,tests/test_validate.py,tests/test_brief.py
 alwaysApply: false
 ---
 

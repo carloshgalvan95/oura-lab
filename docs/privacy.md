@@ -49,3 +49,11 @@ The file is an object with optional lists of strings:
 - `dose_patterns`: regular expressions, appended to the neutral pattern.
 
 A missing file, or an unset variable, is not an error. The validator then uses the neutral patterns and an empty sensitive-label list. A file that exists but is not a usable object is an error. The validator does not print the matched sensitive label.
+
+## Analytics file
+
+The brief needs sleep targets. Those targets, and any optional paths to a protocol file or sleep-correction notes, load from a JSON file whose path is `OURA_LAB_ANALYTICS_FILE`. The path belongs in `.env` and stays outside the repository. I do not write the real path, or a real target, in git.
+
+A missing file, or an unset variable, is an error when generating a brief. The brief cannot invent a sleep target. An example object, with placeholder targets only, is in the [runbook](runbook.md).
+
+The file may name other private files. Those paths stay outside this repository. The brief command reads them and does not copy them into git. Tag names, schedules, and calendar content are not part of this command.
