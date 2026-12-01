@@ -293,11 +293,12 @@ def _context(directory: str) -> int:
     from oura_lab.context import ContextError, build_context_view
 
     try:
-        count = build_context_view(database, Path(chosen))
+        count, unnamed = build_context_view(database, Path(chosen))
     except ContextError as exc:
         print(str(exc), file=sys.stderr)
         return exc.exit_code
     print(f"context days {count}")
+    print(f"unnamed tags {unnamed}")
     return 0
 
 

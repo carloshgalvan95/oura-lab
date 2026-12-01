@@ -5,8 +5,11 @@ that appears in the inputs, keyed by ``day``, so a daily series can left-join
 it. A day with no input row is absent here and stays null on that join.
 Missing fields on a present day stay null. Counts are never invented.
 
-Free text is not stored. Tags and the dose label are short labels. An
-experiment note is a short code. Unknown keys are rejected.
+Free text is not stored. A tag may be a short label or a code. A tag that
+does not fit the label rule is stored as ``unnamed``. A UUID-shaped code is
+stored as a short ``custom-`` alias. The dose label stays a short label, and
+an experiment note is a short code. Unknown keys are rejected. Values are
+not included in errors.
 """
 
 from __future__ import annotations
@@ -25,8 +28,11 @@ from oura_lab.storage import StorageError, connect
 _FILES = ("calendar.json", "tags.json", "weight.json", "dose.json", "experiment.json")
 _LABEL = re.compile(r"^[A-Za-z0-9]+(?: [A-Za-z0-9]+)?$")
 _CODE = re.compile(r"^[A-Za-z0-9]+(?:-[A-Za-z0-9]+){0,4}$")
+_UUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 _LABEL_MAX = 24
+_TAG_MAX = 32
 _CODE_MAX = 32
+_UNNAMED = "unnamed"
 
 
 class ContextError(ValueError):
@@ -53,7 +59,15 @@ class ContextDay:
     experiment_code: str | None = None
 
 
-def load_context(directory: Path) -> tuple[ContextDay, ...]:
+@dataclass(frozen=True, slots=True)
+class LoadedContext:
+    """Context days plus how many tag values were stored as ``unnamed``."""
+
+    days: tuple[ContextDay, ...]
+    unnamed_tags: int
+
+
+def load_context(directory: Path) -> LoadedContext:
     """Load every present context file in ``directory``.
 
     Args:
@@ -61,23 +75,27 @@ def load_context(directory: Path) -> tuple[ContextDay, ...]:
             that source is absent.
 
     Returns:
-        One row per day that appears in any file, oldest first.
+        One row per day that appears in any file, oldest first, and the
+        number of tag values replaced with ``unnamed``.
 
     Raises:
         ContextError: When the directory is missing or a file is the wrong shape.
     """
     if not directory.is_dir():
         raise ContextError("context directory is missing")
+    labels = _load_tag_labels(directory)
+    book = _TagBook(labels)
     by_day: dict[date, ContextDay] = {}
     _merge_calendar(_read_file(directory, "calendar.json"), by_day)
-    _merge_tags(_read_file(directory, "tags.json"), by_day)
+    _merge_tags(_read_file(directory, "tags.json"), by_day, book)
     _merge_weight(_read_file(directory, "weight.json"), by_day)
     _merge_dose(_read_file(directory, "dose.json"), by_day)
     _merge_experiment(_read_file(directory, "experiment.json"), by_day)
-    return tuple(by_day[day] for day in sorted(by_day))
+    days = tuple(by_day[day] for day in sorted(by_day))
+    return LoadedContext(days=days, unnamed_tags=book.unnamed)
 
 
-def build_context_view(database: Path, directory: Path) -> int:
+def build_context_view(database: Path, directory: Path) -> tuple[int, int]:
     """Replace ``context_day`` and ``v_context`` from the JSON files.
 
     Args:
@@ -85,14 +103,16 @@ def build_context_view(database: Path, directory: Path) -> int:
         directory: Directory of context JSON files.
 
     Returns:
-        The number of context days written.
+        The number of context days written, and how many tag values were
+        stored as ``unnamed``.
 
     Raises:
         ContextError: When the database is missing or an input is invalid.
     """
     if not database.is_file():
         raise ContextError("warehouse database is missing", exit_code=3)
-    rows = load_context(directory)
+    loaded = load_context(directory)
+    rows = loaded.days
     try:
         connection = connect(database)
     except (StorageError, duckdb.Error):
@@ -103,7 +123,7 @@ def build_context_view(database: Path, directory: Path) -> int:
         raise ContextError("warehouse schema cannot be written", exit_code=3) from None
     finally:
         connection.close()
-    return len(rows)
+    return len(rows), loaded.unnamed_tags
 
 
 def _read_file(directory: Path, name: str) -> object | None:
@@ -169,12 +189,16 @@ def _merge_calendar(payload: object | None, found: dict[date, ContextDay]) -> No
         )
 
 
-def _merge_tags(payload: object | None, found: dict[date, ContextDay]) -> None:
+def _merge_tags(
+    payload: object | None,
+    found: dict[date, ContextDay],
+    book: _TagBook,
+) -> None:
     if payload is None:
         return
     for item in _days(payload, "tags.json", frozenset({"day", "tags"})):
         day = _day(item.get("day"), "tags.json")
-        tags = _labels(item.get("tags"), "tags.json")
+        tags = _tag_list(item.get("tags"), book)
         current = found.get(day, ContextDay(day))
         found[day] = ContextDay(
             day=day,
@@ -310,13 +334,82 @@ def _kg(value: object) -> float:
     return number
 
 
-def _labels(value: object, name: str) -> tuple[str, ...]:
+class _TagBook:
+    """Resolves tag codes for one run. Aliases stay unique inside the run."""
+
+    def __init__(self, labels: Mapping[str, str]) -> None:
+        self._labels = labels
+        self.unnamed = 0
+        self._uuid_alias: dict[str, str] = {}
+        self._alias_owner: dict[str, str] = {}
+
+    def resolve(self, value: object) -> str:
+        """Return the stored tag. Invalid values become ``unnamed``."""
+        if isinstance(value, str):
+            mapped = self._labels.get(value)
+            if mapped is not None:
+                return mapped
+            if _UUID.fullmatch(value) is not None:
+                return self._alias(value)
+            if _valid_tag(value):
+                return value
+        self.unnamed += 1
+        return _UNNAMED
+
+    def _alias(self, value: str) -> str:
+        key = value.casefold()
+        existing = self._uuid_alias.get(key)
+        if existing is not None:
+            return existing
+        hex_chars = key.replace("-", "")
+        length = 4
+        while True:
+            alias = "custom-" + hex_chars[:length]
+            owner = self._alias_owner.get(alias)
+            if owner is None or owner == key:
+                self._alias_owner[alias] = key
+                self._uuid_alias[key] = alias
+                return alias
+            length += 1
+
+
+def _load_tag_labels(directory: Path) -> dict[str, str]:
+    payload = _read_file(directory, "tag_labels.json")
+    if payload is None:
+        return {}
+    if not isinstance(payload, dict):
+        raise ContextError("tag_labels.json must be a JSON object")
+    extra = set(payload) - {"labels"}
+    if extra:
+        key = sorted(str(item) for item in extra)[0]
+        raise ContextError(f"tag_labels.json has unknown key '{key}'")
+    raw = payload.get("labels")
+    if not isinstance(raw, dict):
+        raise ContextError("tag_labels.json labels must be an object")
+    labels: dict[str, str] = {}
+    for code, label in raw.items():
+        if not isinstance(code, str) or code.strip() == "":
+            raise ContextError("tag_labels.json has an invalid code")
+        if not isinstance(label, str) or not _valid_tag(label):
+            raise ContextError("tag_labels.json has an invalid label")
+        labels[code] = label
+    return labels
+
+
+def _tag_list(value: object, book: _TagBook) -> tuple[str, ...]:
     if not isinstance(value, list):
-        raise ContextError(f"{name} tags must be a list")
-    labels: list[str] = []
-    for item in value:
-        labels.append(_label(item, name))
-    return tuple(labels)
+        raise ContextError("tags.json tags must be a list")
+    return tuple(book.resolve(item) for item in value)
+
+
+def _valid_tag(value: str) -> bool:
+    if value == "" or len(value) > _TAG_MAX:
+        return False
+    for char in value:
+        if char.isalpha() or char.isdigit() or char in " -_":
+            continue
+        return False
+    return True
 
 
 def _label(value: object, name: str) -> str:

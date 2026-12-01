@@ -44,7 +44,7 @@ def test_a_day_without_context_stays_null(tmp_path: Path) -> None:
     _write(directory, "dose.json", {"days": [{"day": "2024-06-03", "label": "Cycle A"}]})
     _write(directory, "experiment.json", {"days": [{"day": "2024-06-03", "code": "window-a"}]})
     path = _database(tmp_path)
-    assert build_context_view(path, directory) == 1
+    assert build_context_view(path, directory) == (1, 0)
     connection = connect(path)
     rows = connection.execute(
         """
@@ -67,7 +67,9 @@ def test_a_source_can_be_absent_and_the_other_day_stays_null(tmp_path: Path) -> 
     """Only the files that exist contribute columns. The rest stay null."""
     directory = tmp_path / "context"
     _write(directory, "weight.json", {"days": [{"day": "2024-06-04", "kg": 70}]})
-    rows = load_context(directory)
+    loaded = load_context(directory)
+    rows = loaded.days
+    assert loaded.unnamed_tags == 0
     assert len(rows) == 1
     assert rows[0].day == OTHER
     assert rows[0].weight_kg == 70.0
@@ -75,7 +77,7 @@ def test_a_source_can_be_absent_and_the_other_day_stays_null(tmp_path: Path) -> 
     assert rows[0].tags is None
     assert rows[0].dose_label is None
     path = _database(tmp_path)
-    assert build_context_view(path, directory) == 1
+    assert build_context_view(path, directory) == (1, 0)
 
 
 @pytest.mark.parametrize(
@@ -104,11 +106,6 @@ def test_a_source_can_be_absent_and_the_other_day_stays_null(tmp_path: Path) -> 
             "repeated day",
         ),
         (
-            "tags.json",
-            {"days": [{"day": "2024-06-03", "tags": ["went for a walk"]}]},
-            "invalid label",
-        ),
-        (
             "dose.json",
             {"days": [{"day": "2024-06-03", "label": "A", "amount": 1}]},
             "unknown key 'amount'",
@@ -117,6 +114,13 @@ def test_a_source_can_be_absent_and_the_other_day_stays_null(tmp_path: Path) -> 
         ("experiment.json", {"days": [{"day": "2024-06-03", "code": "a note"}]}, "invalid code"),
         ("calendar.json", {"days": "nope"}, "days must be a list"),
         ("tags.json", {"days": ["nope"]}, "must be an object"),
+        ("tag_labels.json", [], "must be a JSON object"),
+        ("tag_labels.json", {"extra": {}}, "unknown key 'extra'"),
+        ("dose.json", {"days": [{"day": "2024-06-03", "label": "bad!"}]}, "invalid label"),
+        ("tag_labels.json", {"labels": {"code": "bad!"}}, "invalid label"),
+        ("tag_labels.json", {"labels": {"": "Habit A"}}, "invalid code"),
+        ("tag_labels.json", {"labels": {"code": 1}}, "invalid label"),
+        ("tag_labels.json", {"labels": []}, "labels must be an object"),
     ],
 )
 def test_bad_context_shapes_are_rejected(
@@ -152,6 +156,63 @@ def test_invalid_json_and_a_missing_database_fail(tmp_path: Path) -> None:
     with pytest.raises(ContextError, match="missing") as caught:
         build_context_view(path, directory)
     assert caught.value.exit_code == 3
+
+
+def test_tag_labels_accents_uuid_aliases_and_unnamed(tmp_path: Path) -> None:
+    """Tags keep a stable short form. Invalid values become unnamed."""
+    directory = tmp_path / "context"
+    uuid_a = "11111111-2222-3333-4444-555555555555"
+    uuid_b = "1111aaaa-2222-3333-4444-666666666666"
+    long_label = "A" * 32
+    too_long = "B" * 33
+    _write(
+        directory,
+        "tag_labels.json",
+        {"labels": {"tag_generic_walk": "Habit A"}},
+    )
+    _write(
+        directory,
+        "tags.json",
+        {
+            "days": [
+                {
+                    "day": "2024-06-03",
+                    "tags": [
+                        "Niño",
+                        long_label,
+                        too_long,
+                        uuid_a,
+                        uuid_a,
+                        "bad!",
+                        1,
+                        "tag_generic_walk",
+                    ],
+                },
+                {"day": "2024-06-04", "tags": [uuid_b, "habit-a"]},
+            ]
+        },
+    )
+    loaded = load_context(directory)
+    assert loaded.unnamed_tags == 3
+    by_day = {item.day: item.tags for item in loaded.days}
+    assert by_day[date(2024, 6, 3)] == (
+        "Niño",
+        long_label,
+        "unnamed",
+        "custom-1111",
+        "custom-1111",
+        "unnamed",
+        "unnamed",
+        "Habit A",
+    )
+    assert by_day[date(2024, 6, 4)] == ("custom-1111a", "habit-a")
+    path = _database(tmp_path)
+    assert build_context_view(path, directory) == (2, 3)
+    connection = connect(path)
+    stored = connection.execute("SELECT tags FROM v_context ORDER BY day").fetchall()
+    connection.close()
+    assert too_long not in stored[0][0]
+    assert "bad!" not in stored[0][0]
 
 
 def test_an_unreadable_context_file_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -224,6 +285,6 @@ def test_context_command_exit_codes(
     path.rename(data / "oura.duckdb")
     monkeypatch.setenv("OURA_LAB_CONTEXT_DIR", str(directory))
     assert main(["context"]) == 0
-    assert capsys.readouterr().out.strip() == "context days 1"
+    assert capsys.readouterr().out.strip() == "context days 1\nunnamed tags 0"
     assert main(["context", "--dir", str(tmp_path / "nope")]) == 2
     assert "context directory is missing" in capsys.readouterr().err
