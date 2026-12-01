@@ -1,0 +1,12 @@
+---
+description: How a coding agent works a task in this repository
+alwaysApply: true
+---
+
+Follow the Workflow section in AGENTS.md.
+
+Read the task fully. Read the real source of truth before editing. Stay inside scope. Report an out-of-scope finding instead of fixing it.
+
+Run `make check` before pushing.
+
+Report commit hashes and subjects, the check output, the files touched, and any deviation.

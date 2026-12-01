@@ -1,0 +1,16 @@
+# Architecture decision records
+
+I record a decision here when it is hard to reverse or when it sets a boundary for later work.
+
+An ADR uses three sections:
+
+- Context: the facts that forced a choice.
+- Decision: what I decided.
+- Consequences: what follows, including what I will not do.
+
+The file name is `NNNN-short-title.md`. The template is [0000-template.md](0000-template.md).
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| [0001](0001-public-repo-and-privacy-boundary.md) | Public repository and privacy boundary | Accepted |
+| [0002](0002-evolve-python-duckdb-pipeline.md) | Evolve the Python and DuckDB pipeline | Accepted |

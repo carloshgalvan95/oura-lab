@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Package skeleton for `oura_lab` at version 0.0.0, with uv as the workflow.
+- Repository hygiene: ignore rules, a secret-scanning hook, and a privacy guard test.
+- Governance docs, architecture decision records, and GitHub templates.
+- Continuous integration for lint, types, tests, secret scanning, and pull request checks.
+- Short project rules for coding agents, and a cloud agent install command.

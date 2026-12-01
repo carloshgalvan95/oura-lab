@@ -1,0 +1,36 @@
+name: ADR proposal
+description: Propose an architecture decision record before the change is hard to reverse.
+title: "docs: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this when a choice sets a boundary or is hard to undo. The written ADR uses Context, Decision, and Consequences.
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: The facts that force a choice. No health data, tokens, or host paths.
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: Proposed decision
+      description: What you think we should decide.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Other options and why they are weaker.
+    validations:
+      required: true
+  - type: textarea
+    id: consequences
+    attributes:
+      label: Consequences
+      description: What becomes easier, what becomes harder, and what we will not do.
+    validations:
+      required: true

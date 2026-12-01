@@ -1,0 +1,18 @@
+---
+description: Git identity, commits, and pull request limits for coding agents
+alwaysApply: true
+---
+
+Follow the git rules in AGENTS.md.
+
+Identity: Carlos Galván <carloshgalvan95@gmail.com> for author and committer.
+
+No Co-authored-by line. No other trailers. No tool or product name in a commit message.
+
+Branch prefixes: feat/, fix/, docs/, chore/, ci/, test/, refactor/, perf/, build/.
+
+Conventional Commits in English. One logical change per commit. Keep the pull request medium sized.
+
+Push only the branch the task names. Do not open or update a pull request. Do not push to main.
+
+Before pushing, run `uv sync --locked` and `make check`.

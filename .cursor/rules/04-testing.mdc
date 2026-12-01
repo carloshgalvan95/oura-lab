@@ -1,0 +1,11 @@
+---
+description: How to write tests that fail on a real bug
+globs: "tests/**"
+alwaysApply: false
+---
+
+Follow the Tests section in AGENTS.md.
+
+A test must fail when the behavior is wrong. Use synthetic data with a known outcome for a statistic. Do not add a test that only checks a document contains a phrase.
+
+Keep randomness deterministic with a fixed seed. Do not use a personal series as a fixture.

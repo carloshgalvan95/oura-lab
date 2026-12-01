@@ -1,0 +1,43 @@
+name: Preregistration
+description: Register a measurement before any outcome is inspected.
+title: "docs: preregister "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        File this before the measurement runs. Thresholds do not move afterwards. A holdout is evaluated once. Do not paste raw health data.
+  - type: input
+    id: reference
+    attributes:
+      label: Reference
+      description: Stable name for this preregistration.
+    validations:
+      required: true
+  - type: textarea
+    id: candidates
+    attributes:
+      label: Candidates
+      description: The candidate relationships or forecasts, listed before looking at outcomes.
+    validations:
+      required: true
+  - type: textarea
+    id: rule
+    attributes:
+      label: Numeric acceptance rule
+      description: The numeric rule that decides the result. It does not move later.
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Data
+      description: Which synthetic or precomputed aggregate series the measurement uses.
+    validations:
+      required: true
+  - type: textarea
+    id: rules
+    attributes:
+      label: Rules
+      description: Sample size, holdout, and any other rule fixed in advance.
+    validations:
+      required: true

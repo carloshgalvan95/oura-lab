@@ -1,0 +1,129 @@
+# Agent guide
+
+This file is the long-form guide for coding agents in this repository. Short rules in `.cursor/rules/` point here. If a rule and this file disagree, this file wins and the rule must be corrected.
+
+## What this repository is
+
+Oura Lab is my public portfolio repository for a personal data science lab on Oura ring data. The work I plan to land here is ingestion from the Oura API v2 with OAuth2 into DuckDB, deterministic analytics (correlations with lags, forecasts, and N-of-1 experiments), a validator, and chart-only daily briefs.
+
+Phase 0 is the repository scaffold and the project rules. There is no pipeline code yet. Phase 1 productizes the existing pipeline.
+
+## What this repository is not
+
+It is not a medical product. It does not store health data, tokens, calendar data, or personal identifiers. Phase 6 (MCP) and phase 7 (Android) must not be started.
+
+## Phases
+
+- Phase 0: Repository scaffold and project rules. Status: in progress.
+- Phase 1: Productize the existing pipeline (ingestion, analytics, validator, charts as a clean package with synthetic tests and CI). Status: not started.
+- Phase 2: Coverage, warehouse and one-time historical backfill. Status: not started.
+- Phase 3: Analytics the Oura app does not offer (harden and extend). Status: not started.
+- Phase 4: Forecasts with measured error against observed values. Status: not started.
+- Phase 5: N-of-1 experiments, one at a time, preregistered. Status: not started.
+- Phase 6: MCP of aggregates and API-driven narrative. Status: do not start.
+- Phase 7: Android app and hosting. Status: do not start.
+
+## Layout
+
+- `src/oura_lab/`: importable package.
+- `tests/`: tests and synthetic fixtures.
+- `docs/`: definition of done, privacy, and the runbook.
+- `docs/adr/`: architecture decision records.
+- `.github/`: templates, code owners, and workflows.
+- `scripts/`: small repository checks.
+- `.cursor/rules/`: short rules that point at this file.
+- `.cursor/environment.json`: cloud agent install command.
+
+## Identity
+
+Before the first commit, set:
+
+```
+git config user.name "Carlos Galván"
+git config user.email "carloshgalvan95@gmail.com"
+```
+
+Author and committer must both be that name and address. Check with:
+
+```
+git log -1 --format='%an %ae %cn %ce'
+```
+
+## Git and pull requests
+
+I open and update pull requests myself. A coding agent pushes only the branch named in its task and does not open or update a pull request. Do not push to `main`.
+
+Branch prefixes: `feat/`, `fix/`, `docs/`, `chore/`, `ci/`, `test/`, `refactor/`, `perf/`, `build/`.
+
+Commit messages follow Conventional Commits, in English, one logical change each. No trailers. No `Co-authored-by` line. No tool or product name in the message.
+
+Before pushing, run:
+
+```
+uv sync --locked
+make check
+```
+
+Then confirm the author and committer line above, and confirm commit messages on the branch have no co-author trailer:
+
+```
+git log origin/main..HEAD --format=%B | grep -ci co-authored
+```
+
+That count must be 0. Keep the pull request medium sized, with atomic commits.
+
+## Forbidden content
+
+Do not add health data, tokens, calendar data, personal identifiers, or host paths. Do not add a secret, a filled `.env` file, a database file, or an operational brief or agenda export.
+
+Tests and examples use synthetic data only. Sensitive labels never appear in text, logs, tests, or commits. Sensitive labels include condition names, medication names, doses, and other personal categories. Do not invent examples of them.
+
+Do not print or log secrets.
+
+A model sees only precomputed aggregates. It does not see a raw personal series.
+
+Do not use a typographic long dash (U+2014 or U+2013). Use a hyphen, a comma, or a new sentence.
+
+Do not write a host path. The private data directory is configured with `OURA_DATA_DIR` and stays outside this repository.
+
+## Python
+
+Type public functions. Ruff formats and lints at line length 100. Mypy runs in strict mode on `src`.
+
+If a required column is missing or empty, raise an error. A missing value is never zero.
+
+Extend an existing module. Do not create a parallel module for the same job.
+
+Keep diffs small. Do not reformat unrelated lines. Do not add an abstraction that the task did not ask for.
+
+## Tests
+
+A test must fail when the behavior it guards is wrong. Use synthetic data with a known outcome for any statistic. Do not write a test whose only assertion is that a document contains a phrase. Fix the random seed when a test uses randomness.
+
+The repository hygiene checks are different: they fail when a tracked file breaks a privacy rule. That is a real defect, so those tests stay.
+
+## Analytics and claims
+
+Use observational language: "is associated with", "coincided". Do not claim a cause.
+
+Every finding reports n. When n is below 14, flag the finding as an early signal.
+
+Do not give medical advice or suggest a dose.
+
+Preregister a measurement before running it. The preregistration names the reference, the candidates, the numeric acceptance rule, and the data. Thresholds do not move afterwards. A holdout is evaluated once.
+
+N=1 is not proof of causality.
+
+## Docs and ADRs
+
+Write docs in English. An ADR uses Context, Decision, and Consequences. Add an ADR when a choice is hard to reverse or sets a boundary for later work. Keep the README and the runbook in sync with behavior.
+
+## Workflow
+
+Read the task fully. Read the real source of truth before editing. Stay inside the task. Report an out-of-scope finding instead of fixing it.
+
+Run `make check` before pushing. In the report, include commit hashes and subjects, the check output, the files touched, and any deviation.
+
+## Changing the rules
+
+Change a file under `.cursor/rules/` only through a pull request from a `docs/` branch. Keep the rule shorter than this file, and keep it consistent with this file.

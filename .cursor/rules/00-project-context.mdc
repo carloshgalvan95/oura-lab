@@ -1,0 +1,25 @@
+---
+description: What Oura Lab is, the phase plan, and where the docs live
+alwaysApply: true
+---
+
+Read AGENTS.md before editing. It is the long-form guide. This rule only restates the context.
+
+Oura Lab is my public portfolio repository for a personal data science lab on Oura ring data: ingestion (Oura API v2, OAuth2, DuckDB), deterministic analytics, a validator, and chart-only daily briefs.
+
+This repository is code, docs, and synthetic fixtures. It is not a medical product and it does not hold health data.
+
+Phases:
+
+- Phase 0: Repository scaffold and project rules. Status: in progress.
+- Phase 1: Productize the existing pipeline (ingestion, analytics, validator, charts as a clean package with synthetic tests and CI). Status: not started.
+- Phase 2: Coverage, warehouse and one-time historical backfill. Status: not started.
+- Phase 3: Analytics the Oura app does not offer (harden and extend). Status: not started.
+- Phase 4: Forecasts with measured error against observed values. Status: not started.
+- Phase 5: N-of-1 experiments, one at a time, preregistered. Status: not started.
+- Phase 6: MCP of aggregates and API-driven narrative. Status: do not start.
+- Phase 7: Android app and hosting. Status: do not start.
+
+Do not start phase 6 or phase 7.
+
+Layout: `src/oura_lab/`, `tests/`, `docs/`, `docs/adr/`, `.github/`, `scripts/`. ADRs are in `docs/adr/`. The runbook is `docs/runbook.md`. The agent guide is `AGENTS.md`.

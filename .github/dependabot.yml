@@ -1,0 +1,27 @@
+version: 2
+# Python dependencies are locked with uv. The uv ecosystem updates uv.lock.
+# A separate pip entry is omitted: there is no requirements.txt, and a second
+# updater can change pyproject.toml without refreshing the lockfile.
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python-dependencies:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: chore
+      include: scope
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: ci
+      include: scope

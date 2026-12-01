@@ -1,0 +1,101 @@
+# Oura Lab
+
+Oura Lab is my public portfolio repository for a personal data science lab on Oura ring data.
+
+The lab covers four kinds of work:
+
+- Ingestion from the Oura API v2, with OAuth2, into DuckDB.
+- Deterministic analytics: correlations with lags, forecasts, and N-of-1 experiments.
+- A validator for those results.
+- Chart-only daily briefs.
+
+Phase 0 is the repository scaffold and the project rules. There is no pipeline code in the tree yet. Phase 1 productizes the existing pipeline.
+
+## What this repository is not
+
+This repository is not a medical product, and it does not give medical advice. It is not a place to store health data, tokens, calendar data, or personal identifiers. Phase 6 (MCP) and phase 7 (Android) must not be started.
+
+## No health data
+
+This repository is public. I keep health data, tokens, calendar data, personal identifiers, and host paths out of it. Tests and examples use synthetic data only. The privacy boundary is described in [docs/privacy.md](docs/privacy.md) and in [ADR 0001](docs/adr/0001-public-repo-and-privacy-boundary.md).
+
+## Quickstart
+
+I use [uv](https://docs.astral.sh/uv/) as the standard workflow. Python is pinned to 3.13.
+
+Install uv from the uv documentation, then:
+
+```bash
+uv sync --locked
+make check
+```
+
+`uv sync --locked` creates a virtual environment from `uv.lock`. `make check` runs Ruff, the format check, mypy, and pytest with coverage.
+
+Other targets are `make lint`, `make format`, `make typecheck`, `make test`, and `make install`. `make secrets` runs gitleaks when the binary is installed. I run that scan myself. See [docs/runbook.md](docs/runbook.md).
+
+## Repository layout
+
+```
+.
+|-- AGENTS.md
+|-- CHANGELOG.md
+|-- CONTRIBUTING.md
+|-- LICENSE
+|-- Makefile
+|-- README.md
+|-- SECURITY.md
+|-- .cursor/
+|   |-- environment.json
+|   `-- rules/
+|-- .editorconfig
+|-- .env.example
+|-- .gitattributes
+|-- .github/
+|   |-- CODEOWNERS
+|   |-- ISSUE_TEMPLATE/
+|   |-- PULL_REQUEST_TEMPLATE.md
+|   |-- dependabot.yml
+|   `-- workflows/
+|-- .gitignore
+|-- .pre-commit-config.yaml
+|-- docs/
+|   |-- adr/
+|   |-- definition_of_done.md
+|   |-- privacy.md
+|   `-- runbook.md
+|-- pyproject.toml
+|-- scripts/
+|-- src/oura_lab/
+|-- tests/
+|   `-- fixtures/
+`-- uv.lock
+```
+
+`src/oura_lab/` is the importable package. `tests/fixtures/` holds synthetic data only. `docs/adr/` holds architecture decision records. `AGENTS.md` is the long-form guide for coding agents. Short project rules live under `.cursor/rules/` and point at that guide.
+
+## Roadmap
+
+- Phase 0: Repository scaffold and project rules. Status: in progress.
+- Phase 1: Productize the existing pipeline (ingestion, analytics, validator, charts as a clean package with synthetic tests and CI). Status: not started.
+- Phase 2: Coverage, warehouse and one-time historical backfill. Status: not started.
+- Phase 3: Analytics the Oura app does not offer (harden and extend). Status: not started.
+- Phase 4: Forecasts with measured error against observed values. Status: not started.
+- Phase 5: N-of-1 experiments, one at a time, preregistered. Status: not started.
+- Phase 6: MCP of aggregates and API-driven narrative. Status: do not start.
+- Phase 7: Android app and hosting. Status: do not start.
+
+## Docs
+
+- [Contributing](CONTRIBUTING.md)
+- [Security](SECURITY.md)
+- [Changelog](CHANGELOG.md)
+- [Definition of done](docs/definition_of_done.md)
+- [Privacy](docs/privacy.md)
+- [Runbook](docs/runbook.md)
+- [Architecture decision records](docs/adr/README.md)
+- [Agent guide](AGENTS.md)
+
+## License
+
+MIT. See [LICENSE](LICENSE).

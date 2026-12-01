@@ -1,0 +1,29 @@
+name: Feature
+description: Propose a change inside the current phase. Phases 6 and 7 are closed.
+title: "feat: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Phases 6 (MCP) and 7 (Android) are not open. Describe the change without health data or host paths.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing or awkward today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What you want changed, and which phase it belongs to.
+    validations:
+      required: true
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Out of scope
+      description: What this proposal does not include.
+    validations:
+      required: true

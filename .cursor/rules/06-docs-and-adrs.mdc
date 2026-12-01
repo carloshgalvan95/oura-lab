@@ -1,0 +1,13 @@
+---
+description: English docs and the ADR shape
+globs: "docs/**, *.md"
+alwaysApply: false
+---
+
+Follow the Docs and ADRs section in AGENTS.md.
+
+Write English. Do not use a typographic long dash (U+2014 or U+2013).
+
+An ADR has Context, Decision, and Consequences. Add one when a choice is hard to reverse or sets a boundary.
+
+Update the README and docs/runbook.md when behavior changes.
