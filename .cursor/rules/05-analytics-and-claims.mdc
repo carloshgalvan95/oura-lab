@@ -8,7 +8,7 @@ Follow the Analytics and claims section in AGENTS.md.
 
 Use "is associated with" or "coincided". Do not claim a cause. N=1 is not proof of causality.
 
-Report n on every finding. When n is below 14, mark it as an early signal. The brief validator rejects a chart or block that breaks this.
+Report n on every finding. When n is below 14, mark it as an early signal. The brief validator rejects a chart or block that breaks this. Habit contrasts and lagged correlations in the brief are associations. They carry n, and a q-value below 0.2 is not a cause.
 
 No medical advice. No dose suggestion.
 
