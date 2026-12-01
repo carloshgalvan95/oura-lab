@@ -1,0 +1,36 @@
+{
+  "meta": {"slot": "morning", "quiet": false},
+  "verdict": {"mode": "hold", "line": "The synthetic series stayed level."},
+  "registry": [
+    {
+      "id": "chart-balance",
+      "cls": "balance",
+      "metric": "lagged_balance",
+      "n": 20,
+      "early": false
+    }
+  ],
+  "c": [
+    {"id": "window", "n": 20, "early": false, "value": 1.25}
+  ],
+  "angles": [
+    {
+      "fingerprint": "fp-1",
+      "title": "A level synthetic series",
+      "takeaway": "The value 1.25 coincided with the window.",
+      "caveat": "n is 20, so this is a description of the synthetic window."
+    }
+  ],
+  "chat": [
+    "Window value 1.25 over n of 20.",
+    "The brief stays on hold."
+  ],
+  "candidates": [
+    {
+      "fingerprint": "fp-1",
+      "novelty": 0.4,
+      "evidence": {"value": 1.25, "n": 20},
+      "summary": "Synthetic candidate for the level series."
+    }
+  ]
+}

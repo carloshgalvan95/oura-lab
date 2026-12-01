@@ -6,6 +6,7 @@ import argparse
 import logging
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from oura_lab.auth import AuthError
 from oura_lab.config import ConfigError, load_settings
@@ -13,6 +14,7 @@ from oura_lab.http import RetryError
 from oura_lab.lock import LockError, ProcessLock
 from oura_lab.storage import StorageError
 from oura_lab.sync import SyncMode, run_sync
+from oura_lab.validate import DocumentError, RulesError, lint_canvas_file, validate_file
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -23,8 +25,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             arguments.
 
     Returns:
-        A process status code. 0 is success, 1 is a held lock, 2 is a
-        configuration error, and 3 is a sync error.
+        A process status code. For sync, 0 is success, 1 is a held lock, 2 is a
+        configuration error, and 3 is a sync error. For validate and
+        lint-canvas, 0 is valid, 1 is a rule failure, and 2 means the file
+        cannot be read.
     """
     parser = argparse.ArgumentParser(prog="oura-lab", description="Oura Lab commands.")
     subcommands = parser.add_subparsers(dest="command", required=True)
@@ -37,7 +41,38 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="Pull from 2018-01-01 instead of today plus the previous overlap days.",
     )
+    validate_parser = subcommands.add_parser(
+        "validate",
+        help="Check a brief JSON file against the product rules.",
+        description="Check a brief JSON file against the product rules.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "examples:\n"
+            "  oura-lab validate <brief.json>\n"
+            "\n"
+            "Exit codes: 0 valid, 1 a rule failed, "
+            "2 the file or the rules file cannot be read."
+        ),
+    )
+    validate_parser.add_argument("path", help="Path to a brief JSON file.")
+    lint_parser = subcommands.add_parser(
+        "lint-canvas",
+        help="Check a canvas file for forbidden elements.",
+        description="Check a canvas file for forbidden elements and the DATA line.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "examples:\n"
+            "  oura-lab lint-canvas <file>\n"
+            "\n"
+            "Exit codes: 0 valid, 1 a rule failed, 2 the file cannot be read."
+        ),
+    )
+    lint_parser.add_argument("path", help="Path to a canvas source file.")
     args = parser.parse_args(list(argv) if argv is not None else None)
+    if args.command == "validate":
+        return _validate(Path(str(args.path)))
+    if args.command == "lint-canvas":
+        return _lint_canvas(Path(str(args.path)))
     return _sync(backfill=bool(args.backfill))
 
 
@@ -59,3 +94,30 @@ def _sync(*, backfill: bool) -> int:
         print(str(exc), file=sys.stderr)
         return 3
     return 0
+
+
+def _validate(path: Path) -> int:
+    try:
+        result = validate_file(path)
+    except (DocumentError, RulesError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    return _report(result.ok, [issue.message for issue in result.issues])
+
+
+def _lint_canvas(path: Path) -> int:
+    try:
+        result = lint_canvas_file(path)
+    except DocumentError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    return _report(result.ok, [issue.message for issue in result.issues])
+
+
+def _report(ok: bool, messages: list[str]) -> int:
+    if ok:
+        print("ok")
+        return 0
+    for message in messages:
+        print(message, file=sys.stderr)
+    return 1
