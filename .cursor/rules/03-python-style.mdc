@@ -1,0 +1,15 @@
+---
+description: Python style, typing, and how to change src
+globs: "**/*.py"
+alwaysApply: false
+---
+
+Follow the Python section in AGENTS.md.
+
+Add type hints on public functions. Ruff line length is 100. Mypy is strict on `src`.
+
+If a required column is missing or empty, raise. Missing is never zero.
+
+Extend the existing module. Do not add a parallel one.
+
+Small diffs only. Do not reformat unrelated lines. Do not add an abstraction the task did not ask for.
