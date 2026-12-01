@@ -36,11 +36,13 @@ class SleepBalance:
 class Regularity:
     """Bedtime and wake spread, plus social jet lag in minutes.
 
-    Social jet lag is the absolute difference between the median weekend
-    mid-sleep and the median weekday mid-sleep. It is None when either side
-    has no mid-sleep.
+    ``days`` are the valid nights, oldest first, aligned with ``bed_min``
+    and ``wake_min``. Social jet lag is the absolute difference between the
+    median weekend mid-sleep and the median weekday mid-sleep. It is None
+    when either side has no mid-sleep.
     """
 
+    days: tuple[date, ...]
     bed_min: tuple[float | None, ...]
     wake_min: tuple[float | None, ...]
     bed_sd_min: float | None
@@ -120,7 +122,8 @@ def sleep_regularity(rows: Sequence[DayRow]) -> Regularity:
         rows: Valid nights, oldest first.
 
     Returns:
-        The raw minute lists, their sample spread, and social jet lag.
+        The night dates, the raw minute lists, their sample spread, and
+        social jet lag.
     """
     beds = tuple(row.bed_min for row in rows)
     wakes = tuple(row.wake_min for row in rows)
@@ -138,6 +141,7 @@ def sleep_regularity(rows: Sequence[DayRow]) -> Regularity:
     if mid_weekday and mid_weekend:
         jet = abs(median(mid_weekend) - median(mid_weekday))
     return Regularity(
+        days=tuple(row.day for row in rows),
         bed_min=beds,
         wake_min=wakes,
         bed_sd_min=_spread(beds),
