@@ -86,7 +86,19 @@ data class ColumnsLayout(
     val ticks: List<TextMark>,
     val weekends: List<Int>,
     val columnRight: Float = 0f,
+    val oneByOne: Boolean = false,
+    val numberBox: MarkRect? = null,
+    val captionBox: MarkRect? = null,
+    val headline: String? = null,
+    val caption: String? = null,
+    val fittedText: Boolean = false,
 )
+
+enum class ColumnsFootprint {
+    ONE_BY_ONE,
+    WIDE,
+    DETAIL,
+}
 
 data class LabelBox(
     val id: String,
@@ -238,6 +250,10 @@ fun layoutLine(
     )
 }
 
+fun lastPresent(values: List<Float?>, count: Int): List<Pair<Int, Float>> {
+    return values.mapIndexedNotNull { index, value -> value?.let { index to it } }.takeLast(count)
+}
+
 fun layoutColumns(
     values: List<Float?>,
     days: List<String>,
@@ -245,13 +261,22 @@ fun layoutColumns(
     earlyFlag: Boolean,
     width: Float,
     height: Float,
+    footprint: ColumnsFootprint = ColumnsFootprint.WIDE,
 ): ColumnsLayout {
-    val present = values.mapIndexedNotNull { index, value -> value?.let { index to it } }
+    val limit = when (footprint) {
+        ColumnsFootprint.ONE_BY_ONE -> 7
+        ColumnsFootprint.WIDE -> 14
+        ColumnsFootprint.DETAIL -> 90
+    }
+    val present = lastPresent(values, limit)
     val early = earlyFlag || (n in 1 until CALIBRATION_NIGHTS)
     val hollow = n in 1 until 5
     val weekends = weekendIndices(days)
     if (n == 0 || present.isEmpty() || width <= 0f || height <= 0f) {
         return ColumnsLayout(true, early, hollow, emptyList(), 0f, emptyList(), null, emptyList(), weekends)
+    }
+    if (footprint == ColumnsFootprint.ONE_BY_ONE) {
+        return layoutOneByOne(present, early, hollow, weekends, width, height)
     }
     val labelText = formatMark(present.last().second)
     val labelW = labelText.length * 8f + 4f
@@ -318,6 +343,90 @@ fun layoutColumns(
         listOf(firstKept, todayMark),
         weekends,
         columnRight,
+    )
+}
+
+private fun layoutOneByOne(
+    present: List<Pair<Int, Float>>,
+    early: Boolean,
+    hollow: Boolean,
+    weekends: List<Int>,
+    width: Float,
+    height: Float,
+): ColumnsLayout {
+    val last = present.last()
+    val headline = formatMark(last.second)
+    val caption = "Last night"
+    val padLeft = 2f
+    val padRight = 2f
+    val padTop = 2f
+    val plotBottom = height - 2f
+    val room = (plotBottom - padTop).coerceAtLeast(0f)
+    val numberH: Float
+    val captionH: Float
+    val gap: Float
+    val fittedText: Boolean
+    if (room < 52f) {
+        val plot = min(10f, room * 0.24f)
+        val captionShare = min(13f, room * 0.28f)
+        val gapShare = min(3f, (room - plot - captionShare).coerceAtLeast(0f))
+        captionH = captionShare
+        gap = gapShare
+        numberH = (room - plot - captionH - gap).coerceAtLeast(0f)
+        fittedText = true
+    } else {
+        val minPlot = (height * 0.42f).coerceAtMost(room).coerceAtLeast(0f)
+        val available = (room - minPlot).coerceAtLeast(0f)
+        numberH = min(32f, available * 0.55f)
+        captionH = min(16f, available * 0.3f)
+        gap = min(6f, (available - numberH - captionH).coerceAtLeast(0f))
+        fittedText = false
+    }
+    val captionTop = padTop + numberH
+    val plotTop = captionTop + captionH + gap
+    val columnRight = width - padRight
+    val peak = present.maxOf { abs(it.second) }.coerceAtLeast(0.01f) * 1.1f
+    val slot = (columnRight - padLeft) / present.size
+    val bar = min(slot * 0.72f, slot - 1f).coerceAtLeast(3f)
+    fun yOf(value: Float): Float = scale(value, -peak, peak, plotBottom, plotTop)
+    val zero = yOf(0f)
+    val columns = present.mapIndexed { slotIndex, (index, value) ->
+        val x = padLeft + slot * slotIndex + (slot - bar) / 2f
+        val y = yOf(value)
+        val top = min(zero, y).coerceAtLeast(plotTop).coerceAtMost(plotBottom)
+        val bottom = (top + max(abs(y - zero), 1f)).coerceAtMost(plotBottom)
+        ColumnMark(
+            index = index,
+            x = x,
+            top = top,
+            width = bar,
+            height = (bottom - top).coerceAtLeast(0f),
+            value = value,
+            above = value >= -0.05f,
+            weekend = index in weekends,
+        )
+    }
+    val numberW = headline.length * 10f + 4f
+    val captionW = caption.length * 7f + 4f
+    val numberBox = MarkRect(padLeft, padTop, padLeft + numberW, padTop + numberH)
+    val captionBox = MarkRect(padLeft, captionTop, padLeft + captionW, captionTop + captionH)
+    return ColumnsLayout(
+        empty = false,
+        early = early,
+        hollow = hollow,
+        columns = columns,
+        zeroY = zero,
+        gridY = emptyList(),
+        lastLabel = null,
+        ticks = emptyList(),
+        weekends = weekends,
+        columnRight = columnRight,
+        oneByOne = true,
+        numberBox = numberBox,
+        captionBox = captionBox,
+        headline = headline,
+        caption = caption,
+        fittedText = fittedText,
     )
 }
 

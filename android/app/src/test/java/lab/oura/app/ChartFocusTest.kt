@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import lab.oura.app.chart.ChartBody
+import lab.oura.app.chart.ColumnsFootprint
 import lab.oura.app.snapshot.Snapshot
 import lab.oura.app.snapshot.parseSnapshot
 import lab.oura.app.ui.OuraTheme
@@ -50,7 +51,13 @@ class ChartFocusTest {
                         .width(shot.box.first.trayDp())
                         .height(shot.box.second.trayDp()),
                 ) {
-                    ChartBody(shot.block, Modifier.fillMaxSize(), hero = shot.hero, sparkline = shot.sparkline)
+                    ChartBody(
+                        shot.block,
+                        Modifier.fillMaxSize(),
+                        hero = shot.hero,
+                        sparkline = shot.sparkline,
+                        footprint = shot.footprint,
+                    )
                 }
             }
         }
@@ -88,6 +95,7 @@ class ChartFocusTest {
                     source.blocks.first { it.type == "columns" },
                     hero = false,
                     sparkline = false,
+                    footprint = ColumnsFootprint.ONE_BY_ONE,
                 ) { request = it }
                 if (size != "phone") {
                     grab(
@@ -98,6 +106,7 @@ class ChartFocusTest {
                         early.blocks.first { it.type == "columns" },
                         hero = false,
                         sparkline = false,
+                        footprint = ColumnsFootprint.ONE_BY_ONE,
                     ) { request = it }
                 }
             }
@@ -114,9 +123,10 @@ class ChartFocusTest {
         block: lab.oura.app.snapshot.ChartBlock,
         hero: Boolean,
         sparkline: Boolean,
+        footprint: ColumnsFootprint = ColumnsFootprint.WIDE,
         assign: (Shot) -> Unit,
     ) {
-        assign(Shot(box, dark, typeBase, block, hero, sparkline))
+        assign(Shot(box, dark, typeBase, block, hero, sparkline, footprint))
         compose.waitForIdle()
         compose.onNodeWithTag("chart").captureRoboImage("src/test/snapshots/$name.png", options)
     }
@@ -141,4 +151,5 @@ private data class Shot(
     val block: lab.oura.app.snapshot.ChartBlock,
     val hero: Boolean,
     val sparkline: Boolean,
+    val footprint: ColumnsFootprint = ColumnsFootprint.WIDE,
 )

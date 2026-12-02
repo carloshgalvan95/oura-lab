@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import java.time.LocalDate
 import lab.oura.app.chart.ChartBody
+import lab.oura.app.chart.ColumnsFootprint
 import lab.oura.app.chart.formatMark
 import lab.oura.app.snapshot.ChartBlock
 import lab.oura.app.snapshot.Snapshot
@@ -99,6 +100,7 @@ private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas) {
                     stacked = slot.w <= 160,
                     hero = slot.role == "hero",
                     sparkline = slot.role == "cell",
+                    oneByOne = slot.role == "cell",
                 )
             }
         }
@@ -152,6 +154,7 @@ private fun Tile(
     stacked: Boolean,
     hero: Boolean,
     sparkline: Boolean,
+    oneByOne: Boolean,
 ) {
     val colors = LocalOuraPalette.current
     val stroke = if (selected) OuraLabStroke.DataSecondary else OuraLabStroke.Hairline
@@ -170,6 +173,7 @@ private fun Tile(
             Modifier.fillMaxWidth().weight(1f),
             hero = hero,
             sparkline = sparkline && block?.type == "line",
+            footprint = if (oneByOne) ColumnsFootprint.ONE_BY_ONE else ColumnsFootprint.WIDE,
         )
     }
 }
@@ -248,6 +252,7 @@ private fun DetailPane(block: ChartBlock, line: String, modifier: Modifier) {
             Modifier.fillMaxWidth().height(250.trayDp()),
             hero = false,
             sparkline = false,
+            footprint = ColumnsFootprint.DETAIL,
         )
         Spacer(Modifier.height(OuraLabSpace.M))
         BasicText("n ${block.n}", style = type.micro.copy(color = colors.ink3))

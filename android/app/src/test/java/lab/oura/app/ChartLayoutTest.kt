@@ -2,6 +2,7 @@ package lab.oura.app
 
 import java.io.File
 import lab.oura.app.chart.CALIBRATION_NIGHTS
+import lab.oura.app.chart.ColumnsFootprint
 import lab.oura.app.chart.ColumnsLayout
 import lab.oura.app.chart.LabelBox
 import lab.oura.app.chart.MarkRect
@@ -136,6 +137,83 @@ class ChartLayoutTest {
     }
 
     @Test
+    fun oneByOneColumnsUseTheLastSevenNights() {
+        val values = (0 until 10).map { if (it == 1 || it == 3) null else it.toFloat() }
+        val days = (1..10).map { day -> "2024-06-${day.toString().padStart(2, '0')}" }
+        val layout = oneByOne(values, days, n = 28, early = false)
+        assertEquals(listOf(2, 4, 5, 6, 7, 8, 9), layout.columns.map { it.index })
+        assertEquals(7, layout.columns.size)
+        assertFalse(layout.early)
+        assertTrue(layout.columns.first { it.index == 7 }.weekend)
+        assertTrue(layout.columns.first { it.index == 8 }.weekend)
+        assertFalse(layout.columns.first { it.index == 2 }.weekend)
+        assertTrue(layout.ticks.isEmpty())
+        assertNull(layout.lastLabel)
+        assertEquals("Last night", layout.caption)
+        assertEquals(formatMark(9f), layout.headline)
+        val wideValues = (0 until 20).map { it.toFloat() }
+        val wideDays = (1..20).map { "2024-06-${it.toString().padStart(2, '0')}" }
+        val wide = layoutColumns(wideValues, wideDays, 28, false, 320f, 160f, ColumnsFootprint.WIDE)
+        assertEquals((6..19).toList(), wide.columns.map { it.index })
+        assertTrue(wide.lastLabel != null)
+        assertTrue(wide.ticks.isNotEmpty())
+    }
+
+    @Test
+    fun oneByOneScaleIgnoresNightsOutsideTheWindow() {
+        val values = listOf(40f) + List(7) { 0.2f * (it + 1) }
+        val days = (1..8).map { "2024-06-0$it" }
+        val layout = oneByOne(values, days, n = 28, early = false)
+        val tall = layout.columns.maxBy { it.height }
+        val short = layout.columns.minBy { it.height }
+        assertEquals(1.4f, tall.value, 0.001f)
+        assertTrue(tall.height > short.height * 3f)
+    }
+
+    @Test
+    fun oneByOneHandlesShortAllZeroAndBothSigns() {
+        val days = (1..5).map { "2024-06-0$it" }
+        val short = oneByOne(listOf(0.2f, -0.4f, 0.1f), days, n = 3, early = true)
+        assertEquals(3, short.columns.size)
+        assertTrue(short.early)
+        assertTrue(short.hollow)
+        val belowCalibration = oneByOne(List(9) { 0.1f }, days, n = 9, early = false)
+        assertTrue(belowCalibration.early)
+        assertFalse(belowCalibration.hollow)
+        assertEquals(7, belowCalibration.columns.size)
+        val zeros = oneByOne(List(7) { 0f }, days + listOf("2024-06-06", "2024-06-07"), n = 7, early = false)
+        assertEquals(7, zeros.columns.size)
+        assertFalse(zeros.empty)
+        val positive = oneByOne(listOf(-0.2f, 0.4f, 0.7f), days, n = 28, early = false)
+        val negative = oneByOne(listOf(0.4f, -0.2f, -0.8f), days, n = 28, early = false)
+        assertTrue(positive.columns.last().above)
+        assertFalse(negative.columns.last().above)
+        assertEquals(formatMark(0.7f), positive.headline)
+        assertFalse(positive.fittedText)
+        assertEquals(formatMark(-0.8f), negative.headline)
+        val cramped = layoutColumns(
+            listOf(-0.2f, 0.4f, 0.7f),
+            days,
+            9,
+            true,
+            140f,
+            48f,
+            ColumnsFootprint.ONE_BY_ONE,
+        )
+        assertTrue(cramped.fittedText)
+        assertTrue(cramped.numberBox!!.bottom - cramped.numberBox.top > cramped.captionBox!!.bottom - cramped.captionBox.top)
+        listOf(positive, negative, short, zeros, cramped).forEach { layout ->
+            val number = checkNotNull(layout.numberBox)
+            val caption = checkNotNull(layout.captionBox)
+            val textBottom = maxOf(number.bottom, caption.bottom)
+            layout.columns.forEach { column ->
+                assertTrue(textBottom <= column.top)
+                assertFalse(number.intersects(columnRect(column)))
+            }
+        }
+    }
+
+    @Test
     fun sparklineDropsAxes() {
         val layout = layoutLine(
             values = List(14) { it.toFloat() },
@@ -151,6 +229,19 @@ class ChartLayoutTest {
         assertNull(layout.endLabel)
         assertFalse(layout.early)
     }
+}
+
+private fun oneByOne(
+    values: List<Float?>,
+    days: List<String>,
+    n: Int,
+    early: Boolean,
+): ColumnsLayout {
+    return layoutColumns(values, days, n, early, 140f, 120f, ColumnsFootprint.ONE_BY_ONE)
+}
+
+private fun columnRect(column: lab.oura.app.chart.ColumnMark): MarkRect {
+    return MarkRect(column.x, column.top, column.x + column.width, column.top + column.height)
 }
 
 private fun assertLabelClear(layout: ColumnsLayout, size: String) {

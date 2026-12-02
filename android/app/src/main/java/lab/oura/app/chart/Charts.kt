@@ -48,6 +48,7 @@ fun ChartBody(
     modifier: Modifier,
     hero: Boolean,
     sparkline: Boolean,
+    footprint: ColumnsFootprint = ColumnsFootprint.WIDE,
 ) {
     when {
         block == null -> EmptyBody(modifier)
@@ -56,7 +57,7 @@ fun ChartBody(
             EarlyMini(block, modifier)
         block.type == "line" -> LineChart(block, modifier, hero, sparkline)
         block.type == "columns" && block.n == 0 -> RakedChart(modifier)
-        block.type == "columns" -> ColumnsChart(block, modifier)
+        block.type == "columns" -> ColumnsChart(block, modifier, footprint)
         else -> EmptyBody(modifier)
     }
 }
@@ -92,33 +93,44 @@ fun LineChart(block: ChartBlock, modifier: Modifier, hero: Boolean, sparkline: B
 }
 
 @Composable
-fun ColumnsChart(block: ChartBlock, modifier: Modifier) {
+fun ColumnsChart(
+    block: ChartBlock,
+    modifier: Modifier,
+    footprint: ColumnsFootprint = ColumnsFootprint.WIDE,
+) {
     val early = block.early || block.n in 1 until CALIBRATION_NIGHTS
     BoxWithConstraints(modifier) {
-    val roomForChip = maxHeight >= 120.trayDp()
-    Column(Modifier.fillMaxSize()) {
-        if (early && roomForChip) {
-            EarlyChip()
-            Spacer(Modifier.height(OuraLabSpace.Xs))
-            PebbleRow(block.n)
-        }
-        val colors = LocalOuraPalette.current
-        val type = LocalOuraType.current
-        val measurer = rememberTextMeasurer()
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-            val model = layoutColumns(
-                values = block.balance,
-                days = block.days,
-                n = block.n,
-                earlyFlag = block.early,
-                width = maxWidth.value,
-                height = maxHeight.value,
+        val roomForChip = footprint != ColumnsFootprint.ONE_BY_ONE && maxHeight >= 120.trayDp()
+        Column(Modifier.fillMaxSize()) {
+            if (early && roomForChip) {
+                EarlyChip()
+                Spacer(Modifier.height(OuraLabSpace.Xs))
+                PebbleRow(block.n)
+            }
+            val colors = LocalOuraPalette.current
+            val type = LocalOuraType.current
+            val measurer = rememberTextMeasurer()
+            val metric = type.metricL.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontFeatureSettings = "tnum",
+                color = colors.ink,
             )
-            Canvas(Modifier.fillMaxSize()) {
-                drawColumnsChart(model, colors, measurer, type.label)
+            val caption = type.caption.copy(color = colors.ink2)
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                val model = layoutColumns(
+                    values = block.balance,
+                    days = block.days,
+                    n = block.n,
+                    earlyFlag = block.early,
+                    width = maxWidth.value,
+                    height = maxHeight.value,
+                    footprint = footprint,
+                )
+                Canvas(Modifier.fillMaxSize()) {
+                    drawColumnsChart(model, colors, measurer, type.label, metric, caption)
+                }
             }
         }
-    }
     }
 }
 
@@ -221,12 +233,26 @@ private fun DrawScope.drawColumnsChart(
     colors: OuraPalette,
     measurer: TextMeasurer,
     label: TextStyle,
+    metric: TextStyle,
+    caption: TextStyle,
 ) {
     if (model.empty) return
+    model.numberBox?.let { box ->
+        model.headline?.let { text ->
+            val style = if (model.fittedText) fitStyle(metric, box.bottom - box.top) else metric
+            paintTopLeft(measurer, text, box.left.let { it * density }, box.top.let { it * density }, style)
+        }
+    }
+    model.captionBox?.let { box ->
+        model.caption?.let { text ->
+            val style = if (model.fittedText) fitStyle(caption, box.bottom - box.top) else caption
+            paintTopLeft(measurer, text, box.left.let { it * density }, box.top.let { it * density }, style)
+        }
+    }
     val dash = PathEffect.dashPathEffect(
         floatArrayOf(OuraLabStroke.DashOn.toPx(), OuraLabStroke.DashOff.toPx()),
     )
-    model.gridY.take(3).forEach { y ->
+    if (!model.oneByOne) model.gridY.take(3).forEach { y ->
         drawLine(
             colors.hairline,
             Offset(0f, y.let { it * density }),
@@ -278,16 +304,18 @@ private fun DrawScope.drawColumnsChart(
     )
     val strong = label.copy(color = colors.ink, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
     val quiet = label.copy(color = colors.ink3)
-    model.lastLabel?.let { mark ->
-        paintTopLeft(
-            measurer,
-            mark.text,
-            mark.box.left.let { it * density },
-            mark.box.top.let { it * density },
-            strong,
-        )
+    if (!model.oneByOne) {
+        model.lastLabel?.let { mark ->
+            paintTopLeft(
+                measurer,
+                mark.text,
+                mark.box.left.let { it * density },
+                mark.box.top.let { it * density },
+                strong,
+            )
+        }
     }
-    model.ticks.filter { it.kept }.forEach { tick ->
+    if (!model.oneByOne) model.ticks.filter { it.kept }.forEach { tick ->
         paint(
             measurer,
             tick.text,
@@ -318,6 +346,14 @@ private fun DrawScope.hatch(colors: OuraPalette, gap: Float, width: Float, alpha
         drawLine(paint, Offset(x, size.height), Offset(x + size.height, 0f), strokeWidth = width)
         x += gap
     }
+}
+
+private fun DrawScope.fitStyle(style: TextStyle, boxHeightDp: Float): TextStyle {
+    val line = style.lineHeight.toPx()
+    val box = boxHeightDp * density
+    if (line <= 0f || box <= 0f || line <= box) return style
+    val scale = box / line
+    return style.copy(fontSize = style.fontSize * scale, lineHeight = style.lineHeight * scale)
 }
 
 private fun DrawScope.paintTopLeft(
