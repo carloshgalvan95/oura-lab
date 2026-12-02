@@ -35,6 +35,36 @@ def _line(block_id: str, count: int, *, early: bool) -> dict[str, object]:
     }
 
 
+def _kg(count: int) -> list[float | None]:
+    """A rising series with noise and gaps. Null is a missing night, not zero."""
+    rng = random.Random(SEED + 41)
+    values: list[float | None] = []
+    for index in range(count):
+        if count > 1 and index % 6 == 4:
+            values.append(None)
+        else:
+            drift = 0.004 * index
+            values.append(round(1.1 + drift + rng.uniform(-0.08, 0.08), 2))
+    return values
+
+
+def _stacked_series(count: int) -> list[dict[str, object]]:
+    """Four generic bands. A null night is absent from that band."""
+    rng = random.Random(SEED + 77)
+    names = ("band-a", "band-b", "band-c", "band-d")
+    series: list[dict[str, object]] = []
+    for offset, name in enumerate(names):
+        values: list[float | None] = []
+        for index in range(count):
+            if count > 2 and (index + offset) % 9 == 8:
+                values.append(None)
+            else:
+                base = 0.15 + 0.05 * offset
+                values.append(round(base + rng.uniform(0.0, 0.1), 2))
+        series.append({"name": name, "values": values})
+    return series
+
+
 def _blocks(count: int, *, early: bool) -> list[dict[str, object]]:
     rng = random.Random(SEED)
     days = _days(count)
@@ -46,10 +76,10 @@ def _blocks(count: int, *, early: bool) -> list[dict[str, object]]:
             "n": count,
             "early": early,
             "days": days,
-            "kg": [round(1.0 + 0.01 * index, 2) for index in range(count)],
-            "weekly_slope": 0.01,
+            "kg": _kg(count),
+            "weekly_slope": 0.028,
             "slope_low": 0.0,
-            "slope_high": 0.02,
+            "slope_high": 0.05,
         },
         {
             "type": "columns",
@@ -104,10 +134,7 @@ def _blocks(count: int, *, early: bool) -> list[dict[str, object]]:
             "n": count,
             "early": early,
             "days": days,
-            "series": [
-                {"name": "band-a", "values": [0.2] * count},
-                {"name": "band-b", "values": [0.3] * count},
-            ],
+            "series": _stacked_series(count),
         },
     ]
 
@@ -155,6 +182,31 @@ def fixtures() -> dict[str, object]:
         "quiet_day.json": quiet,
         "early_signal.json": early,
         "empty_block.json": empty,
+        "chart_short.json": _snapshot(quiet=False, stale=False, count=4, early=True),
+        "chart_empty_series.json": {
+            "schema_version": "1",
+            "stale": False,
+            "meta": {"slot": "weekday_evening", "quiet": False},
+            "verdict": {"mode": "hold", "line": "No points to draw."},
+            "blocks": [
+                {
+                    "type": "scatter",
+                    "id": "weight",
+                    "n": 0,
+                    "early": False,
+                    "days": [],
+                    "kg": [],
+                },
+                {
+                    "type": "stacked",
+                    "id": "bands",
+                    "n": 0,
+                    "early": False,
+                    "days": [],
+                    "series": [],
+                },
+            ],
+        },
         "stale_snapshot.json": stale,
         "status_ok.json": {
             "schema_version": "1",
