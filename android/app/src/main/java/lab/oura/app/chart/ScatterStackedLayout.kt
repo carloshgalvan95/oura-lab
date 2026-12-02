@@ -192,6 +192,11 @@ fun layoutStacked(
     labelLine: Float = 16f,
     labelWidth: Float = 48f,
     layerGap: Float = 1.5f,
+    footprint: ColumnsFootprint = if (oneByOne) {
+        ColumnsFootprint.ONE_BY_ONE
+    } else {
+        ColumnsFootprint.WIDE
+    },
 ): StackedLayout {
     val early = earlyFlag || (n in 1 until CALIBRATION_NIGHTS)
     val hollow = n in 1 until 5
@@ -224,12 +229,13 @@ fun layoutStacked(
     val plotRight = (width - 2f - margin).coerceAtLeast(plotLeft + 8f)
     val plot = MarkRect(plotLeft, 0f, plotRight, plotBottom)
     val totals = columns.map { parts -> parts.sumOf { it.value.toDouble() }.toFloat() }
-    val peak = (totals.maxOrNull() ?: 0f).coerceAtLeast(0.01f) * 1.05f
-    fun yOf(value: Float): Float = scale(value, 0f, peak, plotBottom, 0f)
     val presentDays = columns.indices.filter { columns[it].isNotEmpty() }
-    val slot = if (presentDays.isEmpty()) 0f else (plotRight - plotLeft) / presentDays.size
-    val bar = if (slot <= 1f) slot else min(slot * 0.62f, slot - 1f)
-    val layers = presentDays.flatMapIndexed { slotIndex, day ->
+    val shown = presentDays.takeLast(stackedNightCount(footprint, presentDays.size, plotRight - plotLeft))
+    val peak = (shown.maxOfOrNull { totals[it] } ?: 0f).coerceAtLeast(0.01f) * 1.05f
+    fun yOf(value: Float): Float = scale(value, 0f, peak, plotBottom, 0f)
+    val slot = if (shown.isEmpty()) 0f else (plotRight - plotLeft) / shown.size
+    val bar = if (slot <= 1f) slot else min(slot * 0.72f, slot - 1f)
+    val layers = shown.flatMapIndexed { slotIndex, day ->
         val parts = columns[day]
         var acc = 0f
         parts.mapIndexed { partIndex, part ->
@@ -258,28 +264,16 @@ fun layoutStacked(
             )
         }
     }
-    val lastDay = presentDays.last()
-    val labelMarks = if (labelsWanted) {
-        layers.filter { it.day == lastDay && it.height > 0f }.map { layer ->
-            val top = layer.top.coerceIn(0f, (height - labelLine).coerceAtLeast(0f))
-            val left = (plotRight + 6f).coerceAtMost((width - labelWidth).coerceAtLeast(0f))
-            val box = MarkRect(left, top, (left + labelWidth).coerceAtMost(width), top + labelLine)
-            TextMark(layer.name, box.left, box.bottom, series.size - layer.series, true, true, box)
-        }
-    } else {
-        emptyList()
-    }
-    val keptIds = keepVertical(labelMarks)
-    val labels = labelMarks.map { mark -> mark.copy(kept = mark.text in keptIds) }
+    val lastDay = shown.last()
     val lastNight = if (showTicks) {
-        val anchor = plotLeft + slot * presentDays.lastIndex + slot / 2f
-        axisMark("last night", anchor, height, width, AXIS_BAND, start = false, priority = 3)
+        val anchor = plotLeft + slot * shown.lastIndex + slot / 2f
+        axisMark("last night", anchor, height, width, AXIS_BAND, start = false, priority = 3, underColumn = true)
     } else {
         null
     }
-    val firstTick = if (showTicks && presentDays.size > 1) {
+    val firstTick = if (showTicks && shown.size > 1) {
         val anchor = plotLeft + slot / 2f
-        axisMark(shortDay(days.getOrNull(presentDays.first())), anchor, height, width, AXIS_BAND, start = true, priority = 1)
+        axisMark(shortDay(days.getOrNull(shown.first())), anchor, height, width, AXIS_BAND, start = true, priority = 1)
     } else {
         null
     }
@@ -292,6 +286,23 @@ fun layoutStacked(
     )
     val ticks = tickCandidates.map { mark -> mark.copy(kept = mark.text in keptTicks) }
     val night = ticks.firstOrNull { it.text == "last night" && it.kept }
+    val labelMarks = if (labelsWanted) {
+        layers.filter { it.day == lastDay && it.height > 0f }.mapNotNull { layer ->
+            val limit = (plotBottom - labelLine).coerceAtLeast(0f)
+            val top = layer.top.coerceIn(0f, limit)
+            if (top + labelLine > plotBottom) return@mapNotNull null
+            val left = (plotRight + 6f).coerceAtMost((width - labelWidth).coerceAtLeast(0f))
+            val box = MarkRect(left, top, (left + labelWidth).coerceAtMost(width), top + labelLine)
+            val hitsLayer = layers.any { layerRect(it).intersects(box) }
+            val hitsNight = night != null && night.box.intersects(box)
+            if (hitsLayer || hitsNight || box.right > width) null
+            else TextMark(layer.name, box.left, box.bottom, series.size - layer.series, true, true, box)
+        }
+    } else {
+        emptyList()
+    }
+    val keptIds = keepVertical(labelMarks)
+    val labels = labelMarks.map { mark -> mark.copy(kept = mark.text in keptIds) }.filter { it.kept }
     return StackedLayout(
         false, early, hollow, plot, layers, labels.filter { it.kept }, night, ticks, weekends,
     )
@@ -321,6 +332,29 @@ private fun keepVertical(labels: List<TextMark>): Set<String> {
     return kept.map { it.text }.toSet()
 }
 
+private const val STACKED_NIGHTS = 7
+private const val STACKED_MIN_BAR = 10f
+
+private fun stackedBar(count: Int, plotWidth: Float): Float {
+    if (count <= 0 || plotWidth <= 0f) return 0f
+    val slot = plotWidth / count
+    return if (slot <= 1f) slot else min(slot * 0.72f, slot - 1f)
+}
+
+/**
+ * A 1x1 and a 2x1 show the last 7 present nights. A detail pane keeps more
+ * only while each column stays at least 10 dp wide, and otherwise also stops at 7.
+ */
+internal fun stackedNightCount(footprint: ColumnsFootprint, present: Int, plotWidth: Float): Int {
+    if (present <= 0) return 0
+    if (footprint != ColumnsFootprint.DETAIL) return min(STACKED_NIGHTS, present)
+    var count = present
+    while (count > STACKED_NIGHTS && stackedBar(count, plotWidth) < STACKED_MIN_BAR) {
+        count -= 1
+    }
+    return count
+}
+
 private fun axisMark(
     text: String,
     anchorX: Float,
@@ -329,11 +363,13 @@ private fun axisMark(
     axisH: Float,
     start: Boolean,
     priority: Int,
+    underColumn: Boolean = false,
 ): TextMark {
     val textW = text.length * 8f + 4f
     val bottom = height
     val top = (bottom - axisH).coerceAtLeast(0f)
-    val left = if (start) 0f else (canvasWidth - textW).coerceAtLeast(0f)
+    val rawLeft = if (underColumn) anchorX - textW / 2f else if (start) 0f else canvasWidth - textW
+    val left = rawLeft.coerceIn(0f, (canvasWidth - textW).coerceAtLeast(0f))
     val right = (left + textW).coerceAtMost(canvasWidth)
     val box = MarkRect(left, top, right, bottom)
     return TextMark(text, anchorX, bottom, priority, true, start, box)

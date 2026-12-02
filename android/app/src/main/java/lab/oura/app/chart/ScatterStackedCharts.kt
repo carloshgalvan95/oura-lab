@@ -120,6 +120,7 @@ fun StackedChart(
                     labelLine = with(density) { type.micro.lineHeight.toDp().value },
                     labelWidth = widest,
                     layerGap = OuraLabStroke.DataSecondary.value,
+                    footprint = footprint,
                 )
                 Canvas(Modifier.fillMaxSize()) {
                     drawStacked(model, colors, measurer, label, strong, early)
