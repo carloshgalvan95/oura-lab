@@ -22,6 +22,8 @@ data class OuraPalette(
     val ink3: Color,
     val clay: Color,
     val ochre: Color,
+    val moss: Color,
+    val stone: Color,
 )
 
 fun palette(dark: Boolean): OuraPalette = if (dark) {
@@ -35,6 +37,8 @@ fun palette(dark: Boolean): OuraPalette = if (dark) {
         ink3 = OuraLabDarkColors.Ink3,
         clay = OuraLabDarkColors.Clay,
         ochre = OuraLabDarkColors.Ochre,
+        moss = OuraLabDarkColors.Moss,
+        stone = OuraLabDarkColors.Stone,
     )
 } else {
     OuraPalette(
@@ -47,6 +51,8 @@ fun palette(dark: Boolean): OuraPalette = if (dark) {
         ink3 = OuraLabLightColors.Ink3,
         clay = OuraLabLightColors.Clay,
         ochre = OuraLabLightColors.Ochre,
+        moss = OuraLabLightColors.Moss,
+        stone = OuraLabLightColors.Stone,
     )
 }
 
