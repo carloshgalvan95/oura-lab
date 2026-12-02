@@ -21,7 +21,7 @@ TOOLS = DESIGN / "tools"
 def outputs() -> list[Path]:
     """Return the generated files the drift check owns."""
     paths = [
-        DESIGN / "tokens" / "tokens.json",
+        DESIGN / "tokens" / "design-tokens.json",
         DESIGN / "tokens" / "tokens.css",
         DESIGN / "tokens" / "OuraLabTokens.kt",
         DESIGN / "palette" / "contrast.json",

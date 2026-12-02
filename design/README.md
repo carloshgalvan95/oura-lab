@@ -36,7 +36,7 @@ Start with `DESIGN.md` (the system) and `RESEARCH.md` (why). `SOURCES.md` lists 
 ## Tokens (`tokens/`)
 | File | Use |
 |---|---|
-| `tokens.json` | W3C Design Tokens (format 2025.10): color, type, space, radius, elevation, stroke, layout, size classes, glass, motion. |
+| `design-tokens.json` | W3C Design Tokens (format 2025.10): color, type, space, radius, elevation, stroke, layout, size classes, glass, motion. |
 | `tokens.css` | CSS custom properties for the PWA. Supports `data-theme="dark"`, `prefers-color-scheme`, size-class media queries at 600 and 840, and `prefers-reduced-motion`. |
 | `OuraLabTokens.kt` | Reference Compose snippet: color schemes, fonts, the `OuraLabSizeClass` enum, the type scale per base, space, radius, stroke, and `OuraLabMotion` tweens and springs. Copy it into the app module and add the fonts to `res/font`. |
 
@@ -100,7 +100,7 @@ Python 3 scripts. The drift check uses the repository dev group (`fonttools`, `u
 | Script | Writes |
 |---|---|
 | `palette.py` | `palette/contrast.json`, `palette/contrast_report.md` (the single source of the palette) |
-| `build_tokens.py` | `tokens/tokens.json`, `tokens.css`, `OuraLabTokens.kt` |
+| `build_tokens.py` | `tokens/design-tokens.json`, `tokens.css`, `OuraLabTokens.kt` |
 | `build_marks.py` | all `mark/*.svg` (geometry on a 64 grid; wordmark outlined with HarfBuzz and fontTools) |
 | `build_concept_sheet.py` | `mark/concepts_contact_sheet.*` |
 | `charts.py` | SVG chart library used by the sheets and mocks |

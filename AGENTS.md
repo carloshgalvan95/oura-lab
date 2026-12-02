@@ -28,7 +28,7 @@ It is not a medical product. It does not store health data, tokens, calendar dat
 - `src/oura_lab/`: importable package. `stats.py` is the statistics helpers. `validate.py` is the brief validator and the canvas lint. `brief/` builds a brief from the warehouse. `canvas.py` stamps a brief into the chart template. `coverage.py` reports warehouse gaps. `context.py` builds `v_context`.
 - `canvas/brief.tsx`: the chart template. One DATA line, inline SVG, no tables.
 - `tests/`: tests and synthetic fixtures.
-- `design/`: the visual system. Tokens are generated from `design/tokens/tokens.json`. Do not hand-edit `tokens.css` or `OuraLabTokens.kt`. Pictures and numbers there are synthetic only.
+- `design/`: the visual system. Tokens are generated from `design/tokens/design-tokens.json`. Do not hand-edit `tokens.css` or `OuraLabTokens.kt`. Pictures and numbers there are synthetic only.
 - `docs/`: definition of done, privacy, the chart spec, and the runbook.
 - `docs/adr/`: architecture decision records.
 - `.github/`: templates, code owners, and workflows.

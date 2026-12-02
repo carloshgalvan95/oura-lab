@@ -42,7 +42,7 @@ tokens*.json
 
 # Design-system sources. These are synthetic and generated, not health exports.
 !design/palette/contrast.json
-!design/tokens/tokens.json
+!design/tokens/design-tokens.json
 !design/icons/pwa/manifest.webmanifest.example.json
 
 # Local-only editor files

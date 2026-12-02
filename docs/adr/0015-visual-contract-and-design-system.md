@@ -11,15 +11,15 @@ The mark is the enso (concept A). The designer recommended the raked stone (conc
 
 ## Decision
 
-`design/tokens/tokens.json` is the single source for color, type, space, radius, and stroke. `tokens.css` and `OuraLabTokens.kt` are generated from it by `design/tools/build_tokens.py`. I do not hand-edit those outputs. `scripts/check_design_drift.py` regenerates the tokens, the contrast report, the mark SVGs, and the icon SVG and XML, and it fails if they differ from the commit. It does not launch Chrome.
+`design/tokens/design-tokens.json` is the single source for color, type, space, radius, and stroke. `tokens.css` and `OuraLabTokens.kt` are generated from it by `design/tools/build_tokens.py`. I do not hand-edit those outputs. `scripts/check_design_drift.py` regenerates the tokens, the contrast report, the mark SVGs, and the icon SVG and XML, and it fails if they differ from the commit. It does not launch Chrome.
 
-`design/MANIFEST.sha256` lists SHA-256 hashes for the mocks, marks, icons, and fonts. A visual change shows up as a hash change in the diff. The test suite checks that the manifest matches the files, that token outputs agree with `tokens.json`, that ink text on a tile stays at or above 4.5:1, and that graphics marked `pass-3:1` stay at or above 3:1.
+`design/MANIFEST.sha256` lists SHA-256 hashes for the mocks, marks, icons, and fonts. A visual change shows up as a hash change in the diff. The test suite checks that the manifest matches the files, that token outputs agree with `design-tokens.json`, that ink text on a tile stays at or above 4.5:1, and that graphics marked `pass-3:1` stay at or above 3:1.
 
 Later Android and PWA work, which this record does not build, follows these rules:
 
 - Screenshot tests cover every screen, both themes, and each size class: phone, Fold8 cover, Fold8 inner portrait, and Fold8 inner landscape.
 - A pixel diff may change at most 0.2 percent of pixels, and a stroke may not move by more than 2 dp. That tolerance is the proposed bar.
-- App code takes color and type from generated tokens. A hand-typed color in the app is a defect. The generator may stay the Python script here, or move to Style Dictionary later, as long as `tokens.json` remains the source.
+- App code takes color and type from generated tokens. A hand-typed color in the app is a defect. The generator may stay the Python script here, or move to Style Dictionary later, as long as `design-tokens.json` remains the source.
 - A screen does not ship without its golden.
 - A visual change is a pull request that updates the tokens or the mocks, updates the manifest, and passes the drift check. I review that diff before it merges.
 

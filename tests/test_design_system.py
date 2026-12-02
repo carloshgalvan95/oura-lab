@@ -27,8 +27,8 @@ def _walk(node: object) -> list[dict[str, object]]:
 
 
 def test_tokens_match_css_and_compose() -> None:
-    """Every color, space, radius, and type size in the outputs comes from tokens.json."""
-    tokens = json.loads((DESIGN / "tokens" / "tokens.json").read_text(encoding="utf-8"))
+    """Every color, space, radius, and type size in the outputs comes from design-tokens.json."""
+    tokens = json.loads((DESIGN / "tokens" / "design-tokens.json").read_text(encoding="utf-8"))
     css = (DESIGN / "tokens" / "tokens.css").read_text(encoding="utf-8").lower()
     kotlin = (DESIGN / "tokens" / "OuraLabTokens.kt").read_text(encoding="utf-8").lower()
     assert tokens["$description"]

@@ -1,5 +1,5 @@
 """Single source for Oura Lab tokens. Writes:
-  tokens/tokens.json        W3C Design Tokens (DTCG Format Module 2025.10)
+  tokens/design-tokens.json W3C Design Tokens (DTCG Format Module 2025.10)
   tokens/tokens.css         CSS custom properties for the PWA and the HTML mocks
   tokens/OuraLabTokens.kt   Compose reference snippet (Color, Type, Motion, Shape, Space)
 Run: python3 tools/build_tokens.py   (after tools/palette.py)
@@ -384,7 +384,7 @@ def build_kotlin():
 
 if __name__ == "__main__":
     os.makedirs(os.path.join(ROOT, "tokens"), exist_ok=True)
-    with open(os.path.join(ROOT, "tokens", "tokens.json"), "w") as f:
+    with open(os.path.join(ROOT, "tokens", "design-tokens.json"), "w") as f:
         json.dump(build_json(), f, indent=2, ensure_ascii=False)
     with open(os.path.join(ROOT, "tokens", "tokens.css"), "w") as f:
         f.write(build_css())
