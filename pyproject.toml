@@ -26,11 +26,13 @@ Repository = "https://github.com/carloshgalvan95/oura-lab"
 [dependency-groups]
 dev = [
     "fonttools>=4.69.1",
+    "jsonschema>=4.26.0",
     "mypy",
     "numpy>=2.5.5",
     "pillow>=13.0.0",
     "pytest",
     "pytest-cov",
+    "pyyaml>=6.0.4",
     "ruff",
     "uharfbuzz>=0.57.0",
 ]

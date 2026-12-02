@@ -1,0 +1,24 @@
+{
+  "allOf": [{"$ref": "block-common.schema.json"}],
+  "type": "object",
+  "properties": {
+    "type": {"const": "stacked"},
+    "series": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "values"],
+        "properties": {
+          "name": {"type": "string"},
+          "values": {
+            "type": "array",
+            "items": {"type": ["number", "null"]}
+          }
+        },
+        "unevaluatedProperties": true
+      }
+    }
+  },
+  "required": ["type"],
+  "unevaluatedProperties": true
+}

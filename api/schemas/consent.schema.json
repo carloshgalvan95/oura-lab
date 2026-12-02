@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "required": ["schema_version", "consented", "text_version", "scopes"],
+  "properties": {
+    "schema_version": {"const": "1"},
+    "consented": {"type": "boolean"},
+    "text_version": {"type": "string"},
+    "scopes": {"type": "array", "items": {"type": "string"}}
+  },
+  "unevaluatedProperties": true
+}

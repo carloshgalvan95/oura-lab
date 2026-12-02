@@ -1,0 +1,9 @@
+{
+  "allOf": [{"$ref": "block-common.schema.json"}],
+  "type": "object",
+  "properties": {
+    "type": {"const": "columns"}
+  },
+  "required": ["type"],
+  "unevaluatedProperties": true
+}

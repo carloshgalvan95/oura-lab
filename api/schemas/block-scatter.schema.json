@@ -1,0 +1,9 @@
+{
+  "allOf": [{"$ref": "block-common.schema.json"}],
+  "type": "object",
+  "properties": {
+    "type": {"const": "scatter"}
+  },
+  "required": ["type"],
+  "unevaluatedProperties": true
+}
