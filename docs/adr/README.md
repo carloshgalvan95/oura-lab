@@ -27,3 +27,4 @@ The file name is `NNNN-short-title.md`. The template is [0000-template.md](0000-
 | [0013](0013-phase-7-privacy-boundary-and-multi-user.md) | Phase 7 privacy boundary and multi-user | Proposed |
 | [0014](0014-phase-7-cost-model-and-guardrails.md) | Phase 7 cost model, budget guardrail, and teardown | Proposed |
 | [0015](0015-visual-contract-and-design-system.md) | Visual contract and design system | Proposed |
+| [0016](0016-android-screenshot-tests.md) | Android screenshot tests | Proposed |

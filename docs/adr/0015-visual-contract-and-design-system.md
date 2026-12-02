@@ -13,7 +13,7 @@ The mark is the enso (concept A). The designer recommended the raked stone (conc
 
 `design/tokens/design-tokens.json` is the single source for color, type, space, radius, and stroke. `tokens.css` and `OuraLabTokens.kt` are generated from it by `design/tools/build_tokens.py`. I do not hand-edit those outputs. `scripts/check_design_drift.py` regenerates the tokens, the contrast report, the mark SVGs, and the icon SVG and XML, and it fails if they differ from the commit. It does not launch Chrome.
 
-`design/MANIFEST.sha256` lists SHA-256 hashes for the mocks, marks, icons, and fonts. A visual change shows up as a hash change in the diff. The test suite checks that the manifest matches the files, that token outputs agree with `design-tokens.json`, that ink text on a tile stays at or above 4.5:1, and that graphics marked `pass-3:1` stay at or above 3:1.
+`design/MANIFEST.sha256` lists SHA-256 hashes for the mocks, marks, icons, fonts, and the generated Compose token file. A visual change shows up as a hash change in the diff. The test suite checks that the manifest matches the files, that token outputs agree with `design-tokens.json`, that ink text on a tile stays at or above 4.5:1, and that graphics marked `pass-3:1` stay at or above 3:1.
 
 Later Android and PWA work, which this record does not build, follows these rules:
 

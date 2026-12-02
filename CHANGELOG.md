@@ -19,9 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- v1 data contract in `api/openapi.yaml`, with JSON Schemas for the six chart blocks and synthetic fixtures. No app or cloud code is added.
-- The visual system is in `design/`. Tokens are generated, the pictures are synthetic, and ADR 0015 is the contract. No app code is added.
-- Phase 7 is open as a proposal in ADR 0011 through ADR 0014. It stays read only and chart only. No app code is added.
+- Android brief shell in `android/`. It reads the synthetic API fixtures, draws empty tiles from generated tokens, and keeps golden screenshots. It has no network permission. ADR 0016 names Roborazzi.
+- v1 data contract in `api/openapi.yaml`, with JSON Schemas for the six chart blocks and synthetic fixtures. No cloud code is added.
+- The visual system is in `design/`. Tokens are generated, the pictures are synthetic, and ADR 0015 is the contract.
+- Phase 7 is open as a proposal in ADR 0011 through ADR 0014. It stays read only and chart only. The Android shell is the brief tray only.
 - Phase 3 pre-registration v1 in ADR 0010. Real-data confirmation runs are blocked until the gate and the held-out unlock.
 - `oura-lab coverage` reports row counts, date spans, gaps, and freshness from the local warehouse. `oura-lab context` builds `v_context` from private JSON kept outside the repository. The one-time backfill and the overlap window are described in the runbook. Phase 2 is in progress.
 - Gradual cutover runbook in `docs/cutover.md`, and a proposed ADR for legacy scripts, the English brief, and cooldown recording. Nothing in that runbook starts a live run.
