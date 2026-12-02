@@ -24,6 +24,7 @@ data class OuraPalette(
     val ochre: Color,
     val moss: Color,
     val stone: Color,
+    val sand: Color,
 )
 
 fun palette(dark: Boolean): OuraPalette = if (dark) {
@@ -39,6 +40,7 @@ fun palette(dark: Boolean): OuraPalette = if (dark) {
         ochre = OuraLabDarkColors.Ochre,
         moss = OuraLabDarkColors.Moss,
         stone = OuraLabDarkColors.Stone,
+        sand = OuraLabDarkColors.Sand,
     )
 } else {
     OuraPalette(
@@ -53,6 +55,7 @@ fun palette(dark: Boolean): OuraPalette = if (dark) {
         ochre = OuraLabLightColors.Ochre,
         moss = OuraLabLightColors.Moss,
         stone = OuraLabLightColors.Stone,
+        sand = OuraLabLightColors.Sand,
     )
 }
 

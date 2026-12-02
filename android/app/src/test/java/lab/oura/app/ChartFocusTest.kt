@@ -115,6 +115,54 @@ class ChartFocusTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = "w900dp-h700dp-mdpi")
+    fun focusedScatterAndStacked() {
+        var request by mutableStateOf<Shot?>(null)
+        compose.setContent {
+            val shot = request ?: return@setContent
+            OuraTheme(dark = shot.dark, typeBase = shot.typeBase, reducedMotion = true) {
+                Box(
+                    Modifier
+                        .testTag("chart")
+                        .width(shot.box.first.trayDp())
+                        .height(shot.box.second.trayDp()),
+                ) {
+                    ChartBody(
+                        shot.block,
+                        Modifier.fillMaxSize(),
+                        hero = shot.hero,
+                        sparkline = shot.sparkline,
+                        footprint = shot.footprint,
+                    )
+                }
+            }
+        }
+        val normal = load("normal_day.json")
+        val early = load("early_signal.json")
+        val empty = load("chart_empty_series.json")
+        val sizes = listOf(
+            "phone" to (112 to 54),
+            "cover" to (169 to 145),
+            "portrait" to (112 to 71),
+            "wide" to (280 to 90),
+        )
+        listOf(false, true).forEach { dark ->
+            val theme = if (dark) "dark" else "light"
+            sizes.forEach { (size, box) ->
+                val base = baseFor(if (size == "portrait" || size == "wide") "portrait" else size)
+                val oneByOne = size != "wide"
+                val footprint = if (oneByOne) ColumnsFootprint.ONE_BY_ONE else ColumnsFootprint.WIDE
+                grab("chart_scatter_${size}_normal_$theme", box, dark, base, normal.blocks.first { it.type == "scatter" }, false, false, footprint) { request = it }
+                grab("chart_scatter_${size}_early_$theme", box, dark, base, early.blocks.first { it.type == "scatter" }, false, false, footprint) { request = it }
+                grab("chart_scatter_${size}_empty_$theme", box, dark, base, empty.blocks.first { it.type == "scatter" }, false, false, footprint) { request = it }
+                grab("chart_stacked_${size}_normal_$theme", box, dark, base, normal.blocks.first { it.type == "stacked" }, false, false, footprint) { request = it }
+                grab("chart_stacked_${size}_early_$theme", box, dark, base, early.blocks.first { it.type == "stacked" }, false, false, footprint) { request = it }
+                grab("chart_stacked_${size}_empty_$theme", box, dark, base, empty.blocks.first { it.type == "stacked" }, false, false, footprint) { request = it }
+            }
+        }
+    }
+
     private fun grab(
         name: String,
         box: Pair<Int, Int>,

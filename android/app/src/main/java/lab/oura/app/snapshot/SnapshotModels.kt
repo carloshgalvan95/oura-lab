@@ -30,6 +30,12 @@ data class SnapshotVerdict(
 )
 
 @Serializable
+data class StackedSeries(
+    val name: String = "",
+    val values: List<Float?> = emptyList(),
+)
+
+@Serializable
 data class ChartBlock(
     val type: String = "",
     val id: String = "",
@@ -38,6 +44,11 @@ data class ChartBlock(
     val days: List<String> = emptyList(),
     val index: List<Float?> = emptyList(),
     val balance: List<Float?> = emptyList(),
+    val kg: List<Float?> = emptyList(),
+    @SerialName("weekly_slope") val weeklySlope: Float? = null,
+    @SerialName("slope_low") val slopeLow: Float? = null,
+    @SerialName("slope_high") val slopeHigh: Float? = null,
+    val series: List<StackedSeries> = emptyList(),
 )
 
 @Serializable

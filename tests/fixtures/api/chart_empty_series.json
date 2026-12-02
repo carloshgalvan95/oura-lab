@@ -1,0 +1,30 @@
+{
+  "schema_version": "1",
+  "stale": false,
+  "meta": {
+    "slot": "weekday_evening",
+    "quiet": false
+  },
+  "verdict": {
+    "mode": "hold",
+    "line": "No points to draw."
+  },
+  "blocks": [
+    {
+      "type": "scatter",
+      "id": "weight",
+      "n": 0,
+      "early": false,
+      "days": [],
+      "kg": []
+    },
+    {
+      "type": "stacked",
+      "id": "bands",
+      "n": 0,
+      "early": false,
+      "days": [],
+      "series": []
+    }
+  ]
+}

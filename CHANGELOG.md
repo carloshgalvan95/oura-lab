@@ -21,7 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A 1x1 columns tile shows the last 7 nights and a large last-night value. Wider columns tiles show 14 nights and keep the value band.
 - A 1x1 columns body lays the value, the caption, and the columns in separate rows sized from the tile. A short body drops the caption, then steps the value down a numeral token.
-- Android line and columns charts draw inside the brief tiles. Scatter, bars, heatmap, and stacked stay empty frames. The line chart has no base band, because v1 does not carry one.
+- Android line and columns charts draw inside the brief tiles. The line chart has no base band, because v1 does not carry one.
+- Android scatter and stacked charts draw in the tiles the tray already gives them. Bars and heatmap stay empty frames. The scatter trend is anchored at the mean of the displayed points. A stacked null is a gap. A 2x1 stacked tile shows the last 7 present nights. The header does not invent a total.
 - Android brief shell in `android/`. It reads the synthetic API fixtures, draws the tray from generated tokens, and keeps golden screenshots. It has no network permission. ADR 0016 names Roborazzi.
 - v1 data contract in `api/openapi.yaml`, with JSON Schemas for the six chart blocks and synthetic fixtures. No cloud code is added.
 - The visual system is in `design/`. Tokens are generated, the pictures are synthetic, and ADR 0015 is the contract.

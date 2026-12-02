@@ -1,0 +1,160 @@
+{
+  "schema_version": "1",
+  "stale": false,
+  "meta": {
+    "slot": "weekday_morning",
+    "quiet": false
+  },
+  "verdict": {
+    "mode": "recover",
+    "line": "Synthetic index moved with the band."
+  },
+  "blocks": [
+    {
+      "type": "line",
+      "id": "fatigue",
+      "n": 4,
+      "early": true,
+      "days": [
+        "2024-06-01",
+        "2024-06-02",
+        "2024-06-03",
+        "2024-06-04"
+      ],
+      "index": [
+        -0.97,
+        -0.18,
+        -0.95,
+        0.27
+      ]
+    },
+    {
+      "type": "scatter",
+      "id": "weight",
+      "n": 4,
+      "early": true,
+      "days": [
+        "2024-06-01",
+        "2024-06-02",
+        "2024-06-03",
+        "2024-06-04"
+      ],
+      "kg": [
+        1.12,
+        1.09,
+        1.07,
+        1.05
+      ],
+      "weekly_slope": 0.028,
+      "slope_low": 0.0,
+      "slope_high": 0.05
+    },
+    {
+      "type": "columns",
+      "id": "stress_balance",
+      "n": 4,
+      "early": true,
+      "days": [
+        "2024-06-01",
+        "2024-06-02",
+        "2024-06-03",
+        "2024-06-04"
+      ],
+      "balance": [
+        -0.72,
+        0.93,
+        -0.7,
+        -0.61
+      ]
+    },
+    {
+      "type": "bars",
+      "id": "forest",
+      "n": 4,
+      "early": true,
+      "tests": [
+        {
+          "exposure": "habit-a",
+          "outcome": "index",
+          "n_with": 4,
+          "n_without": 5,
+          "n": 9,
+          "g": 0.2,
+          "ci_low": -0.1,
+          "ci_high": 0.5,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        }
+      ]
+    },
+    {
+      "type": "heatmap",
+      "id": "lagmap",
+      "n": 4,
+      "early": true,
+      "cells": [
+        {
+          "predictor": "series-a",
+          "outcome": "series-b",
+          "lag": 1,
+          "n": 4,
+          "rho": 0.1,
+          "p": 0.4,
+          "q": 0.5,
+          "early": true
+        }
+      ]
+    },
+    {
+      "type": "stacked",
+      "id": "bands",
+      "n": 4,
+      "early": true,
+      "days": [
+        "2024-06-01",
+        "2024-06-02",
+        "2024-06-03",
+        "2024-06-04"
+      ],
+      "series": [
+        {
+          "name": "band-a",
+          "values": [
+            0.21,
+            0.2,
+            0.15,
+            0.16
+          ]
+        },
+        {
+          "name": "band-b",
+          "values": [
+            0.24,
+            0.23,
+            0.2,
+            0.28
+          ]
+        },
+        {
+          "name": "band-c",
+          "values": [
+            0.28,
+            0.28,
+            0.33,
+            0.35
+          ]
+        },
+        {
+          "name": "band-d",
+          "values": [
+            0.39,
+            0.34,
+            0.39,
+            0.37
+          ]
+        }
+      ]
+    }
+  ]
+}
