@@ -1,0 +1,10 @@
+{
+  "oneOf": [
+    {"$ref": "block-scatter.schema.json"},
+    {"$ref": "block-line.schema.json"},
+    {"$ref": "block-heatmap.schema.json"},
+    {"$ref": "block-bars.schema.json"},
+    {"$ref": "block-stacked.schema.json"},
+    {"$ref": "block-columns.schema.json"}
+  ]
+}

@@ -1,0 +1,174 @@
+openapi: 3.1.0
+info:
+  title: Oura Lab API
+  version: "1"
+  description: >
+    Read-only chart snapshots for the Oura Lab clients. The caller is the
+    subject of the bearer token. No path or body carries a user id.
+security:
+  - bearerAuth: []
+paths:
+  /v1/snapshot/latest:
+    get:
+      operationId: getLatestSnapshot
+      summary: Latest chart snapshot for the caller.
+      responses:
+        "200":
+          description: Chart-ready snapshot.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/snapshot.schema.json
+              example:
+                schema_version: "1"
+                stale: false
+                meta:
+                  slot: weekday_morning
+                  quiet: false
+                verdict:
+                  mode: hold
+                  line: Synthetic hold. The index stayed inside the band.
+                blocks: []
+        "401":
+          description: The bearer token is missing or rejected.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/error.schema.json
+              example:
+                schema_version: "1"
+                error: unauthorized
+        "403":
+          description: The caller has not consented.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/error.schema.json
+              example:
+                schema_version: "1"
+                error: no_consent
+  /v1/status:
+    get:
+      operationId: getStatus
+      summary: Sync status for the caller.
+      responses:
+        "200":
+          description: Status, including whether the caller must reconnect.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/status.schema.json
+              example:
+                schema_version: "1"
+                needs_reauth: false
+                sync_state: ok
+                stale: false
+        "401":
+          description: The bearer token is missing or rejected.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/error.schema.json
+              example:
+                schema_version: "1"
+                error: unauthorized
+  /v1/me/consent:
+    get:
+      operationId: getConsent
+      summary: Consent record for the caller.
+      responses:
+        "200":
+          description: Whether the caller has accepted the current text.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/consent.schema.json
+              example:
+                schema_version: "1"
+                consented: false
+                text_version: "2024-01"
+                scopes: []
+        "401":
+          description: The bearer token is missing or rejected.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/error.schema.json
+              example:
+                schema_version: "1"
+                error: unauthorized
+  /v1/oura/connect:
+    post:
+      operationId: startOuraConnect
+      summary: Start the Oura authorize redirect for the caller.
+      responses:
+        "200":
+          description: Path the client opens to continue authorization.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/connect.schema.json
+              example:
+                schema_version: "1"
+                authorize_url: /v1/oura/connect/continue
+        "401":
+          description: The bearer token is missing or rejected.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/error.schema.json
+              example:
+                schema_version: "1"
+                error: unauthorized
+  /v1/me/data:
+    delete:
+      operationId: deleteMyData
+      summary: Delete the caller's stored data.
+      responses:
+        "200":
+          description: The delete was accepted.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/ack.schema.json
+              example:
+                schema_version: "1"
+                done: true
+        "401":
+          description: The bearer token is missing or rejected.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/error.schema.json
+              example:
+                schema_version: "1"
+                error: unauthorized
+  /v1/me/disconnect:
+    post:
+      operationId: disconnectMe
+      summary: Stop sync and drop the caller's Oura tokens.
+      responses:
+        "200":
+          description: The disconnect was accepted.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/ack.schema.json
+              example:
+                schema_version: "1"
+                done: true
+        "401":
+          description: The bearer token is missing or rejected.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/error.schema.json
+              example:
+                schema_version: "1"
+                error: unauthorized
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

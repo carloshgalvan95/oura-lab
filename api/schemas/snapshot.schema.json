@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "required": ["schema_version", "stale", "meta", "verdict", "blocks"],
+  "properties": {
+    "schema_version": {"const": "1"},
+    "stale": {"type": "boolean"},
+    "meta": {
+      "type": "object",
+      "required": ["slot", "quiet"],
+      "properties": {
+        "slot": {"type": "string"},
+        "quiet": {"type": "boolean"}
+      },
+      "unevaluatedProperties": true
+    },
+    "verdict": {
+      "type": "object",
+      "required": ["mode", "line"],
+      "properties": {
+        "mode": {"enum": ["push", "hold", "recover"]},
+        "line": {"type": "string"}
+      },
+      "unevaluatedProperties": true
+    },
+    "blocks": {
+      "type": "array",
+      "items": {"$ref": "chart-block.schema.json"}
+    },
+    "captions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {"id": {"type": "string"}},
+        "unevaluatedProperties": true
+      }
+    }
+  },
+  "unevaluatedProperties": true
+}

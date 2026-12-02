@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "required": ["schema_version", "needs_reauth", "sync_state", "stale"],
+  "properties": {
+    "schema_version": {"const": "1"},
+    "needs_reauth": {"type": "boolean"},
+    "sync_state": {"enum": ["ok", "idle", "error"]},
+    "stale": {"type": "boolean"}
+  },
+  "unevaluatedProperties": true
+}

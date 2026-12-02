@@ -1,0 +1,38 @@
+{
+  "type": "object",
+  "required": ["id", "n", "early"],
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "n": {"type": "integer", "minimum": 0},
+    "early": {"type": "boolean"},
+    "days": {"type": "array", "items": {"type": "string"}}
+  },
+  "propertyNames": {
+    "not": {
+      "enum": [
+        "table",
+        "tables",
+        "headers",
+        "thead",
+        "tbody",
+        "score",
+        "steps",
+        "average_hrv",
+        "average_heart_rate",
+        "lowest_heart_rate",
+        "efficiency",
+        "total_sleep_duration",
+        "temperature_deviation",
+        "temperature_trend_deviation",
+        "spo2_percentage",
+        "active_calories",
+        "total_calories",
+        "vo2_max",
+        "vascular_age",
+        "stress_high",
+        "recovery_high",
+        "bpm"
+      ]
+    }
+  }
+}

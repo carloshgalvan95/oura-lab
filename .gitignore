@@ -45,6 +45,9 @@ tokens*.json
 !design/tokens/design-tokens.json
 !design/icons/pwa/manifest.webmanifest.example.json
 
+# API contract schemas. Not operational exports.
+!api/**/*.json
+
 # Local-only editor files
 .cursor/*.local.*
 .cursor/mcp.json

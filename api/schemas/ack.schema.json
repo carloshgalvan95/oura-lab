@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "required": ["schema_version", "done"],
+  "properties": {
+    "schema_version": {"const": "1"},
+    "done": {"type": "boolean"}
+  },
+  "unevaluatedProperties": true
+}
