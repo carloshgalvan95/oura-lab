@@ -19,7 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Android brief shell in `android/`. It reads the synthetic API fixtures, draws empty tiles from generated tokens, and keeps golden screenshots. It has no network permission. ADR 0016 names Roborazzi.
+- A 1x1 columns tile shows the last 7 nights and a large last-night value. Wider columns tiles show 14 nights and keep the value band.
+- A 1x1 columns body lays the value, the caption, and the columns in separate rows sized from the tile. A short body drops the caption, then steps the value down a numeral token.
+- Android line and columns charts draw inside the brief tiles. Scatter, bars, heatmap, and stacked stay empty frames. The line chart has no base band, because v1 does not carry one.
+- Android brief shell in `android/`. It reads the synthetic API fixtures, draws the tray from generated tokens, and keeps golden screenshots. It has no network permission. ADR 0016 names Roborazzi.
 - v1 data contract in `api/openapi.yaml`, with JSON Schemas for the six chart blocks and synthetic fixtures. No cloud code is added.
 - The visual system is in `design/`. Tokens are generated, the pictures are synthetic, and ADR 0015 is the contract.
 - Phase 7 is open as a proposal in ADR 0011 through ADR 0014. It stays read only and chart only. The Android shell is the brief tray only.

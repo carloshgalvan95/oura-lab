@@ -34,6 +34,8 @@ fun trayCanvas(widthDp: Int): TrayCanvas = when {
 
 fun Int.trayDp(): Dp = this.dp
 
+fun Float.trayDp(): Dp = this.dp
+
 object BriefGeometry {
     val phoneNormal: List<TraySlot> = listOf(
         TraySlot("hero", 20, 176, 320, 320),

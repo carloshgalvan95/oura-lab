@@ -23,6 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import java.time.LocalDate
+import lab.oura.app.chart.ChartBody
+import lab.oura.app.chart.ColumnsFootprint
+import lab.oura.app.chart.formatMark
 import lab.oura.app.snapshot.ChartBlock
 import lab.oura.app.snapshot.Snapshot
 import lab.oura.design.OuraLabRadius
@@ -95,6 +98,10 @@ private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas) {
                     frame,
                     selected = canvas == TrayCanvas.LANDSCAPE && slot.role == "hero",
                     stacked = slot.w <= 160,
+                    hero = slot.role == "hero",
+                    sparkline = slot.role == "cell",
+                    oneByOne = slot.role == "cell",
+                    chartTag = "chart-$index",
                 )
             }
         }
@@ -141,7 +148,16 @@ private fun quietWell(canvas: TrayCanvas): TraySlot = when (canvas) {
 }
 
 @Composable
-private fun Tile(block: ChartBlock?, modifier: Modifier, selected: Boolean, stacked: Boolean) {
+private fun Tile(
+    block: ChartBlock?,
+    modifier: Modifier,
+    selected: Boolean,
+    stacked: Boolean,
+    hero: Boolean,
+    sparkline: Boolean,
+    oneByOne: Boolean,
+    chartTag: String,
+) {
     val colors = LocalOuraPalette.current
     val stroke = if (selected) OuraLabStroke.DataSecondary else OuraLabStroke.Hairline
     val strokeColor = if (selected) colors.ink else colors.hairline
@@ -154,7 +170,13 @@ private fun Tile(block: ChartBlock?, modifier: Modifier, selected: Boolean, stac
     ) {
         Header(block, stacked)
         Spacer(Modifier.height(OuraLabSpace.S))
-        EmptyFrame(Modifier.fillMaxWidth().weight(1f))
+        ChartBody(
+            block,
+            Modifier.fillMaxWidth().weight(1f).testTag(chartTag),
+            hero = hero,
+            sparkline = sparkline && block?.type == "line",
+            footprint = if (oneByOne) ColumnsFootprint.ONE_BY_ONE else ColumnsFootprint.WIDE,
+        )
     }
 }
 
@@ -172,7 +194,15 @@ private fun PortraitHero(block: ChartBlock?, modifier: Modifier) {
         Spacer(Modifier.height(OuraLabSpace.S))
         Row(Modifier.fillMaxWidth().weight(1f)) {
             Column(Modifier.width(156.trayDp())) {
-                EmptyFrame(Modifier.fillMaxWidth().height(OuraLabSpace.S5xl))
+                val last = block?.index?.lastOrNull { it != null }
+                if (last == null) {
+                    EmptyFrame(Modifier.fillMaxWidth().height(OuraLabSpace.S5xl))
+                } else {
+                    BasicText(
+                        formatMark(last),
+                        style = LocalOuraType.current.metricL.copy(color = colors.ink),
+                    )
+                }
                 Spacer(Modifier.height(OuraLabSpace.S))
                 BasicText(
                     "Index today",
@@ -185,7 +215,12 @@ private fun PortraitHero(block: ChartBlock?, modifier: Modifier) {
                 )
             }
             Spacer(Modifier.width(OuraLabSpace.S2xl))
-            EmptyFrame(Modifier.weight(1f).fillMaxHeight())
+            ChartBody(
+                block,
+                Modifier.weight(1f).fillMaxHeight(),
+                hero = true,
+                sparkline = false,
+            )
         }
     }
 }
@@ -214,7 +249,13 @@ private fun DetailPane(block: ChartBlock, line: String, modifier: Modifier) {
             RangeControl()
         }
         Spacer(Modifier.height(OuraLabSpace.L))
-        EmptyFrame(Modifier.fillMaxWidth().height(250.trayDp()))
+        ChartBody(
+            block,
+            Modifier.fillMaxWidth().height(250.trayDp()),
+            hero = false,
+            sparkline = false,
+            footprint = ColumnsFootprint.DETAIL,
+        )
         Spacer(Modifier.height(OuraLabSpace.M))
         BasicText("n ${block.n}", style = type.micro.copy(color = colors.ink3))
         Spacer(Modifier.height(OuraLabSpace.S))

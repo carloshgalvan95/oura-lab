@@ -116,6 +116,38 @@ class BriefScreenshotTest {
     @Config(qualifiers = "w933dp-h704dp-mdpi")
     fun landscapeEarlyDark() = shot("early_signal.json", 933, dark = true, "landscape_early_dark")
 
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun phoneEmptyLight() = shot("empty_block.json", 393, dark = false, "phone_empty_light")
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun phoneEmptyDark() = shot("empty_block.json", 393, dark = true, "phone_empty_dark")
+
+    @Test
+    @Config(qualifiers = "w475dp-h751dp-mdpi")
+    fun coverEmptyLight() = shot("empty_block.json", 475, dark = false, "cover_empty_light")
+
+    @Test
+    @Config(qualifiers = "w475dp-h751dp-mdpi")
+    fun coverEmptyDark() = shot("empty_block.json", 475, dark = true, "cover_empty_dark")
+
+    @Test
+    @Config(qualifiers = "w704dp-h933dp-mdpi")
+    fun portraitEmptyLight() = shot("empty_block.json", 704, dark = false, "portrait_empty_light")
+
+    @Test
+    @Config(qualifiers = "w704dp-h933dp-mdpi")
+    fun portraitEmptyDark() = shot("empty_block.json", 704, dark = true, "portrait_empty_dark")
+
+    @Test
+    @Config(qualifiers = "w933dp-h704dp-mdpi")
+    fun landscapeEmptyLight() = shot("empty_block.json", 933, dark = false, "landscape_empty_light")
+
+    @Test
+    @Config(qualifiers = "w933dp-h704dp-mdpi")
+    fun landscapeEmptyDark() = shot("empty_block.json", 933, dark = true, "landscape_empty_dark")
+
     private fun shot(fixture: String, width: Int, dark: Boolean, name: String) {
         val snapshot = parseSnapshot(File("../../tests/fixtures/api/$fixture").readText())
         compose.setContent {

@@ -1,6 +1,6 @@
 # Android shell
 
-The app is a read-only brief tray. It draws no charts and it opens no network connection.
+The app is a read-only brief tray. It draws the line and columns charts inside the existing tiles. It opens no network connection.
 
 ## Build
 
@@ -31,4 +31,10 @@ One screen, the brief. Tile positions are the footprints in the mock HTML, check
 - Inner portrait A, 704: kicker, title, a 656 by 302 hero, a 48 dp crease gap, four 152 tiles, then 320 by 152 tiles. A slot with no block is left out.
 - Inner landscape A, 933: left pane is the title, a 418 by 201 hero, and two 201 tiles. A 48 dp gap sits on the hinge. The right pane is the detail of the hero.
 - Status and the glass tab bar are not drawn. Their vertical space stays empty.
-- Quiet days keep the kicker and the title, and draw the raked empty state in the hero footprint. Tile bodies stay empty frames.
+- Quiet days keep the kicker and the title, and draw the raked empty state in the hero footprint.
+- A `line` block draws in the hero and in the landscape detail pane. A `columns` block draws in the tile the tray already gives it. A 1x1 columns tile shows the last 7 nights in three rows: the last value at the numeral token that fits, the caption "Last night" when the body can hold it, and the columns. A short body drops the caption first, then steps the value down to the next numeral token, and keeps a column band. Wider columns tiles keep the axis and the value band, and show 14 nights. The detail pane can show up to 90. The other four block types stay empty frames.
+- Chart marks come from `lab.oura.app.chart`: a 7-night mean, `ticksFor` (2, 3, 5, or 7 by width), weekend flags, and label de-overlap. The tests assert those values directly. They do not compare pixels.
+- A 1x1 line is a sparkline. Early signal (the flag, or n below 14) uses a dashed moss line, a hatch, the chip "early signal", and a pebble row. n below 5 draws hollow dashed marks. n of 0 draws the raked empty state and no axes.
+- The line block has no base band in v1, so the chart does not invent one.
+
+To add a chart type, extend `ChartBody` with a layout function that returns marks and a Canvas that paints those marks from the tokens. Keep the tile footprints in `BriefGeometry` unchanged.
