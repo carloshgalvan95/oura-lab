@@ -1,0 +1,22 @@
+{
+  "schema_version": "1",
+  "stale": false,
+  "meta": {
+    "slot": "weekday_evening",
+    "quiet": false
+  },
+  "verdict": {
+    "mode": "hold",
+    "line": "No points to draw."
+  },
+  "blocks": [
+    {
+      "type": "line",
+      "id": "fatigue",
+      "n": 0,
+      "early": true,
+      "days": [],
+      "index": []
+    }
+  ]
+}
