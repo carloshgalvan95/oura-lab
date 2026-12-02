@@ -24,4 +24,11 @@ Java 21 and an Android SDK are required. `compileSdk` is 37.2. `targetSdk` is 37
 
 ## Screens
 
-One screen, the brief. Compact, medium, and expanded follow the size classes in the generated tokens. The Fold8 cover (about 475 dp) uses the compact tray without the note cell. Quiet days show the raked empty state. A block with `early` shows the words "Early signal". Tile bodies are empty frames.
+One screen, the brief. Tile positions are the footprints in the mock HTML, checked by `TrayBoundsTest`.
+
+- Phone artboard, also used on the 393 dp frame: kicker, title, a 320 by 320 hero, a 152 tile, and the note. The 393 frame does not stretch those tiles. Early signal uses the three tiles from mock 03.
+- Fold8 cover, 475: kicker, title, a 434 by 209 hero, and two 209 tiles. No note.
+- Inner portrait A, 704: kicker, title, a 656 by 302 hero, a 48 dp crease gap, four 152 tiles, then 320 by 152 tiles. A slot with no block is left out.
+- Inner landscape A, 933: left pane is the title, a 418 by 201 hero, and two 201 tiles. A 48 dp gap sits on the hinge. The right pane is the detail of the hero.
+- Status and the glass tab bar are not drawn. Their vertical space stays empty.
+- Quiet days keep the kicker and the title, and draw the raked empty state in the hero footprint. Tile bodies stay empty frames.
