@@ -35,6 +35,7 @@ data class ChartBlock(
     val id: String = "",
     val n: Int = 0,
     val early: Boolean = false,
+    val days: List<String> = emptyList(),
 )
 
 @Serializable
