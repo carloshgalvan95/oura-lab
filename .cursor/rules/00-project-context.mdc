@@ -24,4 +24,4 @@ Phases:
 
 Do not start phase 6. Phase 7 is open as a proposal and stays read only and chart only.
 
-Layout: `src/oura_lab/`, `canvas/`, `design/`, `tests/`, `docs/`, `docs/adr/`, `.github/`, `scripts/`. `design/` holds the visual system. Its tokens are generated. Do not hand-edit them. The pictures there are synthetic only. ADRs are in `docs/adr/`. The chart spec is `docs/chart_spec.md`. The runbook is `docs/runbook.md`. The agent guide is `AGENTS.md`.
+Layout: `src/oura_lab/`, `canvas/`, `design/`, `api/`, `tests/`, `docs/`, `docs/adr/`, `.github/`, `scripts/`. `api/` is the v1 data contract. `design/` holds the visual system. Its tokens are generated. Do not hand-edit them. The pictures there are synthetic only. ADRs are in `docs/adr/`. The chart spec is `docs/chart_spec.md`. The runbook is `docs/runbook.md`. The agent guide is `AGENTS.md`.

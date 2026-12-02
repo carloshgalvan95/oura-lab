@@ -67,6 +67,7 @@ Other targets are `make lint`, `make format`, `make typecheck`, `make test`, and
 |   `-- workflows/
 |-- .gitignore
 |-- .pre-commit-config.yaml
+|-- api/
 |-- canvas/
 |   `-- brief.tsx
 |-- design/
@@ -84,7 +85,7 @@ Other targets are `make lint`, `make format`, `make typecheck`, `make test`, and
 `-- uv.lock
 ```
 
-`src/oura_lab/` is the importable package. `src/oura_lab/brief/` is the deterministic brief engine. `canvas/brief.tsx` is the chart template. `tests/fixtures/` holds synthetic data only. `design/` is the visual system for the later app. Its tokens are generated, and its pictures use synthetic data only. `docs/adr/` holds architecture decision records. `AGENTS.md` is the long-form guide for coding agents. Short project rules live under `.cursor/rules/` and point at that guide.
+`src/oura_lab/` is the importable package. `src/oura_lab/brief/` is the deterministic brief engine. `canvas/brief.tsx` is the chart template. `tests/fixtures/` holds synthetic data only. `design/` is the visual system for the later app. Its tokens are generated, and its pictures use synthetic data only. `api/` is the v1 data contract, described in [docs/api.md](docs/api.md). `docs/adr/` holds architecture decision records. `AGENTS.md` is the long-form guide for coding agents. Short project rules live under `.cursor/rules/` and point at that guide.
 
 A pull request that changes a command, the layout, behavior, the privacy boundary, or a phase status also updates this file, `AGENTS.md`, and the rule that describes the change.
 
@@ -110,6 +111,7 @@ A pull request that changes a command, the layout, behavior, the privacy boundar
 - [Cutover](docs/cutover.md)
 - [Chart spec](docs/chart_spec.md)
 - [Context view](docs/context.md)
+- [API contract](docs/api.md)
 - [Architecture decision records](docs/adr/README.md)
 - [Agent guide](AGENTS.md)
 

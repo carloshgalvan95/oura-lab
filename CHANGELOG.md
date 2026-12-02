@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- v1 data contract in `api/openapi.yaml`, with JSON Schemas for the six chart blocks and synthetic fixtures. No app or cloud code is added.
 - The visual system is in `design/`. Tokens are generated, the pictures are synthetic, and ADR 0015 is the contract. No app code is added.
 - Phase 7 is open as a proposal in ADR 0011 through ADR 0014. It stays read only and chart only. No app code is added.
 - Phase 3 pre-registration v1 in ADR 0010. Real-data confirmation runs are blocked until the gate and the held-out unlock.
