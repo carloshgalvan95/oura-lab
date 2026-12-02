@@ -28,6 +28,17 @@ data class CubicSpan(
     val y: Float,
 )
 
+data class MarkRect(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+) {
+    fun intersects(other: MarkRect): Boolean {
+        return left < other.right && right > other.left && top < other.bottom && bottom > other.top
+    }
+}
+
 data class TextMark(
     val text: String,
     val x: Float,
@@ -35,6 +46,7 @@ data class TextMark(
     val priority: Int,
     val kept: Boolean,
     val start: Boolean = false,
+    val box: MarkRect = MarkRect(x, y, x, y),
 )
 
 data class LineLayout(
@@ -73,6 +85,7 @@ data class ColumnsLayout(
     val lastLabel: TextMark?,
     val ticks: List<TextMark>,
     val weekends: List<Int>,
+    val columnRight: Float = 0f,
 )
 
 data class LabelBox(
@@ -240,46 +253,88 @@ fun layoutColumns(
     if (n == 0 || present.isEmpty() || width <= 0f || height <= 0f) {
         return ColumnsLayout(true, early, hollow, emptyList(), 0f, emptyList(), null, emptyList(), weekends)
     }
-    val padTop = 14f
-    val padBottom = 22f
+    val labelText = formatMark(present.last().second)
+    val labelW = labelText.length * 8f + 4f
+    val labelH = 18f
+    val axisH = 16f
+    val bandGap = 4f
+    val padTop = 4f
     val padLeft = 2f
-    val padRight = 36f
+    val padRight = 2f
+    val axisTop = height - 2f - axisH
+    val labelTop = axisTop - bandGap - labelH
+    val plotBottom = labelTop - bandGap
+    val columnRight = width - padRight
     val peak = present.maxOf { abs(it.second) }.coerceAtLeast(0.01f) * 1.1f
-    val slot = (width - padLeft - padRight) / present.size
+    val slot = (columnRight - padLeft) / present.size
     val bar = max(3f, slot * 0.56f)
-    fun yOf(value: Float): Float = scale(value, -peak, peak, height - padBottom, padTop)
+    fun yOf(value: Float): Float = scale(value, -peak, peak, plotBottom, padTop)
     val zero = yOf(0f)
     val columns = present.mapIndexed { slotIndex, (index, value) ->
         val x = padLeft + slot * slotIndex + (slot - bar) / 2f
         val y = yOf(value)
-        val top = min(zero, y)
+        val top = min(zero, y).coerceAtLeast(padTop)
+        val rawBottom = top + max(abs(y - zero), 1f)
+        val bottom = rawBottom.coerceAtMost(plotBottom)
         ColumnMark(
             index = index,
             x = x,
             top = top,
             width = bar,
-            height = max(abs(y - zero), 1f),
+            height = (bottom - top).coerceAtLeast(0f),
             value = value,
             above = value >= -0.05f,
             weekend = index in weekends,
         )
     }
-    val grid = listOf(yOf(peak / 2f), yOf(-peak / 2f)).filter { it in padTop..height - padBottom }
-    val last = present.last()
-    val lastX = padLeft + slot * (present.size - 1) + slot / 2f
+    val grid = listOf(yOf(peak / 2f), yOf(-peak / 2f)).filter { it in padTop..plotBottom }
+    val slotLeft = (columnRight - labelW).coerceAtLeast(padLeft)
+    val labelBox = MarkRect(slotLeft, labelTop, slotLeft + labelW, labelTop + labelH)
     val lastLabel = TextMark(
-        text = formatMark(last.second),
-        x = lastX,
-        y = yOf(last.second),
+        text = labelText,
+        x = labelBox.left,
+        y = labelBox.bottom,
         priority = 2,
         kept = true,
+        start = true,
+        box = labelBox,
     )
-    val firstX = padLeft + slot / 2f
-    val ticks = listOf(
-        TextMark(shortDay(days.getOrNull(present.first().first)), firstX, height - 4f, 1, true, start = true),
-        TextMark("Today", lastX, height - 4f, 3, true),
+    val firstText = shortDay(days.getOrNull(present.first().first))
+    val firstMark = axisMark(firstText, padLeft, height, axisH, start = true, priority = 1)
+    val todayMark = axisMark("Today", columnRight, height, axisH, start = false, priority = 3)
+    val firstKept = if (firstMark.box.intersects(todayMark.box)) {
+        firstMark.copy(kept = false)
+    } else {
+        firstMark
+    }
+    return ColumnsLayout(
+        false,
+        early,
+        hollow,
+        columns,
+        zero,
+        grid,
+        lastLabel,
+        listOf(firstKept, todayMark),
+        weekends,
+        columnRight,
     )
-    return ColumnsLayout(false, early, hollow, columns, zero, grid, lastLabel, ticks, weekends)
+}
+
+private fun axisMark(
+    text: String,
+    anchorX: Float,
+    height: Float,
+    axisH: Float,
+    start: Boolean,
+    priority: Int,
+): TextMark {
+    val width = text.length * 8f + 4f
+    val bottom = height - 2f
+    val top = bottom - axisH
+    val left = if (start) anchorX else anchorX - width
+    val box = MarkRect(left, top, left + width, bottom)
+    return TextMark(text, anchorX, bottom, priority, true, start, box)
 }
 
 fun tickIndices(count: Int, ticks: Int): List<Int> {

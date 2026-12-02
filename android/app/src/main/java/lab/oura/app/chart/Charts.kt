@@ -94,8 +94,10 @@ fun LineChart(block: ChartBlock, modifier: Modifier, hero: Boolean, sparkline: B
 @Composable
 fun ColumnsChart(block: ChartBlock, modifier: Modifier) {
     val early = block.early || block.n in 1 until CALIBRATION_NIGHTS
-    Column(modifier) {
-        if (early) {
+    BoxWithConstraints(modifier) {
+    val roomForChip = maxHeight >= 120.trayDp()
+    Column(Modifier.fillMaxSize()) {
+        if (early && roomForChip) {
             EarlyChip()
             Spacer(Modifier.height(OuraLabSpace.Xs))
             PebbleRow(block.n)
@@ -116,6 +118,7 @@ fun ColumnsChart(block: ChartBlock, modifier: Modifier) {
                 drawColumnsChart(model, colors, measurer, type.label)
             }
         }
+    }
     }
 }
 
@@ -227,7 +230,7 @@ private fun DrawScope.drawColumnsChart(
         drawLine(
             colors.hairline,
             Offset(0f, y.let { it * density }),
-            Offset(size.width, y.let { it * density }),
+            Offset(model.columnRight.let { it * density }, y.let { it * density }),
             strokeWidth = OuraLabStroke.Hairline.toPx(),
         )
     }
@@ -276,9 +279,15 @@ private fun DrawScope.drawColumnsChart(
     val strong = label.copy(color = colors.ink, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
     val quiet = label.copy(color = colors.ink3)
     model.lastLabel?.let { mark ->
-        paint(measurer, mark.text, mark.x.let { it * density }, mark.y.let { it * density }, strong)
+        paintTopLeft(
+            measurer,
+            mark.text,
+            mark.box.left.let { it * density },
+            mark.box.top.let { it * density },
+            strong,
+        )
     }
-    model.ticks.forEach { tick ->
+    model.ticks.filter { it.kept }.forEach { tick ->
         paint(
             measurer,
             tick.text,
@@ -309,6 +318,17 @@ private fun DrawScope.hatch(colors: OuraPalette, gap: Float, width: Float, alpha
         drawLine(paint, Offset(x, size.height), Offset(x + size.height, 0f), strokeWidth = width)
         x += gap
     }
+}
+
+private fun DrawScope.paintTopLeft(
+    measurer: TextMeasurer,
+    text: String,
+    x: Float,
+    y: Float,
+    style: TextStyle,
+) {
+    if (text.isEmpty()) return
+    drawText(measurer.measure(text, style), topLeft = Offset(x, y))
 }
 
 private fun DrawScope.paint(

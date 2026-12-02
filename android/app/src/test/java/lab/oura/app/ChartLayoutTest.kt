@@ -1,7 +1,10 @@
 package lab.oura.app
 
+import java.io.File
 import lab.oura.app.chart.CALIBRATION_NIGHTS
+import lab.oura.app.chart.ColumnsLayout
 import lab.oura.app.chart.LabelBox
+import lab.oura.app.chart.MarkRect
 import lab.oura.app.chart.formatMark
 import lab.oura.app.chart.keepLabels
 import lab.oura.app.chart.layoutColumns
@@ -9,6 +12,7 @@ import lab.oura.app.chart.layoutLine
 import lab.oura.app.chart.rollingMean
 import lab.oura.app.chart.ticksFor
 import lab.oura.app.chart.weekendIndices
+import lab.oura.app.snapshot.parseSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -107,6 +111,31 @@ class ChartLayoutTest {
     }
 
     @Test
+    fun columnValueLabelStaysOutsideTheBarsAndTheAxis() {
+        val sizes = listOf(
+            "phone" to (140f to 110f),
+            "cover" to (170f to 140f),
+            "portrait" to (152f to 110f),
+            "landscape" to (201f to 140f),
+        )
+        val fixtures = listOf("normal_day.json", "early_signal.json").map { name ->
+            val snapshot = parseSnapshot(File("../../tests/fixtures/api/$name").readText())
+            snapshot.blocks.first { it.type == "columns" }
+        }
+        sizes.forEach { (size, box) ->
+            fixtures.forEach { block ->
+                val layout = layoutColumns(block.balance, block.days, block.n, block.early, box.first, box.second)
+                assertLabelClear(layout, size)
+            }
+            val days = listOf("2024-06-03", "2024-06-04", "2024-06-05")
+            val positive = layoutColumns(listOf(-0.2f, 0.4f, 0.7f), days, 28, false, box.first, box.second)
+            val negative = layoutColumns(listOf(0.4f, -0.2f, -0.8f), days, 28, false, box.first, box.second)
+            assertLabelClear(positive, size)
+            assertLabelClear(negative, size)
+        }
+    }
+
+    @Test
     fun sparklineDropsAxes() {
         val layout = layoutLine(
             values = List(14) { it.toFloat() },
@@ -121,5 +150,18 @@ class ChartLayoutTest {
         assertTrue(layout.gridY.isEmpty())
         assertNull(layout.endLabel)
         assertFalse(layout.early)
+    }
+}
+
+private fun assertLabelClear(layout: ColumnsLayout, size: String) {
+    val label = layout.lastLabel!!.box
+    layout.columns.forEach { column ->
+        val bar = MarkRect(column.x, column.top, column.x + column.width, column.top + column.height)
+        assertFalse("$size label hits a column", label.intersects(bar))
+        assertTrue("$size label is below the columns", label.top >= bar.bottom)
+    }
+    layout.ticks.filter { it.kept }.forEach { tick ->
+        assertFalse("$size label hits an axis label", label.intersects(tick.box))
+        assertTrue("$size label is above the axis", label.bottom <= tick.box.top)
     }
 }
