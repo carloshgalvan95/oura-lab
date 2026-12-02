@@ -60,6 +60,10 @@ fun ChartBody(
         block.type == "line" -> LineChart(block, modifier, hero, sparkline)
         block.type == "columns" && block.n == 0 -> RakedChart(modifier)
         block.type == "columns" -> ColumnsChart(block, modifier, footprint)
+        block.type == "scatter" && block.n == 0 -> RakedChart(modifier)
+        block.type == "scatter" -> ScatterChart(block, modifier, hero, footprint)
+        block.type == "stacked" && block.n == 0 -> RakedChart(modifier)
+        block.type == "stacked" -> StackedChart(block, modifier, footprint)
         else -> EmptyBody(modifier)
     }
 }
@@ -342,7 +346,7 @@ private fun DrawScope.squareInnerEnd(column: ColumnMark, zeroY: Float, color: an
     }
 }
 
-private fun DrawScope.hatch(colors: OuraPalette, gap: Float, width: Float, alpha: Float) {
+internal fun DrawScope.hatch(colors: OuraPalette, gap: Float, width: Float, alpha: Float) {
     val paint = colors.ink3.copy(alpha = alpha)
     var x = -size.height
     while (x < size.width + size.height) {
@@ -414,7 +418,7 @@ private fun DrawScope.paint(
 }
 
 @Composable
-private fun EarlyChip() {
+internal fun EarlyChip() {
     val colors = LocalOuraPalette.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
@@ -434,7 +438,7 @@ private fun EarlyChip() {
 }
 
 @Composable
-private fun PebbleRow(n: Int) {
+internal fun PebbleRow(n: Int) {
     val colors = LocalOuraPalette.current
     val filled = n.coerceIn(0, CALIBRATION_NIGHTS)
     Row(verticalAlignment = Alignment.CenterVertically) {

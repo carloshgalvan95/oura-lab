@@ -501,7 +501,7 @@ fun shortDay(iso: String?): String {
     return "${date.dayOfMonth} ${month[date.monthValue - 1]}"
 }
 
-private fun scale(value: Float, from0: Float, from1: Float, to0: Float, to1: Float): Float {
+internal fun scale(value: Float, from0: Float, from1: Float, to0: Float, to1: Float): Float {
     if (from1 == from0) return (to0 + to1) / 2f
     return to0 + (value - from0) / (from1 - from0) * (to1 - to0)
 }
