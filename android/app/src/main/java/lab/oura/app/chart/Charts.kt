@@ -28,11 +28,13 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
 import lab.oura.app.snapshot.ChartBlock
 import lab.oura.app.ui.LocalOuraPalette
 import lab.oura.app.ui.LocalOuraType
@@ -110,12 +112,13 @@ fun ColumnsChart(
             val colors = LocalOuraPalette.current
             val type = LocalOuraType.current
             val measurer = rememberTextMeasurer()
-            val metric = type.metricL.copy(
-                fontWeight = FontWeight.SemiBold,
-                fontFeatureSettings = "tnum",
-                color = colors.ink,
-            )
-            val caption = type.caption.copy(color = colors.ink2)
+            val density = LocalDensity.current
+            val faces = listOf(type.metricL, type.metricM, type.micro).map { face ->
+                face.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum", color = colors.ink)
+            }
+            val captionStyle = type.caption.copy(color = colors.ink2)
+            val headline = block.balance.lastOrNull { it != null }?.let { formatMark(it) } ?: ""
+            val metrics = oneByOneType(measurer, density, faces, captionStyle, headline, "Last night")
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val model = layoutColumns(
                     values = block.balance,
@@ -125,9 +128,11 @@ fun ColumnsChart(
                     width = maxWidth.value,
                     height = maxHeight.value,
                     footprint = footprint,
+                    type = metrics,
                 )
+                val metric = faces[model.numberStep.coerceIn(0, faces.lastIndex)]
                 Canvas(Modifier.fillMaxSize()) {
-                    drawColumnsChart(model, colors, measurer, type.label, metric, caption)
+                    drawColumnsChart(model, colors, measurer, type.label, metric, captionStyle)
                 }
             }
         }
@@ -239,14 +244,12 @@ private fun DrawScope.drawColumnsChart(
     if (model.empty) return
     model.numberBox?.let { box ->
         model.headline?.let { text ->
-            val style = if (model.fittedText) fitStyle(metric, box.bottom - box.top) else metric
-            paintTopLeft(measurer, text, box.left.let { it * density }, box.top.let { it * density }, style)
+            paintInRow(measurer, text, box, metric)
         }
     }
     model.captionBox?.let { box ->
         model.caption?.let { text ->
-            val style = if (model.fittedText) fitStyle(caption, box.bottom - box.top) else caption
-            paintTopLeft(measurer, text, box.left.let { it * density }, box.top.let { it * density }, style)
+            paintInRow(measurer, text, box, caption)
         }
     }
     val dash = PathEffect.dashPathEffect(
@@ -348,12 +351,41 @@ private fun DrawScope.hatch(colors: OuraPalette, gap: Float, width: Float, alpha
     }
 }
 
-private fun DrawScope.fitStyle(style: TextStyle, boxHeightDp: Float): TextStyle {
-    val line = style.lineHeight.toPx()
-    val box = boxHeightDp * density
-    if (line <= 0f || box <= 0f || line <= box) return style
-    val scale = box / line
-    return style.copy(fontSize = style.fontSize * scale, lineHeight = style.lineHeight * scale)
+private fun oneByOneType(
+    measurer: TextMeasurer,
+    density: Density,
+    faces: List<TextStyle>,
+    caption: TextStyle,
+    headline: String,
+    captionText: String,
+): OneByOneType {
+    fun advance(style: TextStyle, text: String): Float {
+        if (text.isEmpty()) return 0f
+        val width = measurer.measure(text, style).size.width
+        return with(density) { width.toDp().value }
+    }
+    fun line(style: TextStyle): Float = with(density) { style.lineHeight.toDp().value }
+    return OneByOneType(
+        numberLines = faces.map { line(it) },
+        numberWidths = faces.map { advance(it, headline) },
+        captionLine = line(caption),
+        captionWidth = advance(caption, captionText),
+    )
+}
+
+private fun DrawScope.paintInRow(
+    measurer: TextMeasurer,
+    text: String,
+    box: MarkRect,
+    style: TextStyle,
+) {
+    val left = box.left * density
+    val top = box.top * density
+    val right = box.right * density
+    val bottom = box.bottom * density
+    clipRect(left, top, right, bottom) {
+        paintTopLeft(measurer, text, left, top, style)
+    }
 }
 
 private fun DrawScope.paintTopLeft(

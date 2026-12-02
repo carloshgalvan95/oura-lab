@@ -6,6 +6,8 @@ import lab.oura.app.chart.ColumnsFootprint
 import lab.oura.app.chart.ColumnsLayout
 import lab.oura.app.chart.LabelBox
 import lab.oura.app.chart.MarkRect
+import lab.oura.app.chart.ONE_BY_ONE_MIN_PLOT
+import lab.oura.app.chart.OneByOneType
 import lab.oura.app.chart.formatMark
 import lab.oura.app.chart.keepLabels
 import lab.oura.app.chart.layoutColumns
@@ -189,28 +191,54 @@ class ChartLayoutTest {
         assertTrue(positive.columns.last().above)
         assertFalse(negative.columns.last().above)
         assertEquals(formatMark(0.7f), positive.headline)
-        assertFalse(positive.fittedText)
         assertEquals(formatMark(-0.8f), negative.headline)
-        val cramped = layoutColumns(
-            listOf(-0.2f, 0.4f, 0.7f),
-            days,
-            9,
-            true,
-            140f,
-            48f,
-            ColumnsFootprint.ONE_BY_ONE,
+        assertEquals("Last night", positive.caption)
+    }
+
+    /**
+     * Screenshot goldens record whatever was drawn, including a number that covers
+     * the caption and the bars. This geometry check is the gate.
+     */
+    @Test
+    fun oneByOneRowsStayApartAtEveryTile() {
+        val days = (1..7).map { "2024-06-0$it" }
+        val normal = loadColumns("normal_day.json")
+        val early = loadColumns("early_signal.json")
+        val sets = listOf(
+            Sample("normal", normal.first, normal.second, normal.third, false),
+            Sample("early", early.first, early.second, early.third, true),
+            Sample("positive", listOf(-0.2f, 0.4f, 0.7f), days, 28, false),
+            Sample("negative", listOf(0.4f, -0.2f, -0.8f), days, 28, false),
+            Sample("zero", List(7) { 0f }, days, 28, false),
         )
-        assertTrue(cramped.fittedText)
-        assertTrue(cramped.numberBox!!.bottom - cramped.numberBox.top > cramped.captionBox!!.bottom - cramped.captionBox.top)
-        listOf(positive, negative, short, zeros, cramped).forEach { layout ->
-            val number = checkNotNull(layout.numberBox)
-            val caption = checkNotNull(layout.captionBox)
-            val textBottom = maxOf(number.bottom, caption.bottom)
-            layout.columns.forEach { column ->
-                assertTrue(textBottom <= column.top)
-                assertFalse(number.intersects(columnRect(column)))
+        columnTileBodies().forEach { body ->
+            sets.forEach { sample ->
+                val layout = layoutColumns(
+                    sample.values,
+                    sample.days,
+                    sample.n,
+                    sample.headerEarly,
+                    body.width,
+                    body.height,
+                    ColumnsFootprint.ONE_BY_ONE,
+                    body.type,
+                )
+                val where = "${body.name} ${sample.name}"
+                assertRowsApart(layout, body.width, body.height, body.type, where)
             }
         }
+        val portrait = layoutAt("portrait_normal", normal)
+        assertEquals(0, portrait.numberStep)
+        assertNull(portrait.caption)
+        val cover = layoutAt("cover_normal", normal)
+        assertEquals(0, cover.numberStep)
+        assertEquals("Last night", cover.caption)
+        val landscape = layoutAt("landscape_normal", normal)
+        assertEquals(0, landscape.numberStep)
+        assertEquals("Last night", landscape.caption)
+        val phone = layoutAt("phone_early", early)
+        assertNull(phone.caption)
+        assertEquals(1, phone.numberStep)
     }
 
     @Test
@@ -229,6 +257,69 @@ class ChartLayoutTest {
         assertNull(layout.endLabel)
         assertFalse(layout.early)
     }
+}
+
+private data class Sample(
+    val name: String,
+    val values: List<Float?>,
+    val days: List<String>,
+    val n: Int,
+    val headerEarly: Boolean,
+)
+
+private fun layoutAt(name: String, sample: Triple<List<Float?>, List<String>, Int>): ColumnsLayout {
+    val body = columnTileBodies().first { it.name == name }
+    return layoutColumns(
+        sample.first,
+        sample.second,
+        sample.third,
+        name.endsWith("early"),
+        body.width,
+        body.height,
+        ColumnsFootprint.ONE_BY_ONE,
+        body.type,
+    )
+}
+
+private fun loadColumns(name: String): Triple<List<Float?>, List<String>, Int> {
+    val block = parseSnapshot(File("../../tests/fixtures/api/$name").readText()).blocks.first { it.type == "columns" }
+    return Triple(block.balance, block.days, block.n)
+}
+
+private fun assertRowsApart(
+    layout: ColumnsLayout,
+    width: Float,
+    height: Float,
+    type: OneByOneType,
+    where: String,
+) {
+    val number = checkNotNull(layout.numberBox)
+    val step = layout.numberStep
+    assertEquals("$where number uses its token line", type.numberLines[step], number.bottom - number.top, 0.05f)
+    val rects = mutableListOf(number)
+    val caption = layout.captionBox
+    if (caption != null) {
+        assertEquals("$where caption uses its token line", type.captionLine, caption.bottom - caption.top, 0.05f)
+        assertEquals("$where caption keeps the large number", 0, step)
+        rects.add(caption)
+    }
+    assertTrue("$where has columns", layout.columns.isNotEmpty())
+    layout.columns.forEach { column -> rects.add(columnRect(column)) }
+    rects.forEach { rect ->
+        assertTrue("$where $rect inside", rect.left >= -0.05f && rect.top >= -0.05f)
+        assertTrue("$where $rect inside", rect.right <= width + 0.05f && rect.bottom <= height + 0.05f)
+    }
+    for (i in rects.indices) {
+        for (j in i + 1 until rects.size) {
+            assertFalse("$where overlap", rects[i].intersects(rects[j]))
+        }
+    }
+    val plot = height - layout.plotTop
+    val last = type.numberLines.lastIndex
+    assertTrue(
+        "$where column band $plot",
+        plot + 0.05f >= ONE_BY_ONE_MIN_PLOT || step == last,
+    )
 }
 
 private fun oneByOne(

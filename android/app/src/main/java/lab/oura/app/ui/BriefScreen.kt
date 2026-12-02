@@ -101,6 +101,7 @@ private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas) {
                     hero = slot.role == "hero",
                     sparkline = slot.role == "cell",
                     oneByOne = slot.role == "cell",
+                    chartTag = "chart-$index",
                 )
             }
         }
@@ -155,6 +156,7 @@ private fun Tile(
     hero: Boolean,
     sparkline: Boolean,
     oneByOne: Boolean,
+    chartTag: String,
 ) {
     val colors = LocalOuraPalette.current
     val stroke = if (selected) OuraLabStroke.DataSecondary else OuraLabStroke.Hairline
@@ -170,7 +172,7 @@ private fun Tile(
         Spacer(Modifier.height(OuraLabSpace.S))
         ChartBody(
             block,
-            Modifier.fillMaxWidth().weight(1f),
+            Modifier.fillMaxWidth().weight(1f).testTag(chartTag),
             hero = hero,
             sparkline = sparkline && block?.type == "line",
             footprint = if (oneByOne) ColumnsFootprint.ONE_BY_ONE else ColumnsFootprint.WIDE,

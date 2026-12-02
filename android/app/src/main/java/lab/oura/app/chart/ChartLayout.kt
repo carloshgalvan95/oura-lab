@@ -91,8 +91,22 @@ data class ColumnsLayout(
     val captionBox: MarkRect? = null,
     val headline: String? = null,
     val caption: String? = null,
-    val fittedText: Boolean = false,
+    val numberStep: Int = 0,
+    val plotTop: Float = 0f,
 )
+
+/** Line height and advance of the numeral tokens a 1x1 columns tile may use, largest first. */
+data class OneByOneType(
+    val numberLines: List<Float> = listOf(34f, 26f, 16f),
+    val numberWidths: List<Float> = listOf(72f, 54f, 28f),
+    val captionLine: Float = 20f,
+    val captionWidth: Float = 58f,
+)
+
+/** Minimum column band so a small value in the 7-night window stays visible. Matches space token S2xl. */
+const val ONE_BY_ONE_MIN_PLOT = 24f
+
+private const val ROW_GAP = 2f
 
 enum class ColumnsFootprint {
     ONE_BY_ONE,
@@ -262,6 +276,7 @@ fun layoutColumns(
     width: Float,
     height: Float,
     footprint: ColumnsFootprint = ColumnsFootprint.WIDE,
+    type: OneByOneType = OneByOneType(),
 ): ColumnsLayout {
     val limit = when (footprint) {
         ColumnsFootprint.ONE_BY_ONE -> 7
@@ -276,7 +291,7 @@ fun layoutColumns(
         return ColumnsLayout(true, early, hollow, emptyList(), 0f, emptyList(), null, emptyList(), weekends)
     }
     if (footprint == ColumnsFootprint.ONE_BY_ONE) {
-        return layoutOneByOne(present, early, hollow, weekends, width, height)
+        return layoutOneByOne(present, early, hollow, weekends, width, height, type)
     }
     val labelText = formatMark(present.last().second)
     val labelW = labelText.length * 8f + 4f
@@ -353,41 +368,51 @@ private fun layoutOneByOne(
     weekends: List<Int>,
     width: Float,
     height: Float,
+    type: OneByOneType,
 ): ColumnsLayout {
     val last = present.last()
     val headline = formatMark(last.second)
-    val caption = "Last night"
     val padLeft = 2f
     val padRight = 2f
-    val padTop = 2f
-    val plotBottom = height - 2f
-    val room = (plotBottom - padTop).coerceAtLeast(0f)
-    val numberH: Float
-    val captionH: Float
-    val gap: Float
-    val fittedText: Boolean
-    if (room < 52f) {
-        val plot = min(10f, room * 0.24f)
-        val captionShare = min(13f, room * 0.28f)
-        val gapShare = min(3f, (room - plot - captionShare).coerceAtLeast(0f))
-        captionH = captionShare
-        gap = gapShare
-        numberH = (room - plot - captionH - gap).coerceAtLeast(0f)
-        fittedText = true
-    } else {
-        val minPlot = (height * 0.42f).coerceAtMost(room).coerceAtLeast(0f)
-        val available = (room - minPlot).coerceAtLeast(0f)
-        numberH = min(32f, available * 0.55f)
-        captionH = min(16f, available * 0.3f)
-        gap = min(6f, (available - numberH - captionH).coerceAtLeast(0f))
-        fittedText = false
+    val innerW = (width - padLeft - padRight).coerceAtLeast(0f)
+    val room = height.coerceAtLeast(0f)
+    val lines = type.numberLines
+    val widths = type.numberWidths
+    var step = -1
+    var showCaption = false
+    if (lines.isNotEmpty() && widths.firstOrNull() != null &&
+        lines[0] + ROW_GAP + type.captionLine + ROW_GAP + ONE_BY_ONE_MIN_PLOT <= room &&
+        widths[0] <= innerW && type.captionWidth <= innerW
+    ) {
+        step = 0
+        showCaption = true
     }
-    val captionTop = padTop + numberH
-    val plotTop = captionTop + captionH + gap
+    if (step < 0) {
+        for (index in lines.indices) {
+            val advance = widths.getOrElse(index) { innerW + 1f }
+            if (lines[index] + ROW_GAP + ONE_BY_ONE_MIN_PLOT <= room && advance <= innerW) {
+                step = index
+                break
+            }
+        }
+    }
+    if (step < 0) {
+        val fits = lines.indices.lastOrNull { index ->
+            val advance = widths.getOrElse(index) { innerW + 1f }
+            lines[index] + ROW_GAP <= room && advance <= innerW
+        }
+        step = fits ?: (lines.size - 1).coerceAtLeast(0)
+    }
+    val tokenLine = lines.getOrElse(step) { 0f }
+    val numberH = min(tokenLine, room)
+    val captionH = if (showCaption) type.captionLine else 0f
+    val textBottom = numberH + if (showCaption) ROW_GAP + captionH else 0f
+    val plotTop = min(textBottom + if (textBottom < room) ROW_GAP else 0f, room)
+    val plotBottom = room
     val columnRight = width - padRight
     val peak = present.maxOf { abs(it.second) }.coerceAtLeast(0.01f) * 1.1f
-    val slot = (columnRight - padLeft) / present.size
-    val bar = min(slot * 0.72f, slot - 1f).coerceAtLeast(3f)
+    val slot = if (present.isEmpty()) 0f else (columnRight - padLeft) / present.size
+    val bar = if (slot <= 1f) slot else min(slot * 0.72f, slot - 1f)
     fun yOf(value: Float): Float = scale(value, -peak, peak, plotBottom, plotTop)
     val zero = yOf(0f)
     val columns = present.mapIndexed { slotIndex, (index, value) ->
@@ -406,10 +431,15 @@ private fun layoutOneByOne(
             weekend = index in weekends,
         )
     }
-    val numberW = headline.length * 10f + 4f
-    val captionW = caption.length * 7f + 4f
-    val numberBox = MarkRect(padLeft, padTop, padLeft + numberW, padTop + numberH)
-    val captionBox = MarkRect(padLeft, captionTop, padLeft + captionW, captionTop + captionH)
+    val numberW = min(widths.getOrElse(step) { 0f }, innerW)
+    val numberBox = MarkRect(padLeft, 0f, padLeft + numberW, numberH)
+    val captionBox = if (showCaption) {
+        val captionW = min(type.captionWidth, innerW)
+        val top = numberH + ROW_GAP
+        MarkRect(padLeft, top, padLeft + captionW, top + captionH)
+    } else {
+        null
+    }
     return ColumnsLayout(
         empty = false,
         early = early,
@@ -425,8 +455,9 @@ private fun layoutOneByOne(
         numberBox = numberBox,
         captionBox = captionBox,
         headline = headline,
-        caption = caption,
-        fittedText = fittedText,
+        caption = if (showCaption) "Last night" else null,
+        numberStep = step,
+        plotTop = plotTop,
     )
 }
 
