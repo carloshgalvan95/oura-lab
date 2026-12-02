@@ -24,6 +24,16 @@ def outputs() -> list[Path]:
         DESIGN / "tokens" / "design-tokens.json",
         DESIGN / "tokens" / "tokens.css",
         DESIGN / "tokens" / "OuraLabTokens.kt",
+        ROOT
+        / "android"
+        / "app"
+        / "src"
+        / "main"
+        / "java"
+        / "lab"
+        / "oura"
+        / "design"
+        / "OuraLabTokens.kt",
         DESIGN / "palette" / "contrast.json",
         DESIGN / "palette" / "contrast_report.md",
     ]

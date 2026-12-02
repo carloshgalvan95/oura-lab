@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -107,4 +108,18 @@ def test_visual_manifest_matches_files() -> None:
             if path.is_file():
                 digest = hashlib.sha256(path.read_bytes()).hexdigest()
                 expected.append(f"{digest}  {path.relative_to(DESIGN).as_posix()}")
+    generated = (
+        ROOT
+        / "android"
+        / "app"
+        / "src"
+        / "main"
+        / "java"
+        / "lab"
+        / "oura"
+        / "design"
+        / "OuraLabTokens.kt"
+    )
+    digest = hashlib.sha256(generated.read_bytes()).hexdigest()
+    expected.append(f"{digest}  {Path(os.path.relpath(generated, DESIGN)).as_posix()}")
     assert manifest == expected

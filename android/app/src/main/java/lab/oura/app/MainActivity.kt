@@ -1,0 +1,54 @@
+package lab.oura.app
+
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.window.layout.WindowInfoTracker
+import lab.oura.app.snapshot.AssetSnapshotSource
+import lab.oura.app.ui.BriefScreenThemed
+
+class MainActivity : ComponentActivity() {
+    private lateinit var windowInfo: WindowInfoTracker
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        windowInfo = WindowInfoTracker.getOrCreate(this)
+        setContent { BriefHost() }
+    }
+}
+
+@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
+@Composable
+private fun BriefHost() {
+    val context = LocalContext.current
+    val snapshot = remember {
+        AssetSnapshotSource(context.assets).load("normal_day.json")
+    }
+    val reduced = remember {
+        Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        ) == 0f
+    }
+    val measured = LocalConfiguration.current.screenWidthDp
+    val width = when (calculateWindowSizeClass(context as ComponentActivity).widthSizeClass) {
+        WindowWidthSizeClass.Compact -> measured.coerceAtMost(599)
+        WindowWidthSizeClass.Medium -> measured.coerceIn(600, 839)
+        else -> measured.coerceAtLeast(840)
+    }
+    BriefScreenThemed(
+        snapshot = snapshot,
+        widthDp = width,
+        dark = false,
+        reducedMotion = reduced,
+    )
+}

@@ -1,0 +1,346 @@
+package lab.oura.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import java.time.LocalDate
+import lab.oura.app.snapshot.ChartBlock
+import lab.oura.app.snapshot.Snapshot
+import lab.oura.design.OuraLabRadius
+import lab.oura.design.OuraLabSizeClass
+import lab.oura.design.OuraLabSpace
+import lab.oura.design.OuraLabStroke
+
+@Composable
+fun BriefScreenThemed(
+    snapshot: Snapshot,
+    widthDp: Int,
+    dark: Boolean,
+    reducedMotion: Boolean,
+) {
+    val canvas = trayCanvas(widthDp)
+    val size = OuraLabSizeClass.fromWidth(widthDp.toFloat())
+    OuraTheme(dark = dark, typeBase = size.typeBase, reducedMotion = reducedMotion) {
+        BriefTray(snapshot = snapshot, canvas = canvas)
+    }
+}
+
+@Composable
+private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas) {
+    val earlyPhone = canvas == TrayCanvas.PHONE && snapshot.blocks.firstOrNull()?.early == true
+    val tiles = placedTiles(canvas, snapshot.blocks.size, earlyPhone && !snapshot.meta.quiet)
+    val kicker = if (snapshot.meta.quiet || !earlyPhone) kickerLine(snapshot) else "Signals"
+    val kickerBox = kickerBox(canvas)
+    val titleBox = titleBox(canvas)
+    Box(Modifier.fillMaxSize().testTag("tray")) {
+        BasicText(
+            text = kicker,
+            style = LocalOuraType.current.caption.copy(color = LocalOuraPalette.current.ink3),
+            modifier = Modifier.offset(kickerBox.x.trayDp(), kickerBox.y.trayDp()).width(kickerBox.w.trayDp()),
+        )
+        BasicText(
+            text = snapshot.verdict.line,
+            style = titleStyle(canvas),
+            maxLines = 3,
+            modifier = Modifier
+                .offset(titleBox.x.trayDp(), titleBox.y.trayDp())
+                .width(titleBox.w.trayDp())
+                .height(titleBox.h.trayDp()),
+        )
+        if (snapshot.meta.quiet) {
+            val well = tiles.firstOrNull() ?: quietWell(canvas)
+            RakedEmpty(
+                Modifier.offset(well.x.trayDp(), well.y.trayDp()).size(well.w.trayDp(), well.h.trayDp()),
+            )
+            return@Box
+        }
+        if (earlyPhone) {
+            EarlyChip(
+                Modifier.offset(
+                    BriefGeometry.phoneEarlyChip.x.trayDp(),
+                    BriefGeometry.phoneEarlyChip.y.trayDp(),
+                ),
+            )
+        }
+        tiles.forEachIndexed { index, slot ->
+            val block = snapshot.blocks.getOrNull(index)
+            val frame = Modifier
+                .offset(slot.x.trayDp(), slot.y.trayDp())
+                .size(slot.w.trayDp(), slot.h.trayDp())
+                .testTag("tile-$index")
+            when {
+                slot.role == "detail" -> DetailPane(snapshot.blocks.first(), snapshot.verdict.line, frame)
+                canvas == TrayCanvas.PORTRAIT && slot.role == "hero" -> PortraitHero(block, frame)
+                else -> Tile(
+                    block,
+                    frame,
+                    selected = canvas == TrayCanvas.LANDSCAPE && slot.role == "hero",
+                    stacked = slot.w <= 160,
+                )
+            }
+        }
+        val note = when {
+            canvas != TrayCanvas.PHONE -> null
+            earlyPhone -> BriefGeometry.phoneEarlyNote
+            else -> BriefGeometry.phoneNote
+        }
+        if (note != null) {
+            BasicText(
+                text = "An association, not a cause.",
+                style = LocalOuraType.current.annotation.copy(color = LocalOuraPalette.current.ink2),
+                modifier = Modifier.offset(note.x.trayDp(), note.y.trayDp()).width(note.w.trayDp()),
+            )
+        }
+    }
+}
+
+@Composable
+private fun titleStyle(canvas: TrayCanvas) = when (canvas) {
+    TrayCanvas.PORTRAIT -> LocalOuraType.current.display.copy(color = LocalOuraPalette.current.ink)
+    else -> LocalOuraType.current.titleScreen.copy(color = LocalOuraPalette.current.ink)
+}
+
+private fun kickerBox(canvas: TrayCanvas): TraySlot = when (canvas) {
+    TrayCanvas.PHONE -> BriefGeometry.phoneKicker
+    TrayCanvas.COVER -> BriefGeometry.coverKicker
+    TrayCanvas.PORTRAIT -> BriefGeometry.portraitKicker
+    TrayCanvas.LANDSCAPE -> BriefGeometry.landscapeKicker
+}
+
+private fun titleBox(canvas: TrayCanvas): TraySlot = when (canvas) {
+    TrayCanvas.PHONE -> BriefGeometry.phoneTitle
+    TrayCanvas.COVER -> BriefGeometry.coverTitle
+    TrayCanvas.PORTRAIT -> BriefGeometry.portraitTitle
+    TrayCanvas.LANDSCAPE -> BriefGeometry.landscapeTitle
+}
+
+private fun quietWell(canvas: TrayCanvas): TraySlot = when (canvas) {
+    TrayCanvas.PHONE -> BriefGeometry.phoneNormal.first()
+    TrayCanvas.COVER -> BriefGeometry.cover.first()
+    TrayCanvas.PORTRAIT -> BriefGeometry.portrait.first()
+    TrayCanvas.LANDSCAPE -> BriefGeometry.landscape.first()
+}
+
+@Composable
+private fun Tile(block: ChartBlock?, modifier: Modifier, selected: Boolean, stacked: Boolean) {
+    val colors = LocalOuraPalette.current
+    val stroke = if (selected) OuraLabStroke.DataSecondary else OuraLabStroke.Hairline
+    val strokeColor = if (selected) colors.ink else colors.hairline
+    Column(
+        modifier
+            .clip(RoundedCornerShape(OuraLabRadius.Tile))
+            .background(colors.tile)
+            .border(stroke, strokeColor, RoundedCornerShape(OuraLabRadius.Tile))
+            .padding(OuraLabSpace.TilePadding),
+    ) {
+        Header(block, stacked)
+        Spacer(Modifier.height(OuraLabSpace.S))
+        EmptyFrame(Modifier.fillMaxWidth().weight(1f))
+    }
+}
+
+@Composable
+private fun PortraitHero(block: ChartBlock?, modifier: Modifier) {
+    val colors = LocalOuraPalette.current
+    Column(
+        modifier
+            .clip(RoundedCornerShape(OuraLabRadius.Tile))
+            .background(colors.tile)
+            .border(OuraLabStroke.Hairline, colors.hairline, RoundedCornerShape(OuraLabRadius.Tile))
+            .padding(OuraLabSpace.TilePadding),
+    ) {
+        Header(block, stacked = false)
+        Spacer(Modifier.height(OuraLabSpace.S))
+        Row(Modifier.fillMaxWidth().weight(1f)) {
+            Column(Modifier.width(156.trayDp())) {
+                EmptyFrame(Modifier.fillMaxWidth().height(OuraLabSpace.S5xl))
+                Spacer(Modifier.height(OuraLabSpace.S))
+                BasicText(
+                    "Index today",
+                    style = LocalOuraType.current.caption.copy(color = colors.ink2),
+                )
+                Spacer(Modifier.height(OuraLabSpace.S))
+                BasicText(
+                    block?.let { "n ${it.n}" } ?: "",
+                    style = LocalOuraType.current.micro.copy(color = colors.ink3),
+                )
+            }
+            Spacer(Modifier.width(OuraLabSpace.S2xl))
+            EmptyFrame(Modifier.weight(1f).fillMaxHeight())
+        }
+    }
+}
+
+@Composable
+private fun DetailPane(block: ChartBlock, line: String, modifier: Modifier) {
+    val colors = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    Column(
+        modifier
+            .clip(RoundedCornerShape(OuraLabRadius.Tile))
+            .background(colors.tile)
+            .border(OuraLabStroke.Hairline, colors.hairline, RoundedCornerShape(OuraLabRadius.Tile))
+            .padding(OuraLabSpace.TilePadding),
+    ) {
+        Header(block, stacked = false)
+        Spacer(Modifier.height(OuraLabSpace.S))
+        BasicText(line, style = type.titleSection.copy(color = colors.ink), maxLines = 2)
+        Spacer(Modifier.height(OuraLabSpace.M))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Column {
+                EmptyFrame(Modifier.size(140.trayDp(), OuraLabSpace.S5xl))
+                BasicText("Index today", style = type.caption.copy(color = colors.ink2))
+            }
+            Spacer(Modifier.width(OuraLabSpace.L))
+            RangeControl()
+        }
+        Spacer(Modifier.height(OuraLabSpace.L))
+        EmptyFrame(Modifier.fillMaxWidth().height(250.trayDp()))
+        Spacer(Modifier.height(OuraLabSpace.M))
+        BasicText("n ${block.n}", style = type.micro.copy(color = colors.ink3))
+        Spacer(Modifier.height(OuraLabSpace.S))
+        BasicText(
+            "An association, not a cause.",
+            style = type.caption.copy(color = colors.ink2),
+        )
+    }
+}
+
+@Composable
+private fun RangeControl() {
+    val colors = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(OuraLabRadius.Full))
+            .background(colors.sunken)
+            .padding(OuraLabSpace.Xs),
+    ) {
+        listOf("1 wk" to false, "1 mo" to true, "3 mo" to false).forEach { (label, on) ->
+            BasicText(
+                label,
+                style = type.label.copy(color = if (on) colors.ink else colors.ink2),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(OuraLabRadius.Full))
+                    .background(if (on) colors.tile else colors.sunken)
+                    .padding(horizontal = OuraLabSpace.M, vertical = OuraLabSpace.Xs),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Header(block: ChartBlock?, stacked: Boolean) {
+    val colors = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    Column {
+        if (stacked) {
+            BasicText(
+                block?.let { labelFor(it.id) } ?: "",
+                style = type.label.copy(color = colors.ink2),
+                maxLines = 1,
+            )
+            if (block != null) {
+                BasicText("n ${block.n}", style = type.micro.copy(color = colors.ink3))
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(
+                    block?.let { labelFor(it.id) } ?: "",
+                    style = type.label.copy(color = colors.ink2),
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                )
+                if (block != null) {
+                    BasicText("n ${block.n}", style = type.micro.copy(color = colors.ink3))
+                }
+            }
+        }
+        if (block?.early == true) {
+            Spacer(Modifier.height(OuraLabSpace.Xs))
+            BasicText("Early signal", style = type.caption.copy(color = colors.ochre))
+        }
+    }
+}
+
+@Composable
+private fun EarlyChip(modifier: Modifier) {
+    val colors = LocalOuraPalette.current
+    BasicText(
+        "Early signal",
+        style = LocalOuraType.current.micro.copy(color = colors.ochre),
+        modifier = modifier
+            .border(OuraLabStroke.Hairline, colors.ochre, RoundedCornerShape(OuraLabRadius.Xs))
+            .padding(horizontal = OuraLabSpace.S, vertical = OuraLabSpace.Xs),
+    )
+}
+
+@Composable
+private fun EmptyFrame(modifier: Modifier) {
+    Box(
+        modifier
+            .clip(RoundedCornerShape(OuraLabRadius.Inner))
+            .background(LocalOuraPalette.current.sunken),
+    )
+}
+
+@Composable
+private fun RakedEmpty(modifier: Modifier) {
+    val colors = LocalOuraPalette.current
+    Column(modifier.padding(OuraLabSpace.TilePadding)) {
+        repeat(4) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(OuraLabStroke.Hairline)
+                    .background(colors.hairline),
+            )
+            Spacer(Modifier.height(OuraLabSpace.S))
+        }
+        Box(
+            Modifier
+                .size(OuraLabSpace.S2xl)
+                .clip(CircleShape)
+                .background(colors.clay),
+        )
+    }
+}
+
+internal fun kickerLine(snapshot: Snapshot): String {
+    val iso = snapshot.blocks.firstNotNullOfOrNull { block -> block.days.lastOrNull() } ?: return "This week"
+    val date = runCatching { LocalDate.parse(iso) }.getOrNull() ?: return "This week"
+    val dow = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")[date.dayOfWeek.value - 1]
+    val month = listOf(
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    )[date.monthValue - 1]
+    return "This week · $dow ${date.dayOfMonth} $month"
+}
+
+internal fun labelFor(id: String): String = when (id) {
+    "fatigue" -> "Recovery"
+    "weight" -> "Weight"
+    "stress_balance" -> "Balance"
+    "forest" -> "Associations"
+    "lagmap" -> "Lags"
+    "bands" -> "Bands"
+    else -> id
+}

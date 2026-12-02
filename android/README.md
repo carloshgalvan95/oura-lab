@@ -1,0 +1,34 @@
+# Android shell
+
+The app is a read-only brief tray. It draws no charts and it opens no network connection.
+
+## Build
+
+From `android/`:
+
+```
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:verifyRoborazziDebug
+```
+
+Java 21 and an Android SDK are required. `compileSdk` is 37.2. `targetSdk` is 37. `minSdk` is 33. `applicationId` is `lab.oura.app`. Do not commit `local.properties`, a keystore, or a signing config.
+
+`recordRoborazziDebug` rewrites the goldens under `app/src/test/snapshots/`. Record only when the layout change is intentional, then run verify twice.
+
+## What the module uses
+
+- Tokens come from `design/tokens/design-tokens.json`. `design/tools/build_tokens.py` writes `app/src/main/java/lab/oura/design/OuraLabTokens.kt`. Do not edit that file by hand.
+- Fonts are copied at build time from `design/fonts/`. The SIL OFL texts are packaged as assets. The font files are not copied into git a second time.
+- Snapshot fixtures are the JSON files in `tests/fixtures/api/`, read as assets. The app does not cache them. The Kotlin package is `lab.oura.app.snapshot`. A directory named `data` is ignored everywhere in this repository, so the sources are not stored under that name.
+- Unknown JSON keys are ignored. A block whose type is not one of the six chart types is skipped.
+- Text in the app is English. The design mocks are Spanish specimens and are not the strings this app shows.
+
+## Screens
+
+One screen, the brief. Tile positions are the footprints in the mock HTML, checked by `TrayBoundsTest`.
+
+- Phone artboard, also used on the 393 dp frame: kicker, title, a 320 by 320 hero, a 152 tile, and the note. The 393 frame does not stretch those tiles. Early signal uses the three tiles from mock 03.
+- Fold8 cover, 475: kicker, title, a 434 by 209 hero, and two 209 tiles. No note.
+- Inner portrait A, 704: kicker, title, a 656 by 302 hero, a 48 dp crease gap, four 152 tiles, then 320 by 152 tiles. A slot with no block is left out.
+- Inner landscape A, 933: left pane is the title, a 418 by 201 hero, and two 201 tiles. A 48 dp gap sits on the hinge. The right pane is the detail of the hero.
+- Status and the glass tab bar are not drawn. Their vertical space stays empty.
+- Quiet days keep the kicker and the title, and draw the raked empty state in the hero footprint. Tile bodies stay empty frames.
