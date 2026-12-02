@@ -1,0 +1,567 @@
+{
+  "method": "WCAG 2.x relative luminance, sRGB; AA text 4.5:1 (large text 3:1); non-text graphics 3:1 (SC 1.4.11)",
+  "themes": {
+    "light": {
+      "palette": {
+        "ground": "#F4F0E8",
+        "tile": "#ECE6DA",
+        "sunken": "#E2DACB",
+        "hairline": "#D9D1C1",
+        "ink": "#2B2A27",
+        "ink-2": "#5E5A52",
+        "ink-3": "#625D55",
+        "stone": "#77716A",
+        "moss": "#4E5B49",
+        "clay": "#9A5B3A",
+        "indigo": "#3F5A73",
+        "ochre": "#8F6A1F",
+        "sand": "#B39A72",
+        "glass-tint": "#F4F0E8"
+      },
+      "checks": [
+        {
+          "kind": "text",
+          "fg": "ink",
+          "bg": "ground",
+          "fg_hex": "#2B2A27",
+          "bg_hex": "#F4F0E8",
+          "ratio": 12.63,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ink",
+          "bg": "tile",
+          "fg_hex": "#2B2A27",
+          "bg_hex": "#ECE6DA",
+          "ratio": 11.55,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ink",
+          "bg": "sunken",
+          "fg_hex": "#2B2A27",
+          "bg_hex": "#E2DACB",
+          "ratio": 10.34,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ink-2",
+          "bg": "ground",
+          "fg_hex": "#5E5A52",
+          "bg_hex": "#F4F0E8",
+          "ratio": 6.04,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ink-2",
+          "bg": "tile",
+          "fg_hex": "#5E5A52",
+          "bg_hex": "#ECE6DA",
+          "ratio": 5.52,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ink-2",
+          "bg": "sunken",
+          "fg_hex": "#5E5A52",
+          "bg_hex": "#E2DACB",
+          "ratio": 4.94,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ink-3",
+          "bg": "ground",
+          "fg_hex": "#625D55",
+          "bg_hex": "#F4F0E8",
+          "ratio": 5.74,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ink-3",
+          "bg": "tile",
+          "fg_hex": "#625D55",
+          "bg_hex": "#ECE6DA",
+          "ratio": 5.25,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ink-3",
+          "bg": "sunken",
+          "fg_hex": "#625D55",
+          "bg_hex": "#E2DACB",
+          "ratio": 4.7,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "moss",
+          "bg": "ground",
+          "fg_hex": "#4E5B49",
+          "bg_hex": "#F4F0E8",
+          "ratio": 6.33,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "moss",
+          "bg": "tile",
+          "fg_hex": "#4E5B49",
+          "bg_hex": "#ECE6DA",
+          "ratio": 5.79,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "moss",
+          "bg": "sunken",
+          "fg_hex": "#4E5B49",
+          "bg_hex": "#E2DACB",
+          "ratio": 5.19,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "clay",
+          "bg": "ground",
+          "fg_hex": "#9A5B3A",
+          "bg_hex": "#F4F0E8",
+          "ratio": 4.7,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "clay",
+          "bg": "tile",
+          "fg_hex": "#9A5B3A",
+          "bg_hex": "#ECE6DA",
+          "ratio": 4.3,
+          "status": "AA-large-only"
+        },
+        {
+          "kind": "text",
+          "fg": "clay",
+          "bg": "sunken",
+          "fg_hex": "#9A5B3A",
+          "bg_hex": "#E2DACB",
+          "ratio": 3.85,
+          "status": "AA-large-only"
+        },
+        {
+          "kind": "text",
+          "fg": "indigo",
+          "bg": "ground",
+          "fg_hex": "#3F5A73",
+          "bg_hex": "#F4F0E8",
+          "ratio": 6.32,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "indigo",
+          "bg": "tile",
+          "fg_hex": "#3F5A73",
+          "bg_hex": "#ECE6DA",
+          "ratio": 5.78,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "indigo",
+          "bg": "sunken",
+          "fg_hex": "#3F5A73",
+          "bg_hex": "#E2DACB",
+          "ratio": 5.18,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ochre",
+          "bg": "ground",
+          "fg_hex": "#8F6A1F",
+          "bg_hex": "#F4F0E8",
+          "ratio": 4.35,
+          "status": "AA-large-only"
+        },
+        {
+          "kind": "text",
+          "fg": "ochre",
+          "bg": "tile",
+          "fg_hex": "#8F6A1F",
+          "bg_hex": "#ECE6DA",
+          "ratio": 3.98,
+          "status": "AA-large-only"
+        },
+        {
+          "kind": "text",
+          "fg": "ochre",
+          "bg": "sunken",
+          "fg_hex": "#8F6A1F",
+          "bg_hex": "#E2DACB",
+          "ratio": 3.56,
+          "status": "AA-large-only"
+        },
+        {
+          "kind": "graphic",
+          "fg": "ink",
+          "bg": "tile",
+          "fg_hex": "#2B2A27",
+          "bg_hex": "#ECE6DA",
+          "ratio": 11.55,
+          "status": "pass-3:1"
+        },
+        {
+          "kind": "graphic",
+          "fg": "stone",
+          "bg": "tile",
+          "fg_hex": "#77716A",
+          "bg_hex": "#ECE6DA",
+          "ratio": 3.88,
+          "status": "pass-3:1"
+        },
+        {
+          "kind": "graphic",
+          "fg": "moss",
+          "bg": "tile",
+          "fg_hex": "#4E5B49",
+          "bg_hex": "#ECE6DA",
+          "ratio": 5.79,
+          "status": "pass-3:1"
+        },
+        {
+          "kind": "graphic",
+          "fg": "clay",
+          "bg": "tile",
+          "fg_hex": "#9A5B3A",
+          "bg_hex": "#ECE6DA",
+          "ratio": 4.3,
+          "status": "pass-3:1"
+        },
+        {
+          "kind": "graphic",
+          "fg": "indigo",
+          "bg": "tile",
+          "fg_hex": "#3F5A73",
+          "bg_hex": "#ECE6DA",
+          "ratio": 5.78,
+          "status": "pass-3:1"
+        },
+        {
+          "kind": "graphic",
+          "fg": "sand",
+          "bg": "tile",
+          "fg_hex": "#B39A72",
+          "bg_hex": "#ECE6DA",
+          "ratio": 2.17,
+          "status": "fill-only"
+        },
+        {
+          "kind": "graphic",
+          "fg": "ochre",
+          "bg": "tile",
+          "fg_hex": "#8F6A1F",
+          "bg_hex": "#ECE6DA",
+          "ratio": 3.98,
+          "status": "pass-3:1"
+        },
+        {
+          "kind": "graphic",
+          "fg": "ink-3",
+          "bg": "tile",
+          "fg_hex": "#625D55",
+          "bg_hex": "#ECE6DA",
+          "ratio": 5.25,
+          "status": "pass-3:1"
+        }
+      ]
+    },
+    "dark": {
+      "palette": {
+        "ground": "#1C1B19",
+        "tile": "#262421",
+        "sunken": "#302D29",
+        "hairline": "#3A3733",
+        "ink": "#EAE5DC",
+        "ink-2": "#B5AEA2",
+        "ink-3": "#9A9488",
+        "stone": "#A39D91",
+        "moss": "#9DAE92",
+        "clay": "#D08A5C",
+        "indigo": "#8FAAC4",
+        "ochre": "#D0A754",
+        "sand": "#A48D67",
+        "glass-tint": "#262421"
+      },
+      "checks": [
+        {
+          "kind": "text",
+          "fg": "ink",
+          "bg": "ground",
+          "fg_hex": "#EAE5DC",
+          "bg_hex": "#1C1B19",
+          "ratio": 13.72,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ink",
+          "bg": "tile",
+          "fg_hex": "#EAE5DC",
+          "bg_hex": "#262421",
+          "ratio": 12.34,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ink",
+          "bg": "sunken",
+          "fg_hex": "#EAE5DC",
+          "bg_hex": "#302D29",
+          "ratio": 10.92,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ink-2",
+          "bg": "ground",
+          "fg_hex": "#B5AEA2",
+          "bg_hex": "#1C1B19",
+          "ratio": 7.82,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ink-2",
+          "bg": "tile",
+          "fg_hex": "#B5AEA2",
+          "bg_hex": "#262421",
+          "ratio": 7.03,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ink-2",
+          "bg": "sunken",
+          "fg_hex": "#B5AEA2",
+          "bg_hex": "#302D29",
+          "ratio": 6.22,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ink-3",
+          "bg": "ground",
+          "fg_hex": "#9A9488",
+          "bg_hex": "#1C1B19",
+          "ratio": 5.71,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ink-3",
+          "bg": "tile",
+          "fg_hex": "#9A9488",
+          "bg_hex": "#262421",
+          "ratio": 5.13,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ink-3",
+          "bg": "sunken",
+          "fg_hex": "#9A9488",
+          "bg_hex": "#302D29",
+          "ratio": 4.54,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "moss",
+          "bg": "ground",
+          "fg_hex": "#9DAE92",
+          "bg_hex": "#1C1B19",
+          "ratio": 7.3,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "moss",
+          "bg": "tile",
+          "fg_hex": "#9DAE92",
+          "bg_hex": "#262421",
+          "ratio": 6.56,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "moss",
+          "bg": "sunken",
+          "fg_hex": "#9DAE92",
+          "bg_hex": "#302D29",
+          "ratio": 5.81,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "clay",
+          "bg": "ground",
+          "fg_hex": "#D08A5C",
+          "bg_hex": "#1C1B19",
+          "ratio": 6.12,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "clay",
+          "bg": "tile",
+          "fg_hex": "#D08A5C",
+          "bg_hex": "#262421",
+          "ratio": 5.51,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "clay",
+          "bg": "sunken",
+          "fg_hex": "#D08A5C",
+          "bg_hex": "#302D29",
+          "ratio": 4.87,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "indigo",
+          "bg": "ground",
+          "fg_hex": "#8FAAC4",
+          "bg_hex": "#1C1B19",
+          "ratio": 7.14,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "indigo",
+          "bg": "tile",
+          "fg_hex": "#8FAAC4",
+          "bg_hex": "#262421",
+          "ratio": 6.42,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "indigo",
+          "bg": "sunken",
+          "fg_hex": "#8FAAC4",
+          "bg_hex": "#302D29",
+          "ratio": 5.68,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ochre",
+          "bg": "ground",
+          "fg_hex": "#D0A754",
+          "bg_hex": "#1C1B19",
+          "ratio": 7.65,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ochre",
+          "bg": "tile",
+          "fg_hex": "#D0A754",
+          "bg_hex": "#262421",
+          "ratio": 6.88,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ochre",
+          "bg": "sunken",
+          "fg_hex": "#D0A754",
+          "bg_hex": "#302D29",
+          "ratio": 6.09,
+          "status": "AA"
+        },
+        {
+          "kind": "graphic",
+          "fg": "ink",
+          "bg": "tile",
+          "fg_hex": "#EAE5DC",
+          "bg_hex": "#262421",
+          "ratio": 12.34,
+          "status": "pass-3:1"
+        },
+        {
+          "kind": "graphic",
+          "fg": "stone",
+          "bg": "tile",
+          "fg_hex": "#A39D91",
+          "bg_hex": "#262421",
+          "ratio": 5.74,
+          "status": "pass-3:1"
+        },
+        {
+          "kind": "graphic",
+          "fg": "moss",
+          "bg": "tile",
+          "fg_hex": "#9DAE92",
+          "bg_hex": "#262421",
+          "ratio": 6.56,
+          "status": "pass-3:1"
+        },
+        {
+          "kind": "graphic",
+          "fg": "clay",
+          "bg": "tile",
+          "fg_hex": "#D08A5C",
+          "bg_hex": "#262421",
+          "ratio": 5.51,
+          "status": "pass-3:1"
+        },
+        {
+          "kind": "graphic",
+          "fg": "indigo",
+          "bg": "tile",
+          "fg_hex": "#8FAAC4",
+          "bg_hex": "#262421",
+          "ratio": 6.42,
+          "status": "pass-3:1"
+        },
+        {
+          "kind": "graphic",
+          "fg": "sand",
+          "bg": "tile",
+          "fg_hex": "#A48D67",
+          "bg_hex": "#262421",
+          "ratio": 4.85,
+          "status": "pass-3:1"
+        },
+        {
+          "kind": "graphic",
+          "fg": "ochre",
+          "bg": "tile",
+          "fg_hex": "#D0A754",
+          "bg_hex": "#262421",
+          "ratio": 6.88,
+          "status": "pass-3:1"
+        },
+        {
+          "kind": "graphic",
+          "fg": "ink-3",
+          "bg": "tile",
+          "fg_hex": "#9A9488",
+          "bg_hex": "#262421",
+          "ratio": 5.13,
+          "status": "pass-3:1"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oura Lab, zen motion demo</title>
+<link rel="stylesheet" href="../tokens/tokens.css">
+<style>
+@font-face{font-family:"Shippori Mincho";src:url("../fonts/ShipporiMincho-Medium-latin.ttf");font-weight:500}
+@font-face{font-family:"Schibsted Grotesk";src:url("../fonts/SchibstedGrotesk-VF.ttf");font-weight:400 900}
+/* Manual reduced-motion switch, same values as the prefers-reduced-motion block in tokens.css */
+html.reduced{--ol-dur-rake-sweep:0ms;--ol-dur-rake-draw:0ms;--ol-dur-ripple:0ms;--ol-dur-bloom:120ms;--ol-dur-bloom-pane:120ms;
+  --ol-dur-mist-in:120ms;--ol-dur-out:120ms;--ol-dur-sheet:120ms;--ol-dur-spring-stone:120ms;--ol-dur-spring-reflow:120ms;
+  --ol-dur-stone-stagger:0ms;--ol-dur-rake-stagger:0ms;--ol-dur-ripple-stagger:0ms}
+body{margin:0;background:var(--ol-sunken);color:var(--ol-ink);font-family:"Schibsted Grotesk",system-ui,sans-serif}
+.wrap{display:grid;grid-template-columns:340px 1fr;gap:40px;padding:40px 48px;align-items:start}
+h1{font-family:"Shippori Mincho",serif;font-weight:500;font-size:28px;line-height:36px;margin:0 0 6px}
+p.sub{font-size:14px;line-height:21px;color:var(--ol-ink-2);margin:0 0 20px}
+.ctl button,.ctl label{font:500 14px/20px "Schibsted Grotesk";display:flex;justify-content:space-between;align-items:center;width:100%;
+  text-align:left;background:var(--ol-tile);color:var(--ol-ink);border:1px solid var(--ol-hairline);border-radius:12px;padding:10px 14px;margin:0 0 8px;cursor:pointer;box-sizing:border-box}
+.ctl button span,.ctl label span{color:var(--ol-ink-3);font-size:12px;font-feature-settings:"tnum"}
+.ctl button:focus-visible{outline:2px solid var(--ol-ink);outline-offset:2px}
+.ctl h2{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--ol-ink-3);margin:18px 0 8px}
+.note{font-size:12px;line-height:18px;color:var(--ol-ink-3);margin-top:14px}
+.stage{display:flex;flex-direction:column;gap:12px}
+.device{position:relative;width:360px;height:720px;background:var(--ol-ground);border-radius:28px;outline:1px solid var(--ol-hairline);overflow:hidden}
+.head{position:absolute;left:20px;right:20px;top:28px}
+.head small{font-size:13px;color:var(--ol-ink-2)}
+.head h3{font-family:"Shippori Mincho",serif;font-weight:500;font-size:26px;line-height:34px;margin:6px 0 0}
+.tile{position:absolute;background:var(--ol-tile);border-radius:28px;border:1px solid var(--ol-hairline);box-sizing:border-box;padding:18px 20px;overflow:hidden;cursor:pointer}
+.tile .lab{font-size:13px;color:var(--ol-ink-2);display:flex;justify-content:space-between}
+.tile .num{font-size:28px;line-height:34px;font-weight:500;margin-top:6px}
+.tile .num small{font-size:13px;color:var(--ol-ink-3);margin-left:3px}
+.tile svg{position:absolute;left:20px;right:20px;bottom:18px}
+.rake{stroke:var(--ol-hairline);stroke-width:1;transform-box:fill-box;transform-origin:left center}
+.series{fill:none;stroke:var(--ol-moss);stroke-width:2;stroke-linecap:round}
+.stone{fill:var(--ol-ink)}
+.ring{fill:none;stroke:var(--ol-ink);stroke-width:1;opacity:0}
+.nav{position:absolute;left:50%;transform:translateX(-50%);bottom:28px;height:56px;width:300px;border-radius:28px;display:flex;justify-content:space-around;align-items:center;
+  background:var(--ol-glass);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--ol-glass-border)}
+.nav a{font-size:14px;color:var(--ol-ink-2);cursor:pointer;padding:6px 4px}
+.nav a.on{color:var(--ol-ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--ol-ink)}
+.detail{position:absolute;inset:0;background:var(--ol-tile);display:none;padding:28px 24px;box-sizing:border-box}
+.detail h3{font-family:"Shippori Mincho",serif;font-weight:500;font-size:24px;line-height:32px;margin:8px 0 0}
+.detail .back{font-size:13px;color:var(--ol-ink-2);cursor:pointer}
+.legend{font-size:12px;color:var(--ol-ink-3)}
+.foot{position:absolute;left:20px;bottom:8px;font-size:11px;color:var(--ol-ink-3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="ctl">
+    <h1>Zen motion</h1>
+    <p class="sub">Five transitions plus the fold reflow. Values come from tokens.css, so this page and the app use one source.</p>
+    <button id="b-rake">Rake <span>360 + 650 ms</span></button>
+    <button id="b-stone">Stone placement <span>spring 550 ms</span></button>
+    <button id="b-ripple">Ripple <span>700 ms</span></button>
+    <button id="b-bloom">Ink bloom <span>500 ms</span></button>
+    <button id="b-mist">Mist <span>150 out, 350 in</span></button>
+    <button id="b-fold">Fold or unfold reflow <span>spring 650 ms</span></button>
+    <h2>SETTINGS</h2>
+    <label><span style="color:inherit;font-size:14px">Reduced motion</span><input type="checkbox" id="t-reduce"></label>
+    <label><span style="color:inherit;font-size:14px">Dark theme</span><input type="checkbox" id="t-dark"></label>
+    <p class="note">Reduced motion: rake and ripple draw their final frame, everything else becomes a 120 ms fade with no movement. It is on by default when the system asks for it. Click a small tile for ink bloom; click the stone for ripple.</p>
+  </div>
+  <div class="stage">
+    <div class="device" id="dev">
+      <div class="head" id="head"><small>esta semana · martes 1 dic</small><h3>Dormiste 38 min más que tu base</h3></div>
+      <div id="tiles"></div>
+      <nav class="nav"><a class="on" data-tab="0">Hoy</a><a data-tab="1">Tendencias</a><a data-tab="2">Señales</a></nav>
+      <div class="detail" id="detail"><span class="back" id="back">‹ Hoy</span><h3>Tu pulso en reposo bajó 3 lpm</h3><p class="legend">detalle abierto con ink bloom; se cierra con mist</p></div>
+      <div class="foot">synthetic data · datos sintéticos</div>
+    </div>
+    <div class="legend" id="status">ready</div>
+  </div>
+</div>
+<script>
+const root = document.documentElement;
+const css = n => getComputedStyle(root).getPropertyValue(n).trim();
+const ms = n => parseFloat(css(n)) || 0;
+const reduced = () => root.classList.contains("reduced") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) document.getElementById("t-reduce").checked = true;
+const status = t => document.getElementById("status").textContent = t;
+
+// Synthetic series (seeded, not health data)
+let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+const series = Array.from({length: 28}, (_, i) => 0.5 + 0.25 * Math.sin(i / 4) + 0.02 * i + (rnd() - 0.5) * 0.1);
+
+const TILES = [
+  {id: "hero", lab: "Recuperación, 28 noches", n: "n 28", num: "+0.42", chart: true},
+  {id: "hrv", lab: "VFC", n: "n 14", num: "48<small>ms</small>"},
+  {id: "rhr", lab: "Reposo", n: "n 28", num: "52<small>lpm</small>"},
+  {id: "sleep", lab: "Sueño", n: "n 7", num: "7 h 23"},
+];
+// footprints per size class: [col, row, colspan, rowspan]
+const LAYOUT = {
+  compact: {cols: 2, M: 20, top: 150, fp: {hero: [0, 0, 2, 2], hrv: [0, 2, 1, 1], rhr: [1, 2, 1, 1], sleep: [0, 3, 2, 1]}},
+  medium:  {cols: 4, M: 24, top: 130, fp: {hero: [0, 0, 2, 2], hrv: [2, 0, 1, 1], rhr: [3, 0, 1, 1], sleep: [2, 1, 2, 1]}},
+};
+let cls = "compact";
+const G = 16;
+function rects(c) {
+  const L = LAYOUT[c], W = c === "compact" ? 360 : 704;
+  const u = (W - 2 * L.M - (L.cols - 1) * G) / L.cols, rowU = c === "compact" ? 100 : 150;
+  const out = {};
+  for (const [id, [x, y, w, h]] of Object.entries(L.fp))
+    out[id] = {left: L.M + x * (u + G), top: L.top + y * (rowU + G), width: w * u + (w - 1) * G, height: h * rowU + (h - 1) * G};
+  return out;
+}
+function chartSVG(w, h) {
+  const pts = series.map((v, i) => [i / (series.length - 1) * w, h - v * h * 0.9]);
+  const d = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  const last = pts[pts.length - 1];
+  const rakes = [0.25, 0.5, 0.75].map(f => `<line class="rake" x1="0" x2="${w}" y1="${h * f}" y2="${h * f}"/>`).join("");
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="overflow:visible">${rakes}<path class="series" d="${d}"/>
+    ${[0,1,2].map(i => `<circle class="ring" cx="${last[0]}" cy="${last[1]}" r="5"/>`).join("")}<circle class="stone" id="stone" cx="${last[0]}" cy="${last[1]}" r="4.5"/></svg>`;
+}
+function build() {
+  const R = rects(cls), host = document.getElementById("tiles");
+  host.innerHTML = TILES.map(t => `<div class="tile" id="t-${t.id}"><div class="lab"><span>${t.lab}</span><span>${t.n}</span></div><div class="num">${t.num}</div></div>`).join("");
+  for (const t of TILES) Object.assign(document.getElementById("t-" + t.id).style, px(R[t.id]));
+  const hero = document.getElementById("t-hero"), r = R.hero;
+  hero.insertAdjacentHTML("beforeend", chartSVG(r.width - 40, r.height - 110));
+  document.getElementById("stone").addEventListener("click", e => { e.stopPropagation(); ripple(); });
+  for (const id of ["hrv", "rhr", "sleep"]) document.getElementById("t-" + id).addEventListener("click", e => bloom(e.currentTarget));
+}
+const px = r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v + "px"]));
+
+// 1. Rake: hairlines sweep in left to right one by one, then the series is drawn with the brush curve.
+function rake() {
+  status("Rake: hairlines sweep (rake-sweep, rake easing, 90 ms stagger), series draws with brush easing after 180 ms");
+  const lines = [...document.querySelectorAll(".rake")], path = document.querySelector(".series"), stone = document.getElementById("stone");
+  const len = path.getTotalLength();
+  lines.forEach((l, i) => l.animate([{transform: "scaleX(0)"}, {transform: "scaleX(1)"}],
+    {duration: ms("--ol-dur-rake-sweep"), delay: i * ms("--ol-dur-rake-stagger"), easing: css("--ol-ease-rake"), fill: "backwards"}));
+  path.style.strokeDasharray = len;
+  path.animate([{strokeDashoffset: len}, {strokeDashoffset: 0}],
+    {duration: ms("--ol-dur-rake-draw"), delay: reduced() ? 0 : 180, easing: css("--ol-ease-brush"), fill: "backwards"});
+  stone.animate([{opacity: 0}, {opacity: 1}], {duration: reduced() ? 0 : 200, delay: reduced() ? 0 : 180 + ms("--ol-dur-rake-draw") - 100, fill: "backwards"});
+}
+// 2. Stone placement: tiles settle into the tray in triads (0, 70, 140, pause 100, 310 ...), critically damped spring.
+function stoneDelay(i) { const st = ms("--ol-dur-stone-stagger"); return i < 3 ? i * st : 2 * st + (st ? ms("--ol-dur-stone-pause") : 0) + (i - 2) * st; }
+function stones() {
+  status("Stone placement: critically damped spring (damping 1.0, stiffness 240), triad stagger 70 ms with a 100 ms pause");
+  document.querySelectorAll(".tile").forEach((t, i) => t.animate(
+    reduced() ? [{opacity: 0}, {opacity: 1}] : [{opacity: 0, transform: "translateY(12px) scale(.98)"}, {opacity: 1, transform: "none"}],
+    {duration: ms("--ol-dur-spring-stone"), delay: stoneDelay(i), easing: css("--ol-ease-spring-stone"), fill: "backwards"}));
+}
+// 3. Ripple: three thin rings leave today's stone and fade. Confirms a tap, never loops.
+function ripple() {
+  if (reduced()) { status("Ripple skipped (reduced motion): the stone simply stays"); return; }
+  status("Ripple: 3 rings, 700 ms each, rake easing, 60 ms apart");
+  document.querySelectorAll(".ring").forEach((c, i) => c.animate(
+    [{opacity: .5, r: 5}, {opacity: 0, r: 26}],
+    {duration: ms("--ol-dur-ripple"), delay: i * ms("--ol-dur-ripple-stagger"), easing: css("--ol-ease-rake")}));
+}
+// 4. Ink bloom: the tapped tile spreads into the detail, like ink into washi.
+function bloom(tile) {
+  tile = tile || document.getElementById("t-rhr");
+  status("Ink bloom: clip grows from the tile to the screen, 500 ms, bloom easing (M3 emphasized decelerate)");
+  const d = document.getElementById("detail"), dev = document.getElementById("dev").getBoundingClientRect(), r = tile.getBoundingClientRect();
+  const ins = `inset(${r.top - dev.top}px ${dev.right - r.right}px ${dev.bottom - r.bottom}px ${r.left - dev.left}px round 28px)`;
+  d.style.display = "block";
+  d.animate(reduced() ? [{opacity: 0}, {opacity: 1}] : [{clipPath: ins, opacity: .6}, {clipPath: "inset(0 0 0 0 round 28px)", opacity: 1}],
+    {duration: ms("--ol-dur-bloom"), easing: css("--ol-ease-bloom")});
+  [...d.children].forEach(c => c.animate([{opacity: 0}, {opacity: 1}], {duration: ms("--ol-dur-mist-in"), delay: reduced() ? 0 : 200, easing: css("--ol-ease-sumi-out"), fill: "backwards"}));
+}
+function closeDetail() {
+  const d = document.getElementById("detail");
+  status("Mist out: 150 ms, exit easing");
+  d.animate([{opacity: 1}, {opacity: 0}], {duration: ms("--ol-dur-out"), easing: css("--ol-ease-exit")}).onfinish = () => d.style.display = "none";
+}
+// 5. Mist: tab change. Old content thins away fast, new content condenses slowly.
+function mist(tab) {
+  status("Mist: out 150 ms (exit), in 350 ms (sumi-out) after 60 ms, 4 px rise");
+  const els = [document.getElementById("head"), ...document.querySelectorAll(".tile")];
+  els.forEach(el => {
+    const out = el.animate([{opacity: 1}, {opacity: 0}], {duration: ms("--ol-dur-out"), easing: css("--ol-ease-exit"), fill: "forwards"});
+    out.onfinish = () => { out.cancel();
+      el.animate(reduced() ? [{opacity: 0}, {opacity: 1}] : [{opacity: 0, transform: "translateY(4px)"}, {opacity: 1, transform: "none"}],
+        {duration: ms("--ol-dur-mist-in"), delay: reduced() ? 0 : 60, easing: css("--ol-ease-sumi-out"), fill: "backwards"}); };
+  });
+  document.querySelectorAll(".nav a").forEach(a => a.classList.toggle("on", +a.dataset.tab === tab));
+}
+// 6. Fold reflow: the device changes width; every tile glides from its old footprint to the new one (FLIP), state is kept.
+function fold() {
+  const dev = document.getElementById("dev"), before = {};
+  document.querySelectorAll(".tile").forEach(t => before[t.id] = t.getBoundingClientRect());
+  cls = cls === "compact" ? "medium" : "compact";
+  status(`Fold reflow to ${cls}: tiles keep identity and glide (spring damping 1.0, stiffness 170, about 650 ms); title mists`);
+  dev.style.width = (cls === "compact" ? 360 : 704) + "px";
+  dev.classList.toggle("wide", cls !== "compact");
+  const R = rects(cls);
+  for (const t of TILES) {
+    const el = document.getElementById("t-" + t.id);
+    Object.assign(el.style, px(R[t.id]));
+    if (t.id === "hero") { el.querySelector("svg").remove(); el.insertAdjacentHTML("beforeend", chartSVG(R.hero.width - 40, R.hero.height - 110));
+      document.getElementById("stone").addEventListener("click", e => { e.stopPropagation(); ripple(); }); }
+    const a = before[el.id], b = el.getBoundingClientRect();
+    const dx = a.left - b.left, dy = a.top - b.top, sx = a.width / b.width, sy = a.height / b.height;
+    el.animate(reduced() ? [{opacity: .4}, {opacity: 1}] :
+      [{transformOrigin: "0 0", transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`}, {transformOrigin: "0 0", transform: "none"}],
+      {duration: ms("--ol-dur-spring-reflow"), easing: css("--ol-ease-spring-reflow")});
+  }
+  const h = document.getElementById("head");
+  h.animate([{opacity: 0}, {opacity: 1}], {duration: ms("--ol-dur-mist-in"), delay: reduced() ? 0 : 60, easing: css("--ol-ease-sumi-out"), fill: "backwards"});
+}
+document.getElementById("b-rake").onclick = rake;
+document.getElementById("b-stone").onclick = stones;
+document.getElementById("b-ripple").onclick = ripple;
+document.getElementById("b-bloom").onclick = () => bloom();
+document.getElementById("b-mist").onclick = () => mist((+document.querySelector(".nav a.on").dataset.tab + 1) % 3);
+document.getElementById("b-fold").onclick = fold;
+document.getElementById("back").onclick = closeDetail;
+document.querySelectorAll(".nav a").forEach(a => a.onclick = () => mist(+a.dataset.tab));
+document.getElementById("t-reduce").onchange = e => root.classList.toggle("reduced", e.target.checked);
+document.getElementById("t-dark").onchange = e => root.dataset.theme = e.target.checked ? "dark" : "light";
+build();
+setTimeout(() => { stones(); rake(); }, 300);
+</script>
+</body>
+</html>
