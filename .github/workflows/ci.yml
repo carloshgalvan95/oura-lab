@@ -39,3 +39,6 @@ jobs:
 
       - name: Pytest
         run: uv run pytest
+
+      - name: Design drift
+        run: uv run python scripts/check_design_drift.py
