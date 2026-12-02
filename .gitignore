@@ -69,5 +69,15 @@ build/
 htmlcov/
 coverage.xml
 
+# Android shell. The wrapper stays tracked. Build output and machine files do not.
+local.properties
+*.jks
+*.keystore
+.idea/
+*.iml
+.cxx/
+captures/
+.gradle/
+
 # OS
 .DS_Store

@@ -1,16 +1,28 @@
 """Write SHA-256 hashes for the visual contract files.
 
-The manifest covers mocks, marks, icons, and fonts. It does not cover tokens.
-Tokens are checked by regenerating them.
+The manifest covers mocks, marks, icons, fonts, and the generated Compose token file.
 """
 
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 
 DESIGN = Path(__file__).resolve().parents[1] / "design"
 FOLDERS = ("mocks", "mark", "icons", "fonts")
+GENERATED = (
+    DESIGN.parent
+    / "android"
+    / "app"
+    / "src"
+    / "main"
+    / "java"
+    / "lab"
+    / "oura"
+    / "design"
+    / "OuraLabTokens.kt",
+)
 OUT = DESIGN / "MANIFEST.sha256"
 
 
@@ -23,6 +35,9 @@ def rows() -> list[str]:
                 continue
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             lines.append(f"{digest}  {path.relative_to(DESIGN).as_posix()}")
+    for path in GENERATED:
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        lines.append(f"{digest}  {Path(os.path.relpath(path, DESIGN)).as_posix()}")
     return lines
 
 

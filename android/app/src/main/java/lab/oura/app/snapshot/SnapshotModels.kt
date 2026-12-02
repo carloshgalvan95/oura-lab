@@ -1,0 +1,73 @@
+package lab.oura.app.snapshot
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+private val json = Json { ignoreUnknownKeys = true }
+
+private val knownTypes = setOf("scatter", "line", "heatmap", "bars", "stacked", "columns")
+
+@Serializable
+data class Snapshot(
+    @SerialName("schema_version") val schemaVersion: String,
+    val stale: Boolean = false,
+    val meta: SnapshotMeta = SnapshotMeta(),
+    val verdict: SnapshotVerdict = SnapshotVerdict(),
+    val blocks: List<ChartBlock> = emptyList(),
+)
+
+@Serializable
+data class SnapshotMeta(
+    val slot: String = "",
+    val quiet: Boolean = false,
+)
+
+@Serializable
+data class SnapshotVerdict(
+    val mode: String = "hold",
+    val line: String = "",
+)
+
+@Serializable
+data class ChartBlock(
+    val type: String = "",
+    val id: String = "",
+    val n: Int = 0,
+    val early: Boolean = false,
+)
+
+@Serializable
+data class StatusPayload(
+    @SerialName("schema_version") val schemaVersion: String,
+    @SerialName("needs_reauth") val needsReauth: Boolean = false,
+    @SerialName("sync_state") val syncState: String = "idle",
+    val stale: Boolean = false,
+)
+
+@Serializable
+data class ConsentPayload(
+    @SerialName("schema_version") val schemaVersion: String,
+    val consented: Boolean = false,
+    @SerialName("text_version") val textVersion: String = "",
+    val scopes: List<String> = emptyList(),
+)
+
+fun parseSnapshot(text: String): Snapshot {
+    val parsed = json.decodeFromString<Snapshot>(text)
+    return parsed.copy(blocks = parsed.blocks.filter { it.type in knownTypes })
+}
+
+fun parseStatus(text: String): StatusPayload = json.decodeFromString(text)
+
+fun parseConsent(text: String): ConsentPayload = json.decodeFromString(text)
+
+fun interface SnapshotSource {
+    fun load(name: String): Snapshot
+}
+
+class TextSnapshotSource(
+    private val read: (String) -> String,
+) : SnapshotSource {
+    override fun load(name: String): Snapshot = parseSnapshot(read(name))
+}
