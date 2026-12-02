@@ -69,6 +69,7 @@ Other targets are `make lint`, `make format`, `make typecheck`, `make test`, and
 |-- .pre-commit-config.yaml
 |-- canvas/
 |   `-- brief.tsx
+|-- design/
 |-- docs/
 |   |-- adr/
 |   |-- chart_spec.md
@@ -83,7 +84,7 @@ Other targets are `make lint`, `make format`, `make typecheck`, `make test`, and
 `-- uv.lock
 ```
 
-`src/oura_lab/` is the importable package. `src/oura_lab/brief/` is the deterministic brief engine. `canvas/brief.tsx` is the chart template. `tests/fixtures/` holds synthetic data only. `docs/adr/` holds architecture decision records. `AGENTS.md` is the long-form guide for coding agents. Short project rules live under `.cursor/rules/` and point at that guide.
+`src/oura_lab/` is the importable package. `src/oura_lab/brief/` is the deterministic brief engine. `canvas/brief.tsx` is the chart template. `tests/fixtures/` holds synthetic data only. `design/` is the visual system for the later app. Its tokens are generated, and its pictures use synthetic data only. `docs/adr/` holds architecture decision records. `AGENTS.md` is the long-form guide for coding agents. Short project rules live under `.cursor/rules/` and point at that guide.
 
 A pull request that changes a command, the layout, behavior, the privacy boundary, or a phase status also updates this file, `AGENTS.md`, and the rule that describes the change.
 
@@ -96,7 +97,7 @@ A pull request that changes a command, the layout, behavior, the privacy boundar
 - Phase 4: Forecasts with measured error against observed values. Status: not started.
 - Phase 5: N-of-1 experiments, one at a time, preregistered. Status: not started.
 - Phase 6: MCP of aggregates and API-driven narrative. Status: do not start.
-- Phase 7: Product app, native Android first, then an iPhone PWA, on AWS. Status: open. Proposed in [ADR 0011](docs/adr/0011-phase-7-platform-and-api-contract.md), [ADR 0012](docs/adr/0012-phase-7-aws-backend.md), [ADR 0013](docs/adr/0013-phase-7-privacy-boundary-and-multi-user.md), and [ADR 0014](docs/adr/0014-phase-7-cost-model-and-guardrails.md). It stays read only and chart only. No health data, hosts, or box paths enter this repository.
+- Phase 7: Product app, native Android first, then an iPhone PWA, on AWS. Status: open. Proposed in [ADR 0011](docs/adr/0011-phase-7-platform-and-api-contract.md) through [ADR 0014](docs/adr/0014-phase-7-cost-model-and-guardrails.md). The visual contract is [design/](design/README.md) and [ADR 0015](docs/adr/0015-visual-contract-and-design-system.md). It stays read only and chart only. No health data, hosts, or box paths enter this repository.
 
 ## Docs
 
