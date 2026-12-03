@@ -207,6 +207,7 @@ Mocks, light and dark: `mocks/png/*`; sheets: `mocks/mocks_sheet_fold_{light,dar
 | X ticks | 2 or 3 | 3 to 5 | 5 to 7 |
 | Labels | direct at the line end; the lowest priority label is dropped on collision | the same, plus n in the tile header | the same, plus the scrub callout |
 | Chart text | 11/13 sp | 12/14 sp | 13/15 sp |
+| Lag map | 1x1 3 wells; 2x1 2 by 3; 2x2 7 by 3; full width strip of up to 12 pairs | the same in tiles; full width becomes the matrix (body at least 480) | matrix in the detail pane, pitch up to 80 dp |
 
 Strokes are constant across classes: the pen never changes, only the paper. Ticks come from `ticks_for(width)` in `tools/build_mocks.py`: 2 below 200 dp, 3 below 340, 5 below 520, else 7.
 
@@ -233,6 +234,8 @@ Specimen: `charts/chart_language.png`, light and dark. Library: `tools/charts.py
 - A pebble row: filled pebbles for nights you have, hollow pebbles for nights still needed, then "9 de 14".
 - The header shows "n 28".
 - When n < 5, interval marks become hollow and dashed.
+- In the lag map, a stone with n below 5 is hollow and dotted, and at least `space.s` across so the dots read.
+- A well with no rho may show "n 6" in micro `ink-3`, but only in the matrix.
 
 **Uncertainty:**
 - An interval is a 1.5 stroke with a dot estimate. 80% intervals are stated in the caption.
@@ -244,6 +247,17 @@ Specimen: `charts/chart_language.png`, light and dark. Library: `tools/charts.py
 - A projection that dissolves toward night 14.
 - A chip, "señal temprana", with a hatch swatch and an ochre edge.
 - In a 1x1 tile only the hatch swatch and pebbles remain.
+- In a grid chart such as the lag map, early is a hatch inside the cell's well, behind a stone with a tile halo.
+- The block's "early signal" chip sits in the tile header for every size above 1x1.
+
+**Sign without color alone:**
+- A signed value is carried by shape first and color second.
+- Round means together (moss). Flat and lying down means opposite (clay).
+- This matches "moss above, clay below" in Bars.
+
+**No significance marks:**
+- Charts never encode p or q: no outlines, stars, bold or opacity tied to them.
+- Strength and n are the only evidence a chart draws.
 
 **Annotations:**
 - Italic annotation style, placed in a margin or quiet cell, never on top of marks.
@@ -262,6 +276,7 @@ Specimen: `charts/chart_language.png`, light and dark. Library: `tools/charts.py
 | Range or dot with interval | One row per habit. Interval 1.5 ink; dot r 4 filled. Hollow and dashed when n < 5. Zero line in stone, "menos" and "más" at the ends, n per row as "n 9·8". |
 | Stacked sleep stages | Tonal ramp, bottom to top: deep ink, light stone, REM sand, awake as a tile fill with a stone outline. 1.5 dp of paper between stages, direct labels at the right with de-overlap, last night labelled "anoche". The total goes in the tile header. |
 | Heart rate 48 h | Nights as sunken bands labelled "noche". 1.25 ink-2 trace. Base 55 dashed. Minimum per night marked with a dot and "mín 50". Today stone at the end, "ahora" on the axis. |
+| Lag map (`heatmap`, id `lagmap`, tile "Lags") | One stone per cell in a `sunken` well (`radius.xs`). Stone area grows with the absolute value of rho. Positive rho is a round pebble in `moss` ("together"); negative rho is a flat stone lying down in `clay` with the same area ("opposite"). Filled stones get a `stroke.point-halo` ring in `tile`. Early cells are hatched. n below 5 is hollow and dotted, at least `space.s` across. A missing rho leaves an empty, unhatched well; a lag the engine never pairs is blank paper. 1x1: the 3 strongest pairs, 24 dp wells, the first one labelled, then a hatch swatch and n pebbles, no chip. 2x1: 2 pairs by lags 0, 1 and 2, key at the right. 2x2: 7 pairs by 3 lags. Full width on compact: up to 12 pairs. Full width on medium and expanded: predictors by outcomes at one lag (32 dp wells), with a segmented control for the lag. Never shows p, q, stars or outlines for significance. Words: "together", "opposite", "days later", "early signal", "No lag readings yet." |
 
 ## 10. Motion
 
