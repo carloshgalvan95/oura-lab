@@ -151,6 +151,56 @@ class DetailScreenshotTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = "w1000dp-h1200dp-mdpi")
+    fun stacked() = shoot("bands", "stacked")
+
+    private fun shoot(id: String, name: String) {
+        var request by mutableStateOf<DetailShot?>(null)
+        compose.setContent {
+            val shot = request ?: return@setContent
+            val size = OuraLabSizeClass.fromWidth(shot.size.widthDp.toFloat())
+            OuraTheme(dark = shot.dark, typeBase = size.typeBase, reducedMotion = true) {
+                Box(
+                    Modifier.testTag("detail-shot").width(shot.size.width.trayDp()).height(shot.size.height.trayDp()),
+                ) {
+                    DetailScreen(
+                        block = shot.block,
+                        verdict = shot.verdict,
+                        widthDp = shot.size.widthDp,
+                        stale = false,
+                        onBack = {},
+                        backLabel = "Today",
+                    )
+                }
+            }
+        }
+        val normal = load("normal_day.json")
+        val block = normal.blocks.first { it.id == id }
+        val sizes = listOf(
+            DetailSize("phone", 393, 852, 393),
+            DetailSize("cover", 475, 751, 475),
+            DetailSize("portrait", 704, 933, 704),
+            DetailSize("landscape", 419, 616, 933),
+        )
+        sizes.forEach { size ->
+            listOf(false, true).forEach { dark ->
+                request = DetailShot(block, normal.verdict.line, size, dark, false, "Today")
+                compose.waitForIdle()
+                capture("detail_${name}_${size.name}_${if (dark) "dark" else "light"}")
+            }
+        }
+        val phone = sizes.first()
+        val early = load("early_signal.json").blocks.first { it.id == id }
+        val low = load("chart_short.json").blocks.first { it.id == id }
+        val empty = block.copy(n = 0, series = emptyList(), tests = emptyList(), cells = emptyList(), kg = emptyList())
+        listOf("early" to early, "low" to low, "empty" to empty).forEach { (state, item) ->
+            request = DetailShot(item, normal.verdict.line, phone, false, false, "Today")
+            compose.waitForIdle()
+            capture("detail_${name}_${state}_phone_light")
+        }
+    }
+
     private fun capture(name: String) {
         compose.onNodeWithTag("detail-shot").captureRoboImage(
             "src/test/snapshots/$name.png",

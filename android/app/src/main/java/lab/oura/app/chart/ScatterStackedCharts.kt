@@ -105,7 +105,7 @@ fun StackedChart(
     BoxWithConstraints(modifier) {
         val room = !oneByOne && maxHeight >= 120.trayDp()
         Column(Modifier.fillMaxSize()) {
-            if (early && room) {
+            if (early && room && footprint != ColumnsFootprint.DETAIL) {
                 EarlyChip()
                 Spacer(Modifier.height(OuraLabSpace.Xs))
                 PebbleRow(block.n)

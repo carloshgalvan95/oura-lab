@@ -39,6 +39,7 @@ import lab.oura.app.chart.ChartBody
 import lab.oura.app.chart.ColumnsFootprint
 import lab.oura.app.chart.DetailPlot
 import lab.oura.app.chart.layoutSlope
+import lab.oura.app.chart.stackedDetailNights
 import lab.oura.app.chart.HeaderSignalChip
 import lab.oura.app.chart.RakedChart
 import lab.oura.app.chart.countZones
@@ -49,6 +50,7 @@ import lab.oura.app.chart.detailRangeCount
 import lab.oura.app.chart.formatMark
 import lab.oura.app.chart.zoneName
 import lab.oura.app.snapshot.ChartBlock
+import lab.oura.app.snapshot.StackedSeries
 import lab.oura.design.OuraLabRadius
 import lab.oura.design.OuraLabSpace
 import lab.oura.design.OuraLabStroke
@@ -74,7 +76,11 @@ fun DetailScreen(
     var range by rememberSaveable(block.id) { mutableStateOf("1 mo") }
     val source = detailSeries(block)
     val count = detailRangeCount(range, source.size)
-    val shown = rangedBlock(block, count)
+    val bodyWidth = (metrics.contentWidth - OuraLabSpace.TilePadding.value * 2).coerceAtLeast(80f)
+    val stackedNights = stackedDetailNights(canvas, block.series.firstOrNull()?.values?.size ?: 0, bodyWidth)
+    val stackedHave = block.series.firstOrNull()?.values?.size ?: 0
+    val folded = block.type == "stacked" && stackedNights < minOf(7, stackedHave)
+    val shown = if (block.type == "stacked") stackedBlock(block, stackedNights) else rangedBlock(block, count)
     val last = source.lastOrNull { it != null }
     Column(
         modifier
@@ -102,7 +108,8 @@ fun DetailScreen(
                 ControlPill(range, onSelect = { range = it })
             }
         }
-        val kicker = detailKicker(block, hero, range, early, false)
+        val stackedRange = if (block.type == "stacked" && stackedNights <= 7) "1 wk" else range
+        val kicker = detailKicker(block, hero, stackedRange, early, folded)
         BasicText(
             if (stale) "$kicker · not updated today" else kicker,
             style = type.micro.copy(color = if (stale) colors.ochre else colors.ink3),
@@ -143,7 +150,6 @@ fun DetailScreen(
             }
         }
         Spacer(Modifier.height(OuraLabSpace.M))
-        val bodyWidth = (metrics.contentWidth - OuraLabSpace.TilePadding.value * 2).coerceAtLeast(80f)
         val plot = detailPlotHeight(bodyWidth, metrics.plotAspect)
         Box(
             Modifier
@@ -181,6 +187,12 @@ fun DetailScreen(
         if (!empty && block.type == "scatter") {
             Spacer(Modifier.height(OuraLabSpace.Gutter))
             ReadingsTile(shown.kg)
+        }
+        if (!empty && block.type == "stacked") {
+            Spacer(Modifier.height(OuraLabSpace.Gutter))
+            BandLinesTile(shown.series)
+            Spacer(Modifier.height(OuraLabSpace.Gutter))
+            NightsTile(stackedPresence(shown))
         }
         Spacer(Modifier.height(OuraLabSpace.M))
         BasicText(
@@ -325,6 +337,21 @@ private fun detailEmpty(block: ChartBlock): Boolean = when (block.type) {
     else -> block.n == 0 || block.index.isEmpty()
 }
 
+private fun stackedBlock(block: ChartBlock, count: Int): ChartBlock {
+    if (count <= 0) return block
+    return block.copy(
+        days = block.days.takeLast(count),
+        series = block.series.map { series -> series.copy(values = series.values.takeLast(count)) },
+    )
+}
+
+private fun stackedPresence(block: ChartBlock): List<Float?> {
+    val count = block.series.maxOfOrNull { it.values.size } ?: 0
+    return List(count) { index ->
+        if (block.series.any { it.values.getOrNull(index) != null }) 1f else null
+    }
+}
+
 private fun rangedBlock(block: ChartBlock, count: Int): ChartBlock {
     if (count >= detailSeries(block).size && block.type != "scatter") return block
     val days = block.days.takeLast(count)
@@ -348,6 +375,7 @@ private fun detailNote(hero: Boolean, block: ChartBlock): String = when {
     hero -> "Zones are fixed bands of the index: above 0.75 recover, below -0.5 push."
     block.type == "columns" -> "Above zero: more recovery minutes than stress minutes that day."
     block.type == "scatter" -> "The line runs through the mean of the points. The band spans the likely weekly slopes."
+    block.type == "stacked" -> "Each column is one night split into four bands. The contract has no total, so none is shown."
     else -> "Dots are single nights. The line is the 7-night mean."
 }
 
@@ -382,6 +410,41 @@ private fun SlopeTile(low: Float, high: Float) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             BasicText("down", style = type.micro.copy(color = colors.ink3))
             BasicText("up", style = type.micro.copy(color = colors.ink3))
+        }
+    }
+}
+
+@Composable
+private fun BandLinesTile(series: List<StackedSeries>) {
+    val colors = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val inks = listOf(colors.ink, colors.stone, colors.sand, colors.ink3)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(OuraLabRadius.Tile))
+            .background(colors.tile)
+            .border(OuraLabStroke.Hairline, colors.hairline, RoundedCornerShape(OuraLabRadius.Tile))
+            .padding(OuraLabSpace.TilePadding)
+            .testTag("detail-bands"),
+    ) {
+        BasicText("Each band on its own", style = type.label.copy(color = colors.ink2))
+        Spacer(Modifier.height(OuraLabSpace.S))
+        Canvas(Modifier.fillMaxWidth().height(OuraLabSpace.S5xl)) {
+            series.take(4).forEachIndexed { index, item ->
+                val ink = inks[index % inks.size]
+                val present = item.values.mapIndexedNotNull { at, value -> value?.let { at to it } }
+                if (present.size < 2) return@forEachIndexed
+                val last = present.last().first.coerceAtLeast(1)
+                present.zipWithNext().forEach { (start, end) ->
+                    if (end.first != start.first + 1) return@forEach
+                    val x0 = size.width * start.first / last
+                    val x1 = size.width * end.first / last
+                    val y0 = size.height * (1f - (start.second / 0.5f).coerceIn(0f, 1f))
+                    val y1 = size.height * (1f - (end.second / 0.5f).coerceIn(0f, 1f))
+                    drawLine(ink, Offset(x0, y0), Offset(x1, y1), OuraLabStroke.Sparkline.toPx())
+                }
+            }
         }
     }
 }

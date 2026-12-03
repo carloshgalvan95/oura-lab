@@ -124,7 +124,20 @@ fun weeklyMeans(values: List<Float?>): List<Float?> {
 }
 
 /** A detail this part can open. */
-fun detailReady(type: String): Boolean = type == "line" || type == "columns" || type == "scatter"
+fun detailReady(type: String): Boolean =
+    type == "line" || type == "columns" || type == "scatter" || type == "stacked"
+
+/** Phone and cover show 7 nights. Wider details show 28 while each column stays at least size.column-min. */
+fun stackedDetailNights(canvas: DetailCanvas, nights: Int, plotWidth: Float): Int {
+    if (nights <= 0) return 0
+    val cap = if (canvas == DetailCanvas.PHONE || canvas == DetailCanvas.COVER) {
+        min(7, nights)
+    } else {
+        min(28, nights)
+    }
+    if (plotWidth / cap >= OuraLabSize.ColumnMin.value) return cap
+    return ((nights + 6) / 7).coerceAtLeast(1)
+}
 
 data class InkBox(
     val left: Float,

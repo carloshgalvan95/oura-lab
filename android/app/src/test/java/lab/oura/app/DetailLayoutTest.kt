@@ -14,6 +14,7 @@ import lab.oura.app.chart.detailPlotHeight
 import lab.oura.app.chart.detailRangeCount
 import lab.oura.app.chart.detailReady
 import lab.oura.app.chart.detailTicks
+import lab.oura.app.chart.stackedDetailNights
 import lab.oura.app.chart.stackedNeedsWeeklyFold
 import lab.oura.app.chart.weeklyMeans
 import lab.oura.app.chart.zoneName
@@ -86,7 +87,7 @@ class DetailLayoutTest {
         assertTrue(detailReady("line"))
         assertTrue(detailReady("columns"))
         assertTrue(detailReady("scatter"))
-        assertFalse(detailReady("stacked"))
+        assertTrue(detailReady("stacked"))
         assertFalse(detailReady("bars"))
         assertFalse(detailReady("heatmap"))
     }
@@ -124,6 +125,14 @@ class DetailLayoutTest {
         assertTrue(separation(placed, point) >= 8f)
         assertTrue(placed.top >= 32f)
         assertTrue(placed.bottom <= 220f)
+    }
+
+    @Test
+    fun stackedNightsFollowTheCanvas() {
+        assertEquals(7, stackedDetailNights(DetailCanvas.PHONE, 28, 300f))
+        assertEquals(7, stackedDetailNights(DetailCanvas.COVER, 28, 380f))
+        assertEquals(28, stackedDetailNights(DetailCanvas.PORTRAIT, 28, 600f))
+        assertEquals(4, stackedDetailNights(DetailCanvas.PHONE, 28, 30f))
     }
 
     @Test
