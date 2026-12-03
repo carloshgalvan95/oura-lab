@@ -85,6 +85,10 @@ object BriefGeometry {
     val phoneEarlyChip: TraySlot = TraySlot("chip", 20, 152, 160, 24)
 }
 
+/** A 1x1 cell footprint. The scrolled landscape extras are wider than these. */
+fun oneByOneTile(role: String, width: Int): Boolean =
+    role == "cell" && (width == 152 || width == 201 || width == 209)
+
 fun placedTiles(canvas: TrayCanvas, blockCount: Int, earlyPhone: Boolean): List<TraySlot> {
     val template = when (canvas) {
         TrayCanvas.PHONE -> if (earlyPhone) BriefGeometry.phoneEarly else BriefGeometry.phoneNormal

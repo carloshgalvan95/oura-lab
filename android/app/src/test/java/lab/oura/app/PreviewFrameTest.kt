@@ -32,6 +32,7 @@ import lab.oura.app.chart.lagVariant
 import lab.oura.app.snapshot.ChartBlock
 import lab.oura.app.snapshot.parseSnapshot
 import lab.oura.app.ui.ChartTileFrame
+import lab.oura.app.ui.oneByOneTile
 import lab.oura.app.ui.LocalOuraType
 import lab.oura.app.ui.OuraTheme
 import lab.oura.app.ui.trayDp
@@ -39,6 +40,7 @@ import lab.oura.design.OuraLabSizeClass
 import lab.oura.design.OuraLabSpace
 import lab.oura.design.OuraLabStroke
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -57,6 +59,16 @@ import org.robolectric.annotation.GraphicsMode
 class PreviewFrameTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @Test
+    fun cellFootprintsAreOneByOne() {
+        assertTrue(oneByOneTile("cell", 152))
+        assertTrue(oneByOneTile("cell", 201))
+        assertTrue(oneByOneTile("cell", 209))
+        assertFalse(oneByOneTile("cell", 418))
+        assertFalse(oneByOneTile("hero", 320))
+        assertFalse(oneByOneTile("wide", 320))
+    }
 
     @Test
     @Config(qualifiers = "w900dp-h800dp-mdpi")
@@ -173,6 +185,38 @@ class PreviewFrameTest {
             }
         }
         assertEquals(0, compose.onAllNodesWithTag("header-chip").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    @Config(qualifiers = "w1000dp-h800dp-mdpi")
+    fun coverAndLandscapeCellsDoNotTakeTheChip() {
+        val block = load("normal_day.json").blocks.first { it.type == "bars" }.copy(early = true)
+        var width by mutableStateOf(209)
+        compose.setContent {
+            OuraTheme(dark = false, typeBase = 16f, reducedMotion = true) {
+                ChartTileFrame(
+                    block,
+                    Modifier.width(width.trayDp()).height(width.trayDp()).testTag("cell"),
+                    stacked = false,
+                    selected = false,
+                    headerChip = true,
+                    oneByOne = true,
+                ) {
+                    ChartBody(
+                        block,
+                        Modifier.fillMaxWidth().height(40.trayDp()),
+                        hero = false,
+                        sparkline = false,
+                        footprint = ColumnsFootprint.ONE_BY_ONE,
+                    )
+                }
+            }
+        }
+        listOf(209, 201, 152).forEach { cell ->
+            width = cell
+            compose.waitForIdle()
+            assertEquals("cell $cell", 0, compose.onAllNodesWithTag("header-chip").fetchSemanticsNodes().size)
+        }
     }
 
     private fun frames(): List<FrameShot> {

@@ -173,7 +173,7 @@ private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas, onOpenDetail: (Str
                     stacked = slot.w <= 160,
                     hero = slot.role == "hero",
                     sparkline = slot.role == "cell",
-                    oneByOne = slot.role == "cell",
+                    oneByOne = oneByOneTile(slot.role, slot.w),
                     chartTag = "chart-$index",
                 )
             }
@@ -241,7 +241,7 @@ private fun placeTrayTile(
             stacked = slot.w <= 160,
             hero = slot.role == "hero",
             sparkline = slot.role == "cell",
-            oneByOne = slot.role == "cell",
+            oneByOne = oneByOneTile(slot.role, slot.w),
             chartTag = "chart-$index",
         )
     }
@@ -285,7 +285,7 @@ private fun Tile(
     oneByOne: Boolean,
     chartTag: String,
 ) {
-    ChartTileFrame(block, modifier, stacked, selected) {
+    ChartTileFrame(block, modifier, stacked, selected, headerChip = !oneByOne, oneByOne = oneByOne) {
         ChartBody(
             block,
             Modifier.fillMaxWidth().weight(1f).testTag(chartTag),
@@ -307,6 +307,7 @@ internal fun ChartTileFrame(
     stacked: Boolean,
     selected: Boolean,
     headerChip: Boolean = false,
+    oneByOne: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalOuraPalette.current
@@ -319,7 +320,7 @@ internal fun ChartTileFrame(
             .border(stroke, strokeColor, RoundedCornerShape(OuraLabRadius.Tile))
             .padding(OuraLabSpace.TilePadding),
     ) {
-        Header(block, stacked, headerChip && !stacked)
+        Header(block, stacked, headerChip && !stacked && !oneByOne, oneByOne)
         Spacer(Modifier.height(OuraLabSpace.S))
         content()
     }
@@ -435,7 +436,7 @@ private fun RangeControl() {
 }
 
 @Composable
-private fun Header(block: ChartBlock?, stacked: Boolean, chip: Boolean = false) {
+private fun Header(block: ChartBlock?, stacked: Boolean, chip: Boolean = false, oneByOne: Boolean = false) {
     val colors = LocalOuraPalette.current
     val type = LocalOuraType.current
     val showChip = chip && block?.early == true
@@ -470,7 +471,7 @@ private fun Header(block: ChartBlock?, stacked: Boolean, chip: Boolean = false) 
                 }
             }
         }
-        if (block?.early == true && !showChip) {
+        if (block?.early == true && !showChip && !oneByOne) {
             Spacer(Modifier.height(OuraLabSpace.Xs))
             BasicText("Early signal", style = type.caption.copy(color = colors.ochre))
         }
