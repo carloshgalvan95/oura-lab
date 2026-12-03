@@ -108,18 +108,25 @@ fun DetailScreen(
             maxLines = 1,
         )
         Spacer(Modifier.height(OuraLabSpace.Xs))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            BasicText(
-                if (hero) verdict else labelFor(block.id),
-                style = (if (hero) type.titleSection else type.titleScreen).copy(color = colors.ink),
-                maxLines = 2,
-                modifier = Modifier.weight(1f),
-            )
-            if (early && !empty) {
+        val title = if (hero) verdict else labelFor(block.id)
+        val titleStyle = (if (hero) type.titleSection else type.titleScreen).copy(color = colors.ink)
+        if (early && !empty) {
+            BasicText(title, style = titleStyle, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(OuraLabSpace.Xs))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 HeaderSignalChip()
                 Spacer(Modifier.width(OuraLabSpace.S))
+                BasicText("n ${block.n}", style = type.micro.copy(color = colors.ink3))
             }
-            BasicText("n ${block.n}", style = type.micro.copy(color = colors.ink3))
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(title, style = titleStyle, maxLines = 2, modifier = Modifier.weight(1f))
+                BasicText("n ${block.n}", style = type.micro.copy(color = colors.ink3))
+            }
         }
         if (!empty && !metrics.controlInTopBar) {
             Spacer(Modifier.height(OuraLabSpace.S))

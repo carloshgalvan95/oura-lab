@@ -81,6 +81,18 @@ private fun DrawScope.drawDetailPlot(
         val n = max(values.size - 1, 1)
         return plotLeft + (plotRight - plotLeft) * index / n
     }
+    val gap = OuraLabSpace.S.toPx()
+    val lastWord = if (columns) "last night" else "today"
+    val lastStyle = micro.copy(color = colors.ink, fontWeight = FontWeight.SemiBold)
+    val lastMeasured = measurer.measure(lastWord, lastStyle)
+    val lastX = (size.width - lastMeasured.size.width).coerceAtLeast(0f)
+    val todayTop = plotBottom + 4f * density
+    val todayBox = InkBox(
+        lastX,
+        todayTop,
+        lastX + lastMeasured.size.width,
+        todayTop + lastMeasured.size.height,
+    )
     if (hero) {
         val bandTop = yOf(ZONE_HOLD_HIGH)
         val bandBottom = yOf(ZONE_HOLD_LOW)
@@ -93,9 +105,25 @@ private fun DrawScope.drawDetailPlot(
         drawLine(colors.stone, Offset(plotLeft, bandTop), Offset(plotRight, bandTop), OuraLabStroke.Hairline.toPx(), pathEffect = dots)
         drawLine(colors.stone, Offset(plotLeft, bandBottom), Offset(plotRight, bandBottom), OuraLabStroke.Hairline.toPx(), pathEffect = dots)
         val quiet = micro.copy(color = colors.ink3)
-        drawText(measurer.measure("recover", quiet), topLeft = Offset(plotRight + 4f * density, yOf(ZONE_HOLD_HIGH + 0.2f)))
-        drawText(measurer.measure("hold", quiet), topLeft = Offset(plotRight + 4f * density, (bandTop + bandBottom) / 2f))
-        drawText(measurer.measure("push", quiet), topLeft = Offset(plotRight + 4f * density, yOf(ZONE_HOLD_LOW - 0.2f)))
+        val occupied = mutableListOf(todayBox)
+        fun zoneWord(text: String, anchorY: Float) {
+            val measured = measurer.measure(text, quiet)
+            val box = placeZoneWord(
+                anchorX = plotRight + 4f * density,
+                anchorY = anchorY,
+                textWidth = measured.size.width.toFloat(),
+                textHeight = measured.size.height.toFloat(),
+                plotTop = plotTop,
+                plotBottom = plotBottom,
+                avoid = occupied,
+                gap = gap,
+            )
+            occupied.add(box)
+            drawText(measured, topLeft = Offset(box.left, box.top))
+        }
+        zoneWord("recover", yOf(ZONE_HOLD_HIGH + 0.2f))
+        zoneWord("hold", (bandTop + bandBottom) / 2f)
+        zoneWord("push", yOf(ZONE_HOLD_LOW - 0.2f))
     }
     if (columns) {
         val zero = yOf(0f)
@@ -147,14 +175,29 @@ private fun DrawScope.drawDetailPlot(
             val text = values[last]?.let { formatMark(it) } ?: ""
             val style = label.copy(color = colors.ink, fontWeight = FontWeight.SemiBold)
             val measured = measurer.measure(text, style)
-            val preferred = xOf(last) + 4f * density
-            val x = if (preferred + measured.size.width > plotRight) {
-                xOf(last) - measured.size.width - 4f * density
-            } else {
-                preferred
-            }.coerceAtLeast(plotLeft)
-            val y = (yOf(values[last] ?: 0f) - measured.size.height - 2f * density).coerceAtLeast(plotTop)
-            drawText(measured, topLeft = Offset(x, y))
+            val textWidth = measured.size.width.toFloat()
+            val textHeight = measured.size.height.toFloat()
+            val radius = if (low) OuraLabStroke.Pebble.toPx() / 2f else OuraLabStroke.Point.toPx() / 2f
+            val cx = xOf(last)
+            val cy = yOf(values[last] ?: 0f)
+            val clear = radius + gap
+            val x = (cx - textWidth - gap).coerceIn(plotLeft, (plotRight - textWidth).coerceAtLeast(plotLeft))
+            val y = (cy - clear - textHeight).coerceIn(plotTop, (plotBottom - textHeight).coerceAtLeast(plotTop))
+            val preferred = InkBox(x, y, x + textWidth, y + textHeight)
+            val blocked = values.mapIndexedNotNull { index, value ->
+                if (value == null) null else {
+                    val px = xOf(index)
+                    val py = yOf(value)
+                    InkBox(px - clear, py - clear, px + clear, py + clear)
+                }
+            } + todayBox
+            val box = nudgeClear(
+                preferred = preferred,
+                bounds = InkBox(plotLeft, plotTop, plotRight, plotBottom),
+                blocked = blocked,
+                gap = 1f,
+            )
+            drawText(measured, topLeft = Offset(box.left, box.top))
         }
     }
     if (early) {
@@ -162,12 +205,8 @@ private fun DrawScope.drawDetailPlot(
             hatch(colors, OuraLabStroke.HatchGap.toPx(), OuraLabStroke.HatchWidth.toPx(), colors.earlyRegion.alpha, colors.earlyRegion)
         }
     }
-    val lastWord = if (columns) "last night" else "today"
     val ticks = detailTicks(values.size, if (size.width < 340f * density) 3 else 5, plotLeft, plotRight, lastWord)
     val tickStyle = micro.copy(color = colors.ink3)
-    val lastStyle = micro.copy(color = colors.ink, fontWeight = FontWeight.SemiBold)
-    val lastMeasured = measurer.measure(lastWord, lastStyle)
-    val lastX = (size.width - lastMeasured.size.width).coerceAtLeast(0f)
     ticks.forEach { tick ->
         val last = tick.index == values.lastIndex
         if (last) {

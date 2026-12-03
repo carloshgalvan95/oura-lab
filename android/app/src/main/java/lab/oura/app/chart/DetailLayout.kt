@@ -124,3 +124,93 @@ fun weeklyMeans(values: List<Float?>): List<Float?> {
 
 /** A detail this part can open. Scatter, stacked, forest and lag map stay closed. */
 fun detailReady(type: String): Boolean = type == "line" || type == "columns"
+
+data class InkBox(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+)
+
+/** Distance between two boxes. Zero when they overlap. */
+fun separation(first: InkBox, second: InkBox): Float {
+    val gapX = when {
+        first.right <= second.left -> second.left - first.right
+        second.right <= first.left -> first.left - second.right
+        else -> 0f
+    }
+    val gapY = when {
+        first.bottom <= second.top -> second.top - first.bottom
+        second.bottom <= first.top -> first.top - second.bottom
+        else -> 0f
+    }
+    val overlapX = first.left < second.right && second.left < first.right
+    val overlapY = first.top < second.bottom && second.top < first.bottom
+    return when {
+        overlapX && overlapY -> 0f
+        overlapX -> gapY
+        overlapY -> gapX
+        else -> max(gapX, gapY)
+    }
+}
+
+/**
+ * Keep a zone word off the axis label. The anchor is used when it is already clear.
+ * Otherwise the word moves up until the gap holds.
+ */
+fun placeZoneWord(
+    anchorX: Float,
+    anchorY: Float,
+    textWidth: Float,
+    textHeight: Float,
+    plotTop: Float,
+    plotBottom: Float,
+    avoid: List<InkBox>,
+    gap: Float,
+): InkBox {
+    fun boxAt(top: Float): InkBox {
+        val clamped = top.coerceIn(plotTop, (plotBottom - textHeight).coerceAtLeast(plotTop))
+        return InkBox(anchorX, clamped, anchorX + textWidth, clamped + textHeight)
+    }
+    var box = boxAt(anchorY)
+    repeat(6) {
+        val blocker = avoid.filter { separation(box, it) < gap }.minByOrNull { it.top } ?: return box
+        box = boxAt(blocker.top - gap - textHeight)
+    }
+    return box
+}
+
+/**
+ * Keep the last-value label. The preferred box is kept when it clears every mark.
+ * Otherwise the label steps up, then left, until it does.
+ */
+fun nudgeClear(
+    preferred: InkBox,
+    bounds: InkBox,
+    blocked: List<InkBox>,
+    gap: Float,
+): InkBox {
+    val width = preferred.right - preferred.left
+    val height = preferred.bottom - preferred.top
+    fun fits(box: InkBox): Boolean {
+        val inside = box.left >= bounds.left && box.top >= bounds.top &&
+            box.right <= bounds.right && box.bottom <= bounds.bottom
+        return inside && blocked.all { separation(box, it) >= gap }
+    }
+    if (fits(preferred)) return preferred
+    var top = preferred.top
+    val left = preferred.left.coerceIn(bounds.left, (bounds.right - width).coerceAtLeast(bounds.left))
+    while (top >= bounds.top) {
+        val box = InkBox(left, top, left + width, top + height)
+        if (fits(box)) return box
+        top -= gap
+    }
+    val shifted = (preferred.left - width - gap).coerceAtLeast(bounds.left)
+    top = bounds.top
+    while (top + height <= bounds.bottom) {
+        val box = InkBox(shifted, top, shifted + width, top + height)
+        if (fits(box)) return box
+        top += gap
+    }
+    return preferred
+}

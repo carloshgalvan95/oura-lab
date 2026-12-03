@@ -1,7 +1,11 @@
 package lab.oura.app
 
 import lab.oura.app.chart.DetailCanvas
+import lab.oura.app.chart.InkBox
 import lab.oura.app.chart.columnsNeedWeeklyFold
+import lab.oura.app.chart.nudgeClear
+import lab.oura.app.chart.placeZoneWord
+import lab.oura.app.chart.separation
 import lab.oura.app.chart.countZones
 import lab.oura.app.chart.detailCanvas
 import lab.oura.app.chart.detailMetrics
@@ -84,6 +88,41 @@ class DetailLayoutTest {
         assertFalse(detailReady("stacked"))
         assertFalse(detailReady("bars"))
         assertFalse(detailReady("heatmap"))
+    }
+
+    @Test
+    fun pushZoneClearsTheTodayLabel() {
+        val plotBottom = 180f
+        val today = InkBox(240f, plotBottom + 4f, 292f, plotBottom + 20f)
+        val natural = InkBox(230f, plotBottom - 2f, 266f, plotBottom + 14f)
+        assertTrue(separation(natural, today) < 8f)
+        val placed = placeZoneWord(
+            anchorX = 230f,
+            anchorY = plotBottom - 2f,
+            textWidth = 36f,
+            textHeight = 16f,
+            plotTop = 32f,
+            plotBottom = plotBottom,
+            avoid = listOf(today),
+            gap = 8f,
+        )
+        assertTrue(separation(placed, today) >= 8f)
+    }
+
+    @Test
+    fun endLabelClearsThePointItWouldCover() {
+        val point = InkBox(248f, 150f, 262f, 164f)
+        val preferred = InkBox(240f, 148f, 288f, 166f)
+        assertTrue(separation(preferred, point) < 8f)
+        val placed = nudgeClear(
+            preferred = preferred,
+            bounds = InkBox(0f, 32f, 360f, 220f),
+            blocked = listOf(point),
+            gap = 8f,
+        )
+        assertTrue(separation(placed, point) >= 8f)
+        assertTrue(placed.top >= 32f)
+        assertTrue(placed.bottom <= 220f)
     }
 
     @Test
