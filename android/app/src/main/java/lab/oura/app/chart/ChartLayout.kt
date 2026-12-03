@@ -6,6 +6,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import lab.oura.design.OuraLabSpace
 
 /** Nights a finding needs before it leaves the early signal. */
 const val CALIBRATION_NIGHTS = 14
@@ -162,6 +163,16 @@ fun keepLabels(labels: List<LabelBox>): Set<String> {
     return kept.map { it.id }.toSet()
 }
 
+/** True when every kept date sits below the series by [gap]. Dropped dates do not collide. */
+fun lineDatesClear(layout: LineLayout, labelHeight: Float, gap: Float): Boolean {
+    val kept = layout.ticks.filter { it.kept && it.text.isNotEmpty() }
+    if (kept.isEmpty()) return true
+    val marks = layout.raw + layout.meanRuns.flatten()
+    if (marks.isEmpty()) return true
+    val seriesBottom = marks.maxOf { it.y }
+    return kept.all { tick -> tick.y - labelHeight >= seriesBottom + gap }
+}
+
 fun layoutLine(
     values: List<Float?>,
     days: List<String>,
@@ -190,8 +201,12 @@ fun layoutLine(
             weekends = weekendIndices(days),
         )
     }
-    val padTop = if (sparkline) 6f else 14f
-    val padBottom = if (sparkline) 6f else 24f
+    val minPlot = OuraLabSpace.S.value
+    val wantTop = if (sparkline) 6f else 14f
+    val wantBottom = if (sparkline) 6f else 24f
+    val showDates = !sparkline && height >= wantTop + wantBottom + minPlot
+    val padTop = if (showDates || sparkline) wantTop else OuraLabSpace.Xs.value
+    val padBottom = if (showDates || sparkline) wantBottom else OuraLabSpace.Xs.value
     val padLeft = if (sparkline) 2f else 8f
     val padRight = if (sparkline) 8f else 52f
     val lo0 = present.minOf { it.second }
@@ -226,7 +241,7 @@ fun layoutLine(
         LabelBox("tick-$offset", xOf(point.first), labelWidth, if (point.first == last) 3 else 1)
     }
     val end = LabelBox("end", today.x + 16f, 36f, 2)
-    val kept = keepLabels(if (sparkline) emptyList() else tickBoxes + end)
+    val kept = keepLabels(if (showDates) tickBoxes + end else emptyList())
     val ticks = if (sparkline) {
         emptyList()
     } else {

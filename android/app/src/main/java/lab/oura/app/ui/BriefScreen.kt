@@ -295,6 +295,7 @@ private fun Tile(
             hero = hero,
             sparkline = sparkline && block?.type == "line",
             footprint = if (oneByOne) ColumnsFootprint.ONE_BY_ONE else ColumnsFootprint.WIDE,
+            suppressEarlyChip = !oneByOne,
         )
     }
 }
@@ -424,6 +425,7 @@ private fun PortraitHero(block: ChartBlock?, modifier: Modifier) {
                 Modifier.weight(1f).fillMaxHeight(),
                 hero = true,
                 sparkline = false,
+                suppressEarlyChip = true,
             )
         }
     }

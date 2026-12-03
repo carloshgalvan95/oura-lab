@@ -12,10 +12,12 @@ import lab.oura.app.chart.formatMark
 import lab.oura.app.chart.keepLabels
 import lab.oura.app.chart.layoutColumns
 import lab.oura.app.chart.layoutLine
+import lab.oura.app.chart.lineDatesClear
 import lab.oura.app.chart.rollingMean
 import lab.oura.app.chart.ticksFor
 import lab.oura.app.chart.weekendIndices
 import lab.oura.app.snapshot.parseSnapshot
+import lab.oura.design.OuraLabSpace
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -239,6 +241,17 @@ class ChartLayoutTest {
         val phone = layoutAt("phone_early", early)
         assertNull(phone.caption)
         assertEquals(0, phone.numberStep)
+    }
+
+    @Test
+    fun shortLineDatesStayOffTheSeries() {
+        val days = (1..9).map { "2024-06-${it.toString().padStart(2, '0')}" }
+        val values = List(9) { index -> if (index % 4 == 0) null else (index - 4) * 0.12f }
+        val short = layoutLine(values, days, 9, true, 280f, 32f, false)
+        assertTrue(lineDatesClear(short, 16f, OuraLabSpace.Xs.value))
+        val room = layoutLine(values, days, 9, true, 280f, 120f, false)
+        assertTrue(room.ticks.any { it.kept })
+        assertTrue(lineDatesClear(room, 16f, OuraLabSpace.Xs.value))
     }
 
     @Test
