@@ -282,7 +282,7 @@ Specimen: `charts/chart_language.png`, light and dark. Library: `tools/charts.py
 
 ### 9.3 Detail screens
 
-Every tile opens a detail for its metric. The hero, line, columns, scatter, stacked, forest, and lag map details are in the shell. Charts only; n always visible; "early signal" where it applies; p and q never drawn. Reference sheets: `charts/png/detail_hero_{light,dark}.png`, `charts/png/detail_line_{light,dark}.png`, `charts/png/detail_columns_{light,dark}.png`, `charts/png/detail_scatter_{light,dark}.png`, `charts/png/detail_stacked_{light,dark}.png`, `charts/png/detail_forest_{light,dark}.png`, and `charts/png/detail_lagmap_{light,dark}.png`.
+Every tile opens a detail for its metric. The hero, line, columns, scatter, stacked, forest, and lag map details are in the shell. Charts only; n always visible; "early signal" where it applies; p and q never drawn. Reference sheets: `charts/png/detail_hero_{light,dark}.png`, `charts/png/detail_line_{light,dark}.png`, `charts/png/detail_columns_{light,dark}.png`, `charts/png/detail_scatter_{light,dark}.png`, `charts/png/detail_stacked_{light,dark}.png`, `charts/png/detail_forest_{light,dark}.png`, `charts/png/detail_lagmap_{light,dark}.png`, and `charts/png/detail_transitions_{light,dark}.png`.
 
 **Skeleton:** back row ("Today", 48 dp hit box), kicker (type and range), title (tile name; the hero uses the verdict line), chip and n, numeral row (`metric-xl` plus caption, only for a single current value) with the control pill at its right, main tile (no header), side tiles in bento flow, one italic note.
 
@@ -294,6 +294,7 @@ Every tile opens a detail for its metric. The hero, line, columns, scatter, stac
 **Large chart, in addition to the tile:**
 - Range pill `1 wk`, `1 mo` (default). `3 mo` is hidden until the snapshot carries 60 days or more.
 - Date ticks: 3 on compact, 5 on medium and on the landscape pane. The last tick is a word. A middle tick within `space.s` of a neighbour is dropped.
+- A 32 dp callout lane (`space.3xl`) above the plot. The screen opens with no callout. A tap or a horizontal drag snaps to a night and writes one line into the lane: dense glass, a hairline in `glass.border`, radius `radius.m`, semibold ink. A line or scatter point takes an ink ring. A column takes an ink outline. The callout stays until the next tap or a range change. A missing night says "no reading". A weekly fold has no per-night readout. Scatter snaps only to a present point.
 - Plot aspect by class: 1.8 compact, 2.2 medium, 2.0 expanded (`layout.plot-aspect.detail.*`).
 - Columns fold into weekly means below `space.xs`. The kicker says "weekly means". Stacked columns, later, fold below `size.column-min` (10 dp).
 
@@ -302,6 +303,10 @@ Every tile opens a detail for its metric. The hero, line, columns, scatter, stac
 | Hero | Verdict as title; hold band (-0.5 to 0.75) in `data.base-band`, zone words in the right margin | Nights by zone (three lanes), nights |
 | Line | Raw nights in `data.raw-point`, 7-night mean, today stone, end label | Nights. "Where last night sits" waits for the contract. |
 | Columns | Moss above, clay below, weekend hatch, direct words "recovery" and "stress" | Nights. Running total and by weekday wait for the contract. |
+| Scatter | Points, a trend through their mean, a slope fan in `data.band` | Weekly slope as an interval, readings |
+| Stacked | Nightly tonal stacks with direct labels. No total | Each band on its own, nights. Range share is not computed on the device. |
+| Forest | Every test grouped by outcome, n per row, an outcome pill | The tapped row large, nights with and nights without |
+| Lag map | A strip on compact and in the landscape pane. A matrix on inner portrait | The tapped pair across lags, the key |
 
 **States:** early (chip, dashed mean, hatched coming nights, range pill hidden), n below 5 (hollow dashed marks, derived tiles hidden), empty (raked state and one sentence, no axes, no control), missing (gaps plus a hollow baseline pebble), stale ("not updated today" in ochre in the kicker).
 
@@ -317,13 +322,17 @@ Five zen transitions plus the fold reflow. Durations are in ms. The demo is `mot
 | Ink bloom | tile opens into its detail or sheet | 500 (pane 400) | bloom `cubic-bezier(0.05,0.7,0.1,1)` (M3 emphasized decelerate) | `tween(500, easing = CubicBezierEasing(0.05f,0.7f,0.1f,1f))` on a clip from the tile bounds; shared bounds if preferred | `clip-path: inset()` with `var(--ol-dur-bloom) var(--ol-ease-bloom)` |
 | Mist | tab change, closing detail, title on fold | out 150; in 350 after 60, 4 dp rise | out exit `cubic-bezier(0.4,0,1,1)`; in sumi-out `cubic-bezier(0.3,0,0.2,1)` | `fadeOut(tween(150, easing = Exit)) togetherWith fadeIn(tween(350, 60, SumiOut))` | `opacity` with `var(--ol-dur-out) var(--ol-ease-exit)`, then `var(--ol-dur-mist-in) var(--ol-ease-sumi-out)` |
 | Fold reflow | fold and unfold, size-class change | spring, about 650 | critically damped, softer | `Modifier.animateItem(placementSpec = spring(1f, 170f))` or `animateBounds` | FLIP transform with `var(--ol-dur-spring-reflow) var(--ol-ease-spring-reflow)` |
+| Bloom close | detail back to its tile | 320 | exit `cubic-bezier(0.4,0,1,1)` | `tween(320, easing = Exit)` | `clip-path: inset()` with `var(--ol-dur-sheet) var(--ol-ease-exit)` |
+| Predictive back | while the back gesture is held | follows the finger | linear in progress | `PredictiveBackHandler`, scale 1 to `motion.back.scale-min` 0.9 over `glass.scrim` | none (Safari owns the edge swipe) |
+| Pane swap | landscape, another tile selected | out 150, in 350 after 60, 4 dp rise; outline spring 550 | exit, then sumi-out | mist out, then mist in with a 4 dp rise. The outline uses the stone spring | `opacity`, `translateY(4px)`, FLIP outline |
 
 **Rules:**
 - Nothing loops.
 - Exits are faster than entrances.
 - No overshoot.
-- At most one rake per screen load.
+- At most one rake per screen load, including a detail. A range change crossfades the series in 120 ms and does not rake again.
 - The glass nav never moves.
+- Reduced motion turns bloom, bloom close, mist, and stone placement into the 120 ms fade. The rake draws its last frame. Predictive back shows no scale, only the commit fade.
 
 **Reduced motion:**
 - **Android:** when `Settings.Global.ANIMATOR_DURATION_SCALE` is 0, Compose already skips duration-based animations. Rake and ripple draw their final frame; the others use `OuraLabMotion.reduced()`, a 120 ms fade.
