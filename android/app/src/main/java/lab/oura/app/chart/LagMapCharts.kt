@@ -153,12 +153,16 @@ private fun DrawScope.drawLagMap(
                 Size(10f * density, 5f * density),
             )
             drawText(measurer.measure("opposite", style), topLeft = Offset(xOpp + 8f * density, yOpp - 8f * density))
-            if (!side && y + 18f * density < size.height) {
+            if (!side) {
                 val x3 = xOpp + 78f * density
-                listOf(2f, 3.2f, 4.6f).forEachIndexed { index, radius ->
-                    drawCircle(colors.moss, radius * density, Offset(x3 + index * 12f * density, y))
+                val word = measurer.measure("stronger", style)
+                val textX = x3 + 40f * density
+                if (textX + word.size.width <= size.width) {
+                    listOf(2f, 3.2f, 4.6f).forEachIndexed { index, radius ->
+                        drawCircle(colors.moss, radius * density, Offset(x3 + index * 12f * density, y))
+                    }
+                    drawText(word, topLeft = Offset(textX, y - 8f * density))
                 }
-                drawText(measurer.measure("stronger", style), topLeft = Offset(x3 + 40f * density, y - 8f * density))
             }
         }
     }

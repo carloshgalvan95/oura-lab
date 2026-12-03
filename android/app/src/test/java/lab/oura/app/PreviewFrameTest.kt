@@ -64,6 +64,7 @@ class PreviewFrameTest {
         var shot by mutableStateOf<FrameShot?>(null)
         var report by mutableStateOf("")
         var chipText by mutableStateOf(0f)
+        var strongerText by mutableStateOf(0f)
         compose.setContent {
             val item = shot ?: return@setContent
             OuraTheme(dark = false, typeBase = item.base, reducedMotion = true) {
@@ -91,6 +92,10 @@ class PreviewFrameTest {
                     "early signal",
                     micro.copy(fontWeight = FontWeight.SemiBold, lineHeight = micro.fontSize),
                 ).size.width / density
+                strongerText = measurer.measure(
+                    "stronger",
+                    micro.copy(lineHeight = micro.fontSize),
+                ).size.width / density
             }
         }
         frames().forEach { item ->
@@ -112,6 +117,15 @@ class PreviewFrameTest {
             assertTrue("${item.name} chip vs n", count.left.value + 0.5f >= chip.right.value)
             assertTrue("${item.name} n inside", tile.right.value - count.right.value + 0.05f >= pad)
             assertTrue("${item.name} chip text", chip.right.value - chip.left.value + 0.5f >= chipText)
+            val swatch = compose.onNodeWithTag("header-swatch").getUnclippedBoundsInRoot()
+            val swatchW = swatch.right.value - swatch.left.value
+            val swatchH = swatch.bottom.value - swatch.top.value
+            assertEquals("${item.name} swatch width", OuraLabSpace.S.value, swatchW, 0.6f)
+            assertEquals("${item.name} swatch height", OuraLabSpace.S.value, swatchH, 0.6f)
+            assertTrue(
+                "${item.name} swatch gap",
+                chip.right.value - swatch.right.value > OuraLabSpace.Xs.value + chipText * 0.4f,
+            )
             assertEquals(item.name, "", report)
             if (item.name == "lag matrix") {
                 val content = lagBodyHeight(
@@ -126,6 +140,17 @@ class PreviewFrameTest {
                 )
                 val slack = item.chartH - content
                 assertTrue("${item.name} hugs, slack $slack", slack in 0f..8f)
+                val strongerEnd = 8f + 78f + 78f + 40f + strongerText
+                assertTrue("${item.name} stronger fits", strongerEnd < item.chartW)
+                val wellBottom = layoutLagMap(
+                    item.block.cells.map { LagInput(it.predictor, it.outcome, it.lag, it.n, it.rho, it.early) },
+                    item.chartW,
+                    800f,
+                    lab.oura.app.chart.LagVariant.MATRIX,
+                    fontSize = 12f,
+                    labelLine = 18f,
+                ).wells.maxOf { it.box.bottom }
+                assertTrue("${item.name} stronger line", wellBottom + 22f + 10f < content)
             }
         }
     }
