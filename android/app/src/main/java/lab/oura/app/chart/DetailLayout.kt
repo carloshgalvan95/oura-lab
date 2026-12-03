@@ -224,6 +224,33 @@ data class SlopeMark(
     val y: Float,
 )
 
+/** Gap between a forest interval and its n label, and between a caption and its pebbles. */
+fun detailLabelGap(): Float = OuraLabSpace.S.value
+
+/** Height of the forest rows plus the axis line, without the tile padding. */
+fun forestContentHeight(headings: Int, rows: Int): Float = headings * 18f + rows * 24f + 20f
+
+/** Tile height that hugs [forestContentHeight] plus the tile padding on both sides. */
+fun forestTileHeight(headings: Int, rows: Int): Float =
+    forestContentHeight(headings, rows) + OuraLabSpace.TilePadding.value * 2f
+
+/** How much of a tile is unused once the content and padding are placed. */
+fun tileSlack(tileHeight: Float, contentHeight: Float, padding: Float): Float =
+    tileHeight - contentHeight - padding
+
+/** Left edge of an n label that must clear the interval end. */
+fun forestCountLeft(intervalRight: Float): Float = intervalRight + detailLabelGap()
+
+/** Top of a pebble row that must clear the caption above it. */
+fun pebbleRowTop(labelBottom: Float): Float = labelBottom + detailLabelGap()
+
+/** "+0.028 kg/wk" from a weekly slope. */
+fun formatWeeklySlope(value: Float): String {
+    val digits = String.format(java.util.Locale.US, "%.3f", kotlin.math.abs(value)).trimEnd('0').trimEnd('.')
+    val signed = if (value > 0f) "+$digits" else if (value < 0f) "-$digits" else digits
+    return "$signed kg/wk"
+}
+
 /** Place a weekly-slope interval on a zero line. The ends stay inside the width. */
 fun layoutSlope(low: Float, high: Float, width: Float): SlopeMark {
     val span = max(max(abs(low), abs(high)), 0.05f) * 1.4f

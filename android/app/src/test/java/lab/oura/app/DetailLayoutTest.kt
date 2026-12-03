@@ -9,6 +9,13 @@ import lab.oura.app.chart.placeZoneWord
 import lab.oura.app.chart.separation
 import lab.oura.app.chart.countZones
 import lab.oura.app.chart.detailCanvas
+import lab.oura.app.chart.detailLabelGap
+import lab.oura.app.chart.forestContentHeight
+import lab.oura.app.chart.forestCountLeft
+import lab.oura.app.chart.forestTileHeight
+import lab.oura.app.chart.formatWeeklySlope
+import lab.oura.app.chart.pebbleRowTop
+import lab.oura.app.chart.tileSlack
 import lab.oura.app.chart.detailMetrics
 import lab.oura.app.chart.detailPlotHeight
 import lab.oura.app.chart.detailRangeCount
@@ -129,6 +136,42 @@ class DetailLayoutTest {
         assertTrue(separation(placed, point) >= 8f)
         assertTrue(placed.top >= 32f)
         assertTrue(placed.bottom <= 220f)
+    }
+
+    @Test
+    fun pebbleRowClearsItsCaption() {
+        val caption = InkBox(0f, 0f, 72f, 16f)
+        val touching = InkBox(0f, caption.bottom, 48f, caption.bottom + 4f)
+        assertTrue(separation(caption, touching) < detailLabelGap())
+        val pebbles = InkBox(0f, pebbleRowTop(caption.bottom), 48f, pebbleRowTop(caption.bottom) + 4f)
+        assertTrue(separation(caption, pebbles) >= detailLabelGap())
+    }
+
+    @Test
+    fun forestCountClearsTheInterval() {
+        val interval = InkBox(48f, 4f, 180f, 16f)
+        val touching = InkBox(interval.right, 4f, interval.right + 36f, 16f)
+        assertTrue(separation(interval, touching) < detailLabelGap())
+        val countLeft = forestCountLeft(interval.right)
+        val count = InkBox(countLeft, 4f, countLeft + 36f, 16f)
+        assertTrue(separation(interval, count) >= detailLabelGap())
+    }
+
+    @Test
+    fun detailTilesHaveNoEmptyBand() {
+        val content = forestContentHeight(headings = 1, rows = 6)
+        val tile = forestTileHeight(1, 6)
+        assertTrue(tileSlack(tile, content, 40f) <= 8f)
+        val oldTile = (1 + 6) * 32f + 48f
+        assertTrue(tileSlack(oldTile, content, 40f) > 8f)
+        val lagContent = 148f
+        val lagTile = lagContent + 40f
+        assertTrue(tileSlack(lagTile, lagContent, 40f) <= 8f)
+    }
+
+    @Test
+    fun weeklySlopeKeepsItsSignAndUnit() {
+        assertEquals("+0.028 kg/wk", formatWeeklySlope(0.028f))
     }
 
     @Test

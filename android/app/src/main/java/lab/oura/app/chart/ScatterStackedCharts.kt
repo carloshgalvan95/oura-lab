@@ -85,6 +85,7 @@ fun ScatterChart(
                     annotationWidth = textWidth(measurer, density, slopeText, note),
                     todayIso = LocalDate.now().toString(),
                     slopeLabel = if (footprint == ColumnsFootprint.DETAIL) slopeText else null,
+                    showValue = footprint != ColumnsFootprint.DETAIL,
                 )
                 Canvas(Modifier.fillMaxSize()) {
                     drawScatter(model, colors, measurer, label, note, hero, early)

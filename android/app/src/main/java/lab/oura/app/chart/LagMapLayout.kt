@@ -171,6 +171,7 @@ fun layoutLagMap(
 fun lagVariant(footprint: ColumnsFootprint, width: Float, height: Float): LagVariant = when {
     footprint == ColumnsFootprint.ONE_BY_ONE -> LagVariant.ONE_BY_ONE
     footprint == ColumnsFootprint.DETAIL && width >= 480f -> LagVariant.MATRIX
+    footprint == ColumnsFootprint.DETAIL -> LagVariant.FULL_STRIP
     height >= 480f -> LagVariant.MATRIX
     height >= 200f && width >= 250f -> LagVariant.TWO_BY_TWO
     width >= 360f && height >= 140f -> LagVariant.FULL_STRIP

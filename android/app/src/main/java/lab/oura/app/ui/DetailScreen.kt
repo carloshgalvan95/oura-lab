@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -38,7 +39,17 @@ import lab.oura.app.chart.DetailCanvas
 import lab.oura.app.chart.ChartBody
 import lab.oura.app.chart.ColumnsFootprint
 import lab.oura.app.chart.DetailPlot
+import lab.oura.app.chart.LagInput
+import lab.oura.app.chart.LagVariant
+import lab.oura.app.chart.detailLabelGap
+import lab.oura.app.chart.forestCountLeft
+import lab.oura.app.chart.forestTileHeight
+import lab.oura.app.chart.formatWeeklySlope
 import lab.oura.app.chart.groupForest
+import lab.oura.app.chart.lagBodyHeight
+import lab.oura.app.chart.layoutLagMap
+import lab.oura.app.chart.pebbleRowTop
+import lab.oura.app.chart.stoneRadii
 import lab.oura.app.chart.LagSlotView
 import lab.oura.app.chart.lagLabel
 import lab.oura.app.chart.lagSlots
@@ -183,11 +194,23 @@ fun DetailScreen(
         }
         Spacer(Modifier.height(OuraLabSpace.M))
         val plot = detailPlotHeight(bodyWidth, metrics.plotAspect)
-        val forestRows = forestShown.sumOf { 1 + it.second.size }
-        val chartDp = if (block.type == "bars" && !empty) {
-            (forestRows * 32 + 48).toFloat()
+        val forestRows = forestShown.sumOf { it.second.size }
+        val lagContent = if (block.type == "heatmap" && !empty) {
+            val variant = if (bodyWidth >= 480f) LagVariant.MATRIX else LagVariant.FULL_STRIP
+            val model = layoutLagMap(
+                cells = shown.cells.map { LagInput(it.predictor, it.outcome, it.lag, it.n, it.rho, it.early) },
+                width = bodyWidth,
+                height = 640f,
+                variant = variant,
+            )
+            lagBodyHeight(model)
         } else {
-            plot + OuraLabSpace.TilePadding.value * 2
+            0f
+        }
+        val chartDp = when {
+            block.type == "bars" && !empty -> forestTileHeight(forestShown.size, forestRows)
+            block.type == "heatmap" && !empty -> lagContent + OuraLabSpace.TilePadding.value * 2f
+            else -> plot + OuraLabSpace.TilePadding.value * 2
         }
         Box(
             Modifier
@@ -230,7 +253,7 @@ fun DetailScreen(
         }
         if (!empty && block.type == "scatter" && !low && block.weeklySlope != null && block.slopeLow != null && block.slopeHigh != null) {
             Spacer(Modifier.height(OuraLabSpace.Gutter))
-            SlopeTile(block.slopeLow, block.slopeHigh)
+            SlopeTile(block.slopeLow, block.slopeHigh, block.weeklySlope)
         }
         if (!empty && (block.type == "line" || block.type == "columns")) {
             Spacer(Modifier.height(OuraLabSpace.Gutter))
@@ -448,7 +471,7 @@ private fun detailNote(hero: Boolean, block: ChartBlock): String = when {
 }
 
 @Composable
-private fun SlopeTile(low: Float, high: Float) {
+private fun SlopeTile(low: Float, high: Float, slope: Float?) {
     val colors = LocalOuraPalette.current
     val type = LocalOuraType.current
     Column(
@@ -461,6 +484,9 @@ private fun SlopeTile(low: Float, high: Float) {
             .testTag("detail-slope"),
     ) {
         BasicText("Weekly slope", style = type.label.copy(color = colors.ink2))
+        if (slope != null) {
+            BasicText(formatWeeklySlope(slope), style = type.micro.copy(color = colors.ink))
+        }
         Spacer(Modifier.height(OuraLabSpace.S))
         Canvas(Modifier.fillMaxWidth().height(OuraLabSpace.S4xl)) {
             val mark = layoutSlope(low, high, size.width / density)
@@ -475,9 +501,12 @@ private fun SlopeTile(low: Float, high: Float) {
             )
             drawCircle(colors.ink, OuraLabStroke.Point.toPx() / 2f, Offset(mark.zeroX * density, y))
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            BasicText("down", style = type.micro.copy(color = colors.ink3))
-            BasicText("up", style = type.micro.copy(color = colors.ink3))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            BasicText("down", style = type.micro.copy(color = colors.ink3), modifier = Modifier.weight(1f))
+            BasicText("0", style = type.micro.copy(color = colors.ink))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                BasicText("up", style = type.micro.copy(color = colors.ink3))
+            }
         }
     }
 }
@@ -513,6 +542,7 @@ private fun ForestBody(groups: List<Pair<String, List<ForestTest>>>) {
                             drawCircle(colors.moss, radius, Offset(xOf(row.g), y))
                         }
                     }
+                    Spacer(Modifier.width(forestCountLeft(0f).trayDp()))
                     BasicText(
                         "n ${row.nWith}·${row.nWithout}",
                         style = type.micro.copy(color = colors.ink3),
@@ -542,10 +572,27 @@ private fun ForestFocusTile(row: ForestTest) {
             .testTag("detail-forest-focus"),
     ) {
         BasicText(row.exposure, style = type.label.copy(color = colors.ink2))
-        BasicText(formatMark(row.g), style = type.metricXl.copy(color = colors.ink))
+        Spacer(Modifier.height(OuraLabSpace.S))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Canvas(Modifier.weight(1f).height(OuraLabSpace.S3xl)) {
+                val low = minOf(row.ciLow, row.g, 0f)
+                val high = maxOf(row.ciHigh, row.g, 0f)
+                val span = (high - low).coerceAtLeast(0.2f)
+                fun xOf(value: Float) = ((value - low) / span).coerceIn(0f, 1f) * size.width
+                val y = size.height / 2f
+                drawLine(colors.ink, Offset(xOf(row.ciLow), y), Offset(xOf(row.ciHigh), y), OuraLabStroke.DataSecondary.toPx())
+                drawCircle(colors.moss, OuraLabSpace.S.toPx() / 2f, Offset(xOf(row.g), y))
+            }
+            Spacer(Modifier.width(detailLabelGap().trayDp()))
+            BasicText(formatMark(row.g), style = type.metricXl.copy(color = colors.ink))
+        }
+        Spacer(Modifier.height(OuraLabSpace.S))
         BasicText("Nights with", style = type.micro.copy(color = colors.ink3))
+        Spacer(Modifier.height(pebbleRowTop(0f).trayDp()))
         PebbleCount(row.nWith, colors.moss)
+        Spacer(Modifier.height(OuraLabSpace.S))
         BasicText("Nights without", style = type.micro.copy(color = colors.ink3))
+        Spacer(Modifier.height(pebbleRowTop(0f).trayDp()))
         PebbleCount(row.nWithout, colors.ink3)
     }
 }
@@ -566,11 +613,40 @@ private fun LagPairTile(slots: List<LagSlotView>) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             slots.forEach { slot ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(OuraLabSpace.S3xl)) {
+                        Canvas(Modifier.matchParentSize()) {
+                            val radius = OuraLabRadius.Xs.toPx()
+                            drawRoundRect(
+                                colors.sunken,
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius),
+                            )
+                            val rho = slot.rho
+                            if (slot.paired && rho != null) {
+                                val (rx, ry) = stoneRadii(
+                                    rho,
+                                    slot.n,
+                                    size.minDimension - OuraLabSpace.Xs.toPx(),
+                                    OuraLabStroke.Pebble.toPx(),
+                                    OuraLabSpace.S.toPx(),
+                                )
+                                val paint = if (rho >= 0f) colors.moss else colors.clay
+                                drawOval(
+                                    paint,
+                                    topLeft = Offset(size.width / 2f - rx, size.height / 2f - ry),
+                                    size = androidx.compose.ui.geometry.Size(rx * 2f, ry * 2f),
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(OuraLabSpace.Xs))
                     BasicText(slot.word, style = type.micro.copy(color = colors.ink3))
                     BasicText(
-                        if (!slot.paired) "not paired" else slot.rho?.let { formatMark(it) } ?: "n ${slot.n}",
+                        if (!slot.paired || slot.rho == null) "not paired" else formatMark(slot.rho),
                         style = type.label.copy(color = colors.ink),
                     )
+                    if (slot.paired) {
+                        BasicText("n ${slot.n}", style = type.micro.copy(color = colors.ink3))
+                    }
                 }
             }
         }
@@ -590,9 +666,32 @@ private fun LagKeyTile() {
             .padding(OuraLabSpace.TilePadding)
             .testTag("detail-lag-key"),
     ) {
-        BasicText("together", style = type.micro.copy(color = colors.moss))
-        BasicText("opposite", style = type.micro.copy(color = colors.clay))
-        BasicText("stronger", style = type.micro.copy(color = colors.ink2))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Canvas(Modifier.size(OuraLabSpace.S)) {
+                drawCircle(colors.moss, size.minDimension / 2f)
+            }
+            Spacer(Modifier.width(OuraLabSpace.Xs))
+            BasicText("together", style = type.micro.copy(color = colors.ink2))
+        }
+        Spacer(Modifier.height(OuraLabSpace.Xs))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Canvas(Modifier.width(OuraLabSpace.L).height(OuraLabSpace.Xs)) {
+                drawOval(colors.clay)
+            }
+            Spacer(Modifier.width(OuraLabSpace.Xs))
+            BasicText("opposite", style = type.micro.copy(color = colors.ink2))
+        }
+        Spacer(Modifier.height(OuraLabSpace.Xs))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Canvas(Modifier.width(OuraLabSpace.S3xl).height(OuraLabSpace.M)) {
+                val radii = listOf(2f, 3.2f, 4.6f)
+                radii.forEachIndexed { index, radius ->
+                    drawCircle(colors.ink2, radius * density, Offset((6f + index * 12f) * density, size.height / 2f))
+                }
+            }
+            Spacer(Modifier.width(OuraLabSpace.Xs))
+            BasicText("stronger", style = type.micro.copy(color = colors.ink2))
+        }
     }
 }
 
