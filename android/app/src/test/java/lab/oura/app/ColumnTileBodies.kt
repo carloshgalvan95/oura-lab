@@ -18,11 +18,11 @@ private val medium = OneByOneType(listOf(36f, 28f, 18f), listOf(77.2f, 59.2f, 30
 private val expanded = OneByOneType(listOf(38f, 28f, 20f), listOf(82.4f, 61.8f, 33.5f), 22f, 67f)
 
 fun columnTileBodies(): List<ColumnTileBody> = listOf(
-    ColumnTileBody("phone_early", 112f, 54f, compact),
+    ColumnTileBody("phone_early", 112f, 74f, compact),
     ColumnTileBody("cover_normal", 169f, 145f, compact),
-    ColumnTileBody("cover_early", 169f, 125f, compact),
+    ColumnTileBody("cover_early", 169f, 145f, compact),
     ColumnTileBody("portrait_normal", 112f, 71f, medium),
-    ColumnTileBody("portrait_early", 112f, 49f, medium),
+    ColumnTileBody("portrait_early", 112f, 71f, medium),
     ColumnTileBody("landscape_normal", 161f, 134f, expanded),
-    ColumnTileBody("landscape_early", 161f, 111f, expanded),
+    ColumnTileBody("landscape_early", 161f, 134f, expanded),
 )

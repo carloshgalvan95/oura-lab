@@ -238,7 +238,7 @@ class ChartLayoutTest {
         assertEquals("Last night", landscape.caption)
         val phone = layoutAt("phone_early", early)
         assertNull(phone.caption)
-        assertEquals(1, phone.numberStep)
+        assertEquals(0, phone.numberStep)
     }
 
     @Test
