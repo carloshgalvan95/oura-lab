@@ -178,6 +178,78 @@ def _lag_cells() -> list[dict[str, object]]:
     return cells
 
 
+def _lag_cell(
+    predictor: str,
+    outcome: str,
+    lag: int,
+    n: int,
+    rho: float | None,
+    early: bool,
+) -> dict[str, object]:
+    """One synthetic lag cell. p and q are present and never drawn."""
+    return {
+        "predictor": predictor,
+        "outcome": outcome,
+        "lag": lag,
+        "n": n,
+        "rho": rho,
+        "p": 0.2,
+        "q": 0.4,
+        "early": early,
+    }
+
+
+def _lag_matrix_cells() -> list[dict[str, object]]:
+    """A wide lag grid for the 2x2 and matrix previews.
+
+    Seven predictors by six outcomes. Most pairs have lags 1 and 2, the
+    strongest pairs also have lag 0, and a few lags are unpaired. Signs are
+    mixed. One cell is early, one has n below 5, and one rho is missing.
+    """
+    predictors = [
+        "steps",
+        "active_min",
+        "sed_min",
+        "stress_high_min",
+        "recovery_high_min",
+        "nap_h",
+        "bed_min",
+    ]
+    outcomes = ["hrv", "rhr_min", "temp", "readiness", "lat_min", "night_h"]
+    holes = {("nap_h", "temp", 1), ("bed_min", "readiness", 1), ("sed_min", "night_h", 2)}
+    cells: dict[tuple[str, str, int], dict[str, object]] = {}
+    for index, predictor in enumerate(predictors):
+        for column, outcome in enumerate(outcomes):
+            sign = 1.0 if (index + column) % 3 else -1.0
+            rho = round(sign * min(0.18 + ((index * 3 + column) % 7) * 0.08, 0.86), 2)
+            count = 18 - ((index + column) % 6)
+            early = (index + column) % 5 == 0
+            if (predictor, outcome, 1) not in holes:
+                cells[(predictor, outcome, 1)] = _lag_cell(predictor, outcome, 1, count, rho, early)
+            if (index + column) % 2 == 0 and (predictor, outcome, 2) not in holes:
+                cells[(predictor, outcome, 2)] = _lag_cell(
+                    predictor,
+                    outcome,
+                    2,
+                    max(count - 2, 6),
+                    round(rho * 0.6, 2),
+                    early,
+                )
+            if index < 4 and column < 2:
+                cells[(predictor, outcome, 0)] = _lag_cell(
+                    predictor,
+                    outcome,
+                    0,
+                    count,
+                    round(rho * 0.45, 2),
+                    False,
+                )
+    cells[("steps", "hrv", 1)] = _lag_cell("steps", "hrv", 1, 22, 0.74, False)
+    cells[("nap_h", "night_h", 1)] = _lag_cell("nap_h", "night_h", 1, 4, 0.48, True)
+    cells[("stress_high_min", "temp", 1)] = _lag_cell("stress_high_min", "temp", 1, 8, None, False)
+    return list(cells.values())
+
+
 def _blocks(count: int, *, early: bool) -> list[dict[str, object]]:
     rng = random.Random(SEED)
     days = _days(count)
@@ -298,6 +370,21 @@ def fixtures() -> dict[str, object]:
                     "n": 16,
                     "early": False,
                     "cells": [_lag_cells()[1]],
+                }
+            ],
+        },
+        "chart_lag_matrix.json": {
+            "schema_version": "1",
+            "stale": False,
+            "meta": {"slot": "weekday_morning", "quiet": False},
+            "verdict": {"mode": "hold", "line": "Synthetic index moved with the band."},
+            "blocks": [
+                {
+                    "type": "heatmap",
+                    "id": "lagmap",
+                    "n": 28,
+                    "early": True,
+                    "cells": _lag_matrix_cells(),
                 }
             ],
         },
