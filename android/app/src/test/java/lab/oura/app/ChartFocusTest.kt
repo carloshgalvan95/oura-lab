@@ -163,6 +163,52 @@ class ChartFocusTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = "w900dp-h700dp-mdpi")
+    fun focusedForestAndLagMap() {
+        var request by mutableStateOf<Shot?>(null)
+        compose.setContent {
+            val shot = request ?: return@setContent
+            OuraTheme(dark = shot.dark, typeBase = shot.typeBase, reducedMotion = true) {
+                Box(
+                    Modifier.testTag("chart").width(shot.box.first.trayDp()).height(shot.box.second.trayDp()),
+                ) {
+                    ChartBody(shot.block, Modifier.fillMaxSize(), hero = false, sparkline = false, footprint = shot.footprint)
+                }
+            }
+        }
+        val normal = load("normal_day.json")
+        val early = load("early_signal.json")
+        val empty = load("chart_forest_empty.json")
+        val one = load("chart_forest_one.json")
+        val sizes = listOf(
+            "phone" to (112 to 54),
+            "portrait" to (112 to 71),
+            "wide" to (280 to 90),
+            "large" to (280 to 236),
+            "matrix" to (616 to 500),
+        )
+        listOf(false, true).forEach { dark ->
+            val theme = if (dark) "dark" else "light"
+            sizes.forEach { (size, box) ->
+                val footprint = when (size) {
+                    "phone", "portrait" -> ColumnsFootprint.ONE_BY_ONE
+                    "matrix" -> ColumnsFootprint.DETAIL
+                    else -> ColumnsFootprint.WIDE
+                }
+                val base = baseFor(if (size == "matrix" || size == "large") "portrait" else "phone")
+                grab("chart_forest_${size}_normal_$theme", box, dark, base, normal.blocks.first { it.type == "bars" }, false, false, footprint) { request = it }
+                grab("chart_forest_${size}_early_$theme", box, dark, base, early.blocks.first { it.type == "bars" }, false, false, footprint) { request = it }
+                grab("chart_forest_${size}_empty_$theme", box, dark, base, empty.blocks.first { it.type == "bars" }, false, false, footprint) { request = it }
+                grab("chart_lagmap_${size}_normal_$theme", box, dark, base, normal.blocks.first { it.type == "heatmap" }, false, false, footprint) { request = it }
+                grab("chart_lagmap_${size}_early_$theme", box, dark, base, early.blocks.first { it.type == "heatmap" }, false, false, footprint) { request = it }
+                grab("chart_lagmap_${size}_empty_$theme", box, dark, base, empty.blocks.first { it.type == "heatmap" }, false, false, footprint) { request = it }
+            }
+            grab("chart_forest_one_$theme", 160 to 80, dark, 16f, one.blocks.first(), false, false, ColumnsFootprint.ONE_BY_ONE) { request = it }
+            grab("chart_lagmap_one_$theme", 130 to 71, dark, 16f, load("chart_lag_one.json").blocks.first(), false, false, ColumnsFootprint.ONE_BY_ONE) { request = it }
+        }
+    }
+
     private fun grab(
         name: String,
         box: Pair<Int, Int>,

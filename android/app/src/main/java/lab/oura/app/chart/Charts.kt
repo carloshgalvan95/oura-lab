@@ -64,6 +64,11 @@ fun ChartBody(
         block.type == "scatter" -> ScatterChart(block, modifier, hero, footprint)
         block.type == "stacked" && block.n == 0 -> RakedChart(modifier)
         block.type == "stacked" -> StackedChart(block, modifier, footprint)
+        block.type == "bars" && (block.n == 0 || block.tests.isEmpty()) -> RakedChart(modifier)
+        block.type == "bars" -> ForestChart(block, modifier, footprint)
+        block.type == "heatmap" && (block.n == 0 || block.cells.isEmpty() || block.cells.none { it.rho != null }) ->
+            RakedChart(modifier, "No lag readings yet.", sentenceFirst = true)
+        block.type == "heatmap" -> LagMapChart(block, modifier, footprint)
         else -> EmptyBody(modifier)
     }
 }
@@ -469,8 +474,21 @@ private fun EarlyMini(block: ChartBlock, modifier: Modifier) {
 }
 
 @Composable
-fun RakedChart(modifier: Modifier) {
+fun RakedChart(modifier: Modifier, sentence: String = "Nothing to draw.", sentenceFirst: Boolean = false) {
     val colors = LocalOuraPalette.current
+    if (sentenceFirst) {
+        Column(modifier.padding(OuraLabSpace.S)) {
+            BasicText(sentence, style = LocalOuraType.current.caption.copy(color = colors.ink))
+            Spacer(Modifier.height(OuraLabSpace.S))
+            Box(Modifier.size(OuraLabSpace.S2xl).background(colors.clay, CircleShape))
+            Spacer(Modifier.height(OuraLabSpace.S))
+            repeat(3) {
+                Box(Modifier.fillMaxWidth().height(OuraLabStroke.Hairline).background(colors.hairline))
+                Spacer(Modifier.height(OuraLabSpace.S))
+            }
+        }
+        return
+    }
     Column(modifier.padding(OuraLabSpace.S)) {
         repeat(4) {
             Box(
@@ -488,7 +506,7 @@ fun RakedChart(modifier: Modifier) {
         )
         Spacer(Modifier.height(OuraLabSpace.S))
         BasicText(
-            "Nothing to draw.",
+            sentence,
             style = LocalOuraType.current.caption.copy(color = colors.ink),
         )
     }
