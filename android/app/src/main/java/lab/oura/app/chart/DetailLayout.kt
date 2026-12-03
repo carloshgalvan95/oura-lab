@@ -1,5 +1,6 @@
 package lab.oura.app.chart
 
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import lab.oura.design.OuraLabPlotAspect
@@ -122,8 +123,8 @@ fun weeklyMeans(values: List<Float?>): List<Float?> {
     }
 }
 
-/** A detail this part can open. Scatter, stacked, forest and lag map stay closed. */
-fun detailReady(type: String): Boolean = type == "line" || type == "columns"
+/** A detail this part can open. */
+fun detailReady(type: String): Boolean = type == "line" || type == "columns" || type == "scatter"
 
 data class InkBox(
     val left: Float,
@@ -184,6 +185,25 @@ fun placeZoneWord(
  * Keep the last-value label. The preferred box is kept when it clears every mark.
  * Otherwise the label steps up, then left, until it does.
  */
+data class SlopeMark(
+    val lowX: Float,
+    val highX: Float,
+    val zeroX: Float,
+    val y: Float,
+)
+
+/** Place a weekly-slope interval on a zero line. The ends stay inside the width. */
+fun layoutSlope(low: Float, high: Float, width: Float): SlopeMark {
+    val span = max(max(abs(low), abs(high)), 0.05f) * 1.4f
+    fun xOf(value: Float): Float = width / 2f + value / span * (width / 2f - 28f)
+    return SlopeMark(
+        lowX = xOf(low).coerceIn(28f, width - 28f),
+        highX = xOf(high).coerceIn(28f, width - 28f),
+        zeroX = width / 2f,
+        y = 28f,
+    )
+}
+
 fun nudgeClear(
     preferred: InkBox,
     bounds: InkBox,

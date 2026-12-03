@@ -1,5 +1,6 @@
 package lab.oura.app.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,6 +26,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
@@ -32,7 +35,10 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import lab.oura.app.chart.CALIBRATION_NIGHTS
 import lab.oura.app.chart.DetailCanvas
+import lab.oura.app.chart.ChartBody
+import lab.oura.app.chart.ColumnsFootprint
 import lab.oura.app.chart.DetailPlot
+import lab.oura.app.chart.layoutSlope
 import lab.oura.app.chart.HeaderSignalChip
 import lab.oura.app.chart.RakedChart
 import lab.oura.app.chart.countZones
@@ -64,16 +70,11 @@ fun DetailScreen(
     val hero = block.type == "line" && block.id == "fatigue"
     val early = block.early || (block.n in 1 until CALIBRATION_NIGHTS)
     val low = block.n in 1 until 5
-    val empty = block.n == 0 || (block.type == "columns" && block.balance.isEmpty()) || (block.type == "line" && block.index.isEmpty())
+    val empty = detailEmpty(block)
     var range by rememberSaveable(block.id) { mutableStateOf("1 mo") }
-    val source = if (block.type == "columns") block.balance else block.index
+    val source = detailSeries(block)
     val count = detailRangeCount(range, source.size)
-    val shown = if (count == source.size) block else block.copy(
-        n = count,
-        days = block.days.takeLast(count),
-        index = block.index.takeLast(count),
-        balance = block.balance.takeLast(count),
-    )
+    val shown = rangedBlock(block, count)
     val last = source.lastOrNull { it != null }
     Column(
         modifier
@@ -101,7 +102,7 @@ fun DetailScreen(
                 ControlPill(range, onSelect = { range = it })
             }
         }
-        val kicker = detailKicker(block, hero, range, early)
+        val kicker = detailKicker(block, hero, range, early, false)
         BasicText(
             if (stale) "$kicker · not updated today" else kicker,
             style = type.micro.copy(color = if (stale) colors.ochre else colors.ink3),
@@ -128,7 +129,8 @@ fun DetailScreen(
                 BasicText("n ${block.n}", style = type.micro.copy(color = colors.ink3))
             }
         }
-        if (!empty && !metrics.controlInTopBar) {
+        val numbered = block.type == "line" || block.type == "columns" || block.type == "scatter"
+        if (!empty && !metrics.controlInTopBar && numbered) {
             Spacer(Modifier.height(OuraLabSpace.S))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
@@ -155,8 +157,10 @@ fun DetailScreen(
         ) {
             if (empty) {
                 RakedChart(Modifier.fillMaxSize(), emptySentence(block))
-            } else {
+            } else if (block.type == "line" || block.type == "columns") {
                 DetailPlot(shown, hero, Modifier.fillMaxSize())
+            } else {
+                ChartBody(shown, Modifier.fillMaxSize(), hero = false, sparkline = false, footprint = ColumnsFootprint.DETAIL)
             }
         }
         if (canvas == DetailCanvas.PORTRAIT) {
@@ -166,9 +170,17 @@ fun DetailScreen(
             Spacer(Modifier.height(OuraLabSpace.Gutter))
             ZoneTile(shown.index)
         }
-        if (!empty) {
+        if (!empty && block.type == "scatter" && !low && block.weeklySlope != null && block.slopeLow != null && block.slopeHigh != null) {
+            Spacer(Modifier.height(OuraLabSpace.Gutter))
+            SlopeTile(block.slopeLow, block.slopeHigh)
+        }
+        if (!empty && (block.type == "line" || block.type == "columns")) {
             Spacer(Modifier.height(OuraLabSpace.Gutter))
             NightsTile(shown.index.ifEmpty { shown.balance })
+        }
+        if (!empty && block.type == "scatter") {
+            Spacer(Modifier.height(OuraLabSpace.Gutter))
+            ReadingsTile(shown.kg)
         }
         Spacer(Modifier.height(OuraLabSpace.M))
         BasicText(
@@ -276,26 +288,128 @@ private fun ZoneTile(values: List<Float?>) {
     }
 }
 
-private fun detailKicker(block: ChartBlock, hero: Boolean, range: String, early: Boolean): String {
+private fun detailKicker(block: ChartBlock, hero: Boolean, range: String, early: Boolean, folded: Boolean): String {
     if (hero) return "Today's finding"
-    val kind = if (block.type == "columns") "Columns" else "Line"
-    if (early) return kind
+    val kind = when (block.type) {
+        "columns" -> "Columns"
+        "scatter" -> "Scatter"
+        "stacked" -> "Stacked"
+        "bars" -> "Forest"
+        "heatmap" -> "Heatmap"
+        else -> "Line"
+    }
+    if (folded) return "$kind · weekly means"
+    if (early || block.type == "bars" || block.type == "heatmap") return kind
     val window = if (range == "1 wk") "last 7 days" else "last 28 days"
     return "$kind · $window"
 }
 
 private fun numeralCaption(hero: Boolean, block: ChartBlock, last: Float): String {
     if (hero) return "index today, ${zoneName(last)} zone"
-    return if (block.type == "columns") "last night" else "last night"
+    if (block.type == "scatter") return "kg, last reading"
+    return "last night"
+}
+
+private fun detailSeries(block: ChartBlock): List<Float?> = when (block.type) {
+    "columns" -> block.balance
+    "scatter" -> block.kg
+    else -> block.index
+}
+
+private fun detailEmpty(block: ChartBlock): Boolean = when (block.type) {
+    "scatter" -> block.n == 0 || block.kg.isEmpty()
+    "stacked" -> block.n == 0 || block.series.isEmpty()
+    "bars" -> block.n == 0 || block.tests.isEmpty()
+    "heatmap" -> block.n == 0 || block.cells.isEmpty()
+    "columns" -> block.n == 0 || block.balance.isEmpty()
+    else -> block.n == 0 || block.index.isEmpty()
+}
+
+private fun rangedBlock(block: ChartBlock, count: Int): ChartBlock {
+    if (count >= detailSeries(block).size && block.type != "scatter") return block
+    val days = block.days.takeLast(count)
+    return when (block.type) {
+        "scatter" -> block.copy(n = count.coerceAtMost(block.kg.size), days = days, kg = block.kg.takeLast(count))
+        "columns" -> block.copy(n = count, days = days, balance = block.balance.takeLast(count))
+        else -> block.copy(n = count, days = days, index = block.index.takeLast(count))
+    }
 }
 
 private fun emptySentence(block: ChartBlock): String = when (block.type) {
     "columns" -> "No balance yet. Columns start after the first day."
+    "scatter" -> "No readings yet. Points appear after the first weigh in."
+    "stacked" -> "No bands yet. Columns start after the first night."
+    "bars" -> "No associations yet. Each habit needs nights with and without it."
+    "heatmap" -> "No lag readings yet."
     else -> "No readings yet. The chart starts after the first night."
 }
 
 private fun detailNote(hero: Boolean, block: ChartBlock): String = when {
     hero -> "Zones are fixed bands of the index: above 0.75 recover, below -0.5 push."
     block.type == "columns" -> "Above zero: more recovery minutes than stress minutes that day."
+    block.type == "scatter" -> "The line runs through the mean of the points. The band spans the likely weekly slopes."
     else -> "Dots are single nights. The line is the 7-night mean."
+}
+
+@Composable
+private fun SlopeTile(low: Float, high: Float) {
+    val colors = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(OuraLabRadius.Tile))
+            .background(colors.tile)
+            .border(OuraLabStroke.Hairline, colors.hairline, RoundedCornerShape(OuraLabRadius.Tile))
+            .padding(OuraLabSpace.TilePadding)
+            .testTag("detail-slope"),
+    ) {
+        BasicText("Weekly slope", style = type.label.copy(color = colors.ink2))
+        Spacer(Modifier.height(OuraLabSpace.S))
+        Canvas(Modifier.fillMaxWidth().height(OuraLabSpace.S4xl)) {
+            val mark = layoutSlope(low, high, size.width / density)
+            val y = mark.y * density
+            drawLine(colors.stone, Offset(28f * density, y), Offset(size.width - 28f * density, y), OuraLabStroke.Hairline.toPx())
+            drawLine(
+                colors.moss,
+                Offset(mark.lowX * density, y),
+                Offset(mark.highX * density, y),
+                OuraLabStroke.DataPrimary.toPx(),
+                cap = StrokeCap.Round,
+            )
+            drawCircle(colors.ink, OuraLabStroke.Point.toPx() / 2f, Offset(mark.zeroX * density, y))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            BasicText("down", style = type.micro.copy(color = colors.ink3))
+            BasicText("up", style = type.micro.copy(color = colors.ink3))
+        }
+    }
+}
+
+@Composable
+private fun ReadingsTile(values: List<Float?>) {
+    val colors = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(OuraLabRadius.Tile))
+            .background(colors.tile)
+            .border(OuraLabStroke.Hairline, colors.hairline, RoundedCornerShape(OuraLabRadius.Tile))
+            .padding(OuraLabSpace.TilePadding)
+            .testTag("detail-readings"),
+    ) {
+        BasicText("Readings", style = type.label.copy(color = colors.ink2))
+        Spacer(Modifier.height(OuraLabSpace.S))
+        Row(horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.Xs)) {
+            values.take(28).filterNotNull().forEach { _ ->
+                Box(
+                    Modifier
+                        .width(OuraLabStroke.Pebble)
+                        .height(OuraLabStroke.Pebble)
+                        .background(colors.ink2, CircleShape),
+                )
+            }
+        }
+    }
 }

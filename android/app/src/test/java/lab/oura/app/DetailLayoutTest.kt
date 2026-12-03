@@ -3,6 +3,7 @@ package lab.oura.app
 import lab.oura.app.chart.DetailCanvas
 import lab.oura.app.chart.InkBox
 import lab.oura.app.chart.columnsNeedWeeklyFold
+import lab.oura.app.chart.layoutSlope
 import lab.oura.app.chart.nudgeClear
 import lab.oura.app.chart.placeZoneWord
 import lab.oura.app.chart.separation
@@ -84,7 +85,7 @@ class DetailLayoutTest {
     fun onlyLineAndColumnsOpen() {
         assertTrue(detailReady("line"))
         assertTrue(detailReady("columns"))
-        assertFalse(detailReady("scatter"))
+        assertTrue(detailReady("scatter"))
         assertFalse(detailReady("stacked"))
         assertFalse(detailReady("bars"))
         assertFalse(detailReady("heatmap"))
@@ -123,6 +124,16 @@ class DetailLayoutTest {
         assertTrue(separation(placed, point) >= 8f)
         assertTrue(placed.top >= 32f)
         assertTrue(placed.bottom <= 220f)
+    }
+
+    @Test
+    fun slopeIntervalStaysInsideTheEnds() {
+        val mark = layoutSlope(-0.04f, 0.08f, 300f)
+        assertTrue(mark.lowX >= 28f)
+        assertTrue(mark.highX <= 272f)
+        assertTrue(mark.highX - mark.lowX >= 8f)
+        assertTrue(mark.zeroX > mark.lowX)
+        assertTrue(mark.zeroX < mark.highX)
     }
 
     @Test
