@@ -100,6 +100,7 @@ dependencies {
     implementation(libs.window)
     implementation(libs.window.size)
     implementation(libs.serialization.json)
+    implementation(libs.navigation.compose)
     debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

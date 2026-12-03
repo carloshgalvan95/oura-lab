@@ -172,7 +172,7 @@ private fun DrawScope.drawLineChart(
     }
     if (model.early) {
         clipRect {
-            hatch(colors, OuraLabStroke.HatchGap.toPx(), OuraLabStroke.HatchWidth.toPx(), 0.28f)
+            hatch(colors, OuraLabStroke.HatchGap.toPx(), OuraLabStroke.HatchWidth.toPx(), colors.earlyRegion.alpha, colors.earlyRegion)
         }
     }
     if (!sparkline) model.raw.forEach { point ->
@@ -187,7 +187,7 @@ private fun DrawScope.drawLineChart(
                 style = Stroke(width = OuraLabStroke.Hairline.toPx(), pathEffect = dash),
             )
         } else {
-            drawCircle(colors.ink3.copy(alpha = 0.55f), radius, center)
+            drawCircle(colors.rawPoint, radius, center)
         }
     }
     val stroke = when {
@@ -306,7 +306,7 @@ private fun DrawScope.drawColumnsChart(
         }
         if (column.weekend) {
             clipRect(left, top, left + width, top + height) {
-                hatch(colors, OuraLabStroke.HatchGap.toPx(), OuraLabStroke.HatchWidth.toPx(), 0.6f)
+                hatch(colors, OuraLabStroke.HatchGap.toPx(), OuraLabStroke.HatchWidth.toPx(), colors.weekendHatch.alpha, colors.weekendHatch)
             }
         }
     }

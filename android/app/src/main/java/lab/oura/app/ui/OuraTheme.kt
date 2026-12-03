@@ -25,6 +25,13 @@ data class OuraPalette(
     val moss: Color,
     val stone: Color,
     val sand: Color,
+    val rawPoint: Color,
+    val earlyRegion: Color,
+    val weekendHatch: Color,
+    val baseBand: Color,
+    val push: Color,
+    val hold: Color,
+    val recover: Color,
 )
 
 fun palette(dark: Boolean): OuraPalette = if (dark) {
@@ -41,6 +48,13 @@ fun palette(dark: Boolean): OuraPalette = if (dark) {
         moss = OuraLabDarkColors.Moss,
         stone = OuraLabDarkColors.Stone,
         sand = OuraLabDarkColors.Sand,
+        rawPoint = OuraLabDarkColors.RawPoint,
+        earlyRegion = OuraLabDarkColors.EarlyRegion,
+        weekendHatch = OuraLabDarkColors.WeekendHatch,
+        baseBand = OuraLabDarkColors.BaseBand,
+        push = OuraLabDarkColors.Push,
+        hold = OuraLabDarkColors.Hold,
+        recover = OuraLabDarkColors.Recover,
     )
 } else {
     OuraPalette(
@@ -56,6 +70,13 @@ fun palette(dark: Boolean): OuraPalette = if (dark) {
         moss = OuraLabLightColors.Moss,
         stone = OuraLabLightColors.Stone,
         sand = OuraLabLightColors.Sand,
+        rawPoint = OuraLabLightColors.RawPoint,
+        earlyRegion = OuraLabLightColors.EarlyRegion,
+        weekendHatch = OuraLabLightColors.WeekendHatch,
+        baseBand = OuraLabLightColors.BaseBand,
+        push = OuraLabLightColors.Push,
+        hold = OuraLabLightColors.Hold,
+        recover = OuraLabLightColors.Recover,
     )
 }
 

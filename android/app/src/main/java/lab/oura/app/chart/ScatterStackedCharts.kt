@@ -181,7 +181,7 @@ private fun DrawScope.drawScatter(
     val radius = OuraLabSpace.S2xs.toPx()
     model.points.forEach { point ->
         val center = Offset(point.x * density, point.y * density)
-        val color = colors.ink3.copy(alpha = 0.55f)
+        val color = colors.rawPoint
         if (model.hollow) {
             drawCircle(color, radius, center, style = Stroke(width = OuraLabStroke.DataSecondary.toPx(), pathEffect = dash))
         } else {
@@ -202,7 +202,7 @@ private fun DrawScope.drawScatter(
             model.plot.right * density,
             model.plot.bottom * density,
         ) {
-            hatch(colors, OuraLabStroke.HatchGap.toPx(), OuraLabStroke.HatchWidth.toPx(), 0.28f)
+            hatch(colors, OuraLabStroke.HatchGap.toPx(), OuraLabStroke.HatchWidth.toPx(), colors.earlyRegion.alpha, colors.earlyRegion)
         }
     }
     paintRow(measurer, model.lastLabel, label)
@@ -257,7 +257,7 @@ private fun DrawScope.drawStacked(
         }
         if (layer.weekend) {
             clipRect(left, top, left + size.width, top + size.height) {
-                hatch(colors, OuraLabStroke.HatchGap.toPx(), OuraLabStroke.HatchWidth.toPx(), 0.6f)
+                hatch(colors, OuraLabStroke.HatchGap.toPx(), OuraLabStroke.HatchWidth.toPx(), colors.weekendHatch.alpha, colors.weekendHatch)
             }
         }
     }
@@ -274,7 +274,7 @@ private fun DrawScope.drawStacked(
             model.plot.right * density,
             model.plot.bottom * density,
         ) {
-            hatch(colors, OuraLabStroke.HatchGap.toPx(), OuraLabStroke.HatchWidth.toPx(), 0.28f)
+            hatch(colors, OuraLabStroke.HatchGap.toPx(), OuraLabStroke.HatchWidth.toPx(), colors.earlyRegion.alpha, colors.earlyRegion)
         }
     }
     model.labels.forEach { mark -> paintRow(measurer, mark, label) }

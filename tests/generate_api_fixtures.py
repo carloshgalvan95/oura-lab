@@ -316,6 +316,26 @@ def _snapshot(*, quiet: bool, stale: bool, count: int, early: bool) -> dict[str,
     }
 
 
+def _gaps() -> dict[str, object]:
+    """A 28-night snapshot with two missing nights in the line and the columns."""
+    payload = _snapshot(quiet=False, stale=False, count=28, early=False)
+    blocks = payload["blocks"]
+    assert isinstance(blocks, list)
+    line = dict(blocks[0])
+    index = list(line["index"])
+    index[4] = None
+    index[11] = None
+    line["index"] = index
+    blocks[0] = line
+    columns = dict(blocks[2])
+    balance = list(columns["balance"])
+    balance[6] = None
+    balance[18] = None
+    columns["balance"] = balance
+    blocks[2] = columns
+    return payload
+
+
 def fixtures() -> dict[str, object]:
     """Return every committed API fixture, keyed by file name."""
     normal = _snapshot(quiet=False, stale=False, count=28, early=False)
@@ -344,6 +364,7 @@ def fixtures() -> dict[str, object]:
         "early_signal.json": early,
         "empty_block.json": empty,
         "chart_short.json": _snapshot(quiet=False, stale=False, count=4, early=True),
+        "detail_gaps.json": _gaps(),
         "chart_forest_one.json": {
             "schema_version": "1",
             "stale": False,

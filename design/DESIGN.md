@@ -106,7 +106,7 @@ At 1x, sp equals px; the specimen is in `type/type_scale.png`.
 | Space | 0, 2, 4, 8, 12, 16, 20, 24, 32, 48, 64 |
 | Layout | gutter 16, tile padding 20, section gap 48, title gap 24, screen-top ma 48, crease ma 48, nav height 56, nav clearance 96, rail width 88 |
 | Radius | none 0, xs 4, inner 8, m 12, tile 28, sheet 28, full 999 |
-| Stroke | hairline 1, data-secondary 1.5, sparkline 1.5, data-primary 2, hero 2.5, point 5, point halo 1.5, today 9, today halo 2, dash 6/4, reference dash 3/4, hatch 4/1, pebble 4 |
+| Stroke | hairline 1, data-secondary 1.5, sparkline 1.5, data-primary 2, hero 2.5, point 5, point halo 1.5, today 9, today halo 2, dash 6/4, reference dash 3/4, hatch 4/1, pebble 4. `stroke.selected` aliases `stroke.data-secondary` and is the edge of the selected tile in the landscape tray. |
 | Elevation | none. Depth comes from the tile color step (ground, tile, sunken) and from glass. There are no shadows anywhere. |
 
 ## 5. Surfaces: matte and glass
@@ -255,6 +255,8 @@ Specimen: `charts/chart_language.png`, light and dark. Library: `tools/charts.py
 - Round means together (moss). Flat and lying down means opposite (clay).
 - This matches "moss above, clay below" in Bars.
 
+**Named data tokens:** raw nightly points are `data.raw-point` (ink-3 at 0.55). The hatch over a provisional region is `data.early-region` (ink-3 at 0.28). Weekend columns use `data.weekend-hatch` (ink-3 at 0.6).
+
 **No significance marks:**
 - Charts never encode p or q: no outlines, stars, bold or opacity tied to them.
 - Strength and n are the only evidence a chart draws.
@@ -277,6 +279,31 @@ Specimen: `charts/chart_language.png`, light and dark. Library: `tools/charts.py
 | Stacked sleep stages | Tonal ramp, bottom to top: deep ink, light stone, REM sand, awake as a tile fill with a stone outline. 1.5 dp of paper between stages, direct labels at the right with de-overlap, last night labelled "anoche". The total goes in the tile header. |
 | Heart rate 48 h | Nights as sunken bands labelled "noche". 1.25 ink-2 trace. Base 55 dashed. Minimum per night marked with a dot and "mín 50". Today stone at the end, "ahora" on the axis. |
 | Lag map (`heatmap`, id `lagmap`, tile "Lags") | One stone per cell in a `sunken` well (`radius.xs`). Stone area grows with the absolute value of rho. Positive rho is a round pebble in `moss` ("together"); negative rho is a flat stone lying down in `clay` with the same area ("opposite"). Filled stones get a `stroke.point-halo` ring in `tile`. Early cells are hatched. n below 5 is hollow and dotted, at least `space.s` across. A missing rho leaves an empty, unhatched well; a lag the engine never pairs is blank paper. 1x1: the 3 strongest pairs, 24 dp wells, the first one labelled, then a hatch swatch and n pebbles, no chip. 2x1: 2 pairs by lags 0, 1 and 2, key at the right. 2x2: 7 pairs by 3 lags. Full width on compact: up to 12 pairs. Full width on medium and expanded: predictors by outcomes at one lag (32 dp wells), with a segmented control for the lag. Never shows p, q, stars or outlines for significance. Words: "together", "opposite", "days later", "early signal", "No lag readings yet." |
+
+### 9.3 Detail screens
+
+Every tile opens a detail for its metric. This part builds the hero, line and columns details. Scatter, stacked, forest and lag map details come later. Charts only; n always visible; "early signal" where it applies; p and q never drawn. Reference sheets: `charts/png/detail_hero_{light,dark}.png`, `charts/png/detail_line_{light,dark}.png`, `charts/png/detail_columns_{light,dark}.png`.
+
+**Skeleton:** back row ("Today", 48 dp hit box), kicker (type and range), title (tile name; the hero uses the verdict line), chip and n, numeral row (`metric-xl` plus caption, only for a single current value) with the control pill at its right, main tile (no header), side tiles in bento flow, one italic note.
+
+**Where it lives:**
+- Phone 393 and cover 475: a full screen pushed over the tray. Back is the gesture or the chevron row.
+- Inner portrait 704: full screen, tabletop first. Chart and numeral above the crease, side tiles below it. The control moves to the top bar.
+- Inner landscape 933: the right pane. The tray stays; the tapped tile takes `stroke.selected` in `ink`; the pane is a column of tiles. Back returns the pane to the hero detail.
+
+**Large chart, in addition to the tile:**
+- Range pill `1 wk`, `1 mo` (default). `3 mo` is hidden until the snapshot carries 60 days or more.
+- Date ticks: 3 on compact, 5 on medium and on the landscape pane. The last tick is a word. A middle tick within `space.s` of a neighbour is dropped.
+- Plot aspect by class: 1.8 compact, 2.2 medium, 2.0 expanded (`layout.plot-aspect.detail.*`).
+- Columns fold into weekly means below `space.xs`. The kicker says "weekly means". Stacked columns, later, fold below `size.column-min` (10 dp).
+
+| Detail | Main chart | Side tiles |
+|---|---|---|
+| Hero | Verdict as title; hold band (-0.5 to 0.75) in `data.base-band`, zone words in the right margin | Nights by zone (three lanes), nights |
+| Line | Raw nights in `data.raw-point`, 7-night mean, today stone, end label | Nights. "Where last night sits" waits for the contract. |
+| Columns | Moss above, clay below, weekend hatch, direct words "recovery" and "stress" | Nights. Running total and by weekday wait for the contract. |
+
+**States:** early (chip, dashed mean, hatched coming nights, range pill hidden), n below 5 (hollow dashed marks, derived tiles hidden), empty (raked state and one sentence, no axes, no control), missing (gaps plus a hollow baseline pebble), stale ("not updated today" in ochre in the kicker).
 
 ## 10. Motion
 

@@ -1,7 +1,9 @@
 package lab.oura.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -19,7 +21,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
@@ -27,6 +34,7 @@ import java.time.LocalDate
 import lab.oura.app.chart.ChartBody
 import lab.oura.app.chart.ColumnsFootprint
 import lab.oura.app.chart.HeaderSignalChip
+import lab.oura.app.chart.detailReady
 import lab.oura.app.chart.formatMark
 import lab.oura.app.snapshot.ChartBlock
 import lab.oura.app.snapshot.Snapshot
@@ -41,16 +49,22 @@ fun BriefScreenThemed(
     widthDp: Int,
     dark: Boolean,
     reducedMotion: Boolean,
+    onOpenDetail: (String) -> Unit = {},
 ) {
     val canvas = trayCanvas(widthDp)
     val size = OuraLabSizeClass.fromWidth(widthDp.toFloat())
     OuraTheme(dark = dark, typeBase = size.typeBase, reducedMotion = reducedMotion) {
-        BriefTray(snapshot = snapshot, canvas = canvas)
+        BriefTray(snapshot = snapshot, canvas = canvas, onOpenDetail = onOpenDetail)
     }
 }
 
 @Composable
-private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas) {
+private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas, onOpenDetail: (String) -> Unit) {
+    val heroId = snapshot.blocks.firstOrNull()?.id.orEmpty()
+    var selectedId by rememberSaveable { mutableStateOf(heroId) }
+    if (canvas == TrayCanvas.LANDSCAPE) {
+        BackHandler(enabled = selectedId.isNotEmpty() && selectedId != heroId) { selectedId = heroId }
+    }
     val earlyPhone = canvas == TrayCanvas.PHONE && snapshot.blocks.firstOrNull()?.early == true
     val tiles = placedTiles(canvas, snapshot.blocks.size, earlyPhone && !snapshot.meta.quiet)
     val kicker = if (snapshot.meta.quiet || !earlyPhone) kickerLine(snapshot) else "Signals"
@@ -92,13 +106,35 @@ private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas) {
                 .offset(slot.x.trayDp(), slot.y.trayDp())
                 .size(slot.w.trayDp(), slot.h.trayDp())
                 .testTag("tile-$index")
+            val open = block?.takeIf { detailReady(it.type) }?.let { ready ->
+                Modifier.pointerInput(ready.id, canvas, selectedId) {
+                    detectTapGestures {
+                        if (canvas == TrayCanvas.LANDSCAPE) {
+                            if (ready.id != selectedId) selectedId = ready.id
+                        } else {
+                            onOpenDetail(ready.id)
+                        }
+                    }
+                }
+            } ?: Modifier
             when {
-                slot.role == "detail" -> DetailPane(snapshot.blocks.first(), snapshot.verdict.line, frame)
-                canvas == TrayCanvas.PORTRAIT && slot.role == "hero" -> PortraitHero(block, frame)
+                slot.role == "detail" -> {
+                    val selected = snapshot.blocks.firstOrNull { it.id == selectedId } ?: snapshot.blocks.first()
+                    DetailScreen(
+                        block = selected,
+                        verdict = snapshot.verdict.line,
+                        widthDp = 933,
+                        stale = snapshot.stale,
+                        onBack = { selectedId = heroId },
+                        backLabel = labelFor(heroId),
+                        modifier = frame,
+                    )
+                }
+                canvas == TrayCanvas.PORTRAIT && slot.role == "hero" -> PortraitHero(block, frame.then(open))
                 else -> Tile(
                     block,
-                    frame,
-                    selected = canvas == TrayCanvas.LANDSCAPE && slot.role == "hero",
+                    frame.then(open),
+                    selected = canvas == TrayCanvas.LANDSCAPE && block?.id == selectedId,
                     stacked = slot.w <= 160,
                     hero = slot.role == "hero",
                     sparkline = slot.role == "cell",
@@ -185,7 +221,7 @@ internal fun ChartTileFrame(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalOuraPalette.current
-    val stroke = if (selected) OuraLabStroke.DataSecondary else OuraLabStroke.Hairline
+    val stroke = if (selected) OuraLabStroke.Selected else OuraLabStroke.Hairline
     val strokeColor = if (selected) colors.ink else colors.hairline
     Column(
         modifier

@@ -20,6 +20,9 @@
   --ol-scrim: rgb(43 42 39 / 0.36);
   --ol-band: rgb(78 91 73 / 0.18);
   --ol-base-band: rgb(43 42 39 / 0.05);
+  --ol-early-region: rgb(98 93 85 / 0.28);
+  --ol-raw-point: rgb(98 93 85 / 0.55);
+  --ol-weekend-hatch: rgb(98 93 85 / 0.6);
   --ol-wash-a: rgb(78 91 73 / 0.05);
   --ol-wash-b: rgb(154 91 58 / 0.04);
   --ol-font-serif: "Shippori Mincho", "Noto Serif", serif;
@@ -97,6 +100,11 @@
   --ol-stroke-hatch-gap: 4px;
   --ol-stroke-hatch-width: 1px;
   --ol-stroke-pebble: 4px;
+  --ol-stroke-selected: var(--ol-stroke-data-secondary);
+  --ol-size-column-min: 10px;
+  --ol-plot-aspect-detail-compact: 1.8;
+  --ol-plot-aspect-detail-medium: 2.2;
+  --ol-plot-aspect-detail-expanded: 2.0;
   --ol-dur-instant: 0ms;
   --ol-dur-quick: 120ms;
   --ol-dur-out: 150ms;
@@ -183,6 +191,9 @@
   --ol-scrim: rgb(0 0 0 / 0.4);
   --ol-band: rgb(157 174 146 / 0.18);
   --ol-base-band: rgb(234 229 220 / 0.07);
+  --ol-early-region: rgb(154 148 136 / 0.28);
+  --ol-raw-point: rgb(154 148 136 / 0.55);
+  --ol-weekend-hatch: rgb(154 148 136 / 0.6);
   --ol-wash-a: rgb(157 174 146 / 0.05);
   --ol-wash-b: rgb(208 138 92 / 0.04);
 }
@@ -208,6 +219,9 @@
     --ol-scrim: rgb(0 0 0 / 0.4);
     --ol-band: rgb(157 174 146 / 0.18);
     --ol-base-band: rgb(234 229 220 / 0.07);
+    --ol-early-region: rgb(154 148 136 / 0.28);
+    --ol-raw-point: rgb(154 148 136 / 0.55);
+    --ol-weekend-hatch: rgb(154 148 136 / 0.6);
     --ol-wash-a: rgb(157 174 146 / 0.05);
     --ol-wash-b: rgb(208 138 92 / 0.04);
   }

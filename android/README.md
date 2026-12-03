@@ -1,6 +1,6 @@
 # Android shell
 
-The app is a read-only brief tray. It draws the line, columns, scatter, and stacked charts inside the existing tiles. It opens no network connection.
+The app is a read-only brief tray. It draws the six chart blocks inside the existing tiles. A line or columns tile opens a detail. Scatter, stacked, forest, and lag map tiles are not tappable yet. It opens no network connection.
 
 ## Build
 
@@ -29,13 +29,14 @@ One screen, the brief. Tile positions are the footprints in the mock HTML, check
 - Phone artboard, also used on the 393 dp frame: kicker, title, a 320 by 320 hero, a 152 tile, and the note. The 393 frame does not stretch those tiles. Early signal uses the three tiles from mock 03.
 - Fold8 cover, 475: kicker, title, a 434 by 209 hero, and two 209 tiles. No note.
 - Inner portrait A, 704: kicker, title, a 656 by 302 hero, a 48 dp crease gap, four 152 tiles, then 320 by 152 tiles. A slot with no block is left out.
-- Inner landscape A, 933: left pane is the title, a 418 by 201 hero, and two 201 tiles. A 48 dp gap sits on the hinge. The right pane is the detail of the hero.
+- Inner landscape A, 933: left pane is the title, a 418 by 201 hero, and two 201 tiles. A 48 dp gap sits on the hinge. The right pane is a column for the selected tile. It starts on the hero. Tapping a line or columns tile swaps the pane. Back returns to the hero. Tapping the selected tile does nothing.
 - Status and the glass tab bar are not drawn. Their vertical space stays empty.
 - Quiet days keep the kicker and the title, and draw the raked empty state in the hero footprint.
 - A `line` block draws in the hero and in the landscape detail pane. A `columns` block draws in the tile the tray already gives it. A 1x1 columns tile shows the last 7 nights in three rows: the last value at the numeral token that fits, the caption "Last night" when the body can hold it, and the columns. A short body drops the caption first, then steps the value down to the next numeral token, and keeps a column band. Wider columns tiles keep the axis and the value band, and show 14 nights. The detail pane can show up to 90.
 - A `scatter` block draws nightly points, a moss trend through the mean of those points, and a faint band between `slope_low` and `slope_high`. The slope number is left off a 1x1 tile. A 2x1 `stacked` tile draws the last 7 present nights as wide columns. A null is a gap, not a zero. Direct labels sit at the right, and "last night" sits under the last column. A wider detail pane keeps more nights only while each column stays at least 10 dp. The contract has no total, so the header does not invent one. A `bars` block draws one row per exposure: an ink interval, a moss dot, and "less" and "more" at the ends. n below 5 is hollow and dashed. A `heatmap` block draws the lag map: one stone per cell, round moss for together and a flat clay stone for opposite. p and q are not drawn.
 - Chart marks come from `lab.oura.app.chart`: a 7-night mean, `ticksFor` (2, 3, 5, or 7 by width), weekend flags, and label de-overlap. The tests assert those values directly. They do not compare pixels.
 - A 1x1 line is a sparkline. Early signal (the flag, or n below 14) uses a dashed moss line, a hatch, the chip "early signal", and a pebble row. n below 5 draws hollow dashed marks. n of 0 draws the raked empty state and no axes.
-- The line block has no base band in v1, so the chart does not invent one.
+- The line block has no base band in v1, so the chart does not invent one. The hero detail is the exception: it draws the hold band from `docs/chart_spec.md` (-0.5 to 0.75) and counts nights in those fixed zones.
+- Phone, cover, and inner portrait push a full-screen detail. The range pill is `1 wk` and `1 mo`. `3 mo` stays hidden. The hero detail adds "Nights by zone" and "Nights". A line detail adds "Nights". A columns detail adds "Nights". "Where last night sits", "Running total", and "By weekday" wait for the contract. The transition is a short crossfade.
 
 To add a chart type, extend `ChartBody` with a layout function that returns marks and a Canvas that paints those marks from the tokens. Keep the tile footprints in `BriefGeometry` unchanged.

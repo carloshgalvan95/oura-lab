@@ -99,7 +99,7 @@ A pull request that changes a command, the layout, behavior, the privacy boundar
 - Phase 4: Forecasts with measured error against observed values. Status: not started.
 - Phase 5: N-of-1 experiments, one at a time, preregistered. Status: not started.
 - Phase 6: MCP of aggregates and API-driven narrative. Status: do not start.
-- Phase 7: Product app, native Android first, then an iPhone PWA, on AWS. Status: open. Proposed in [ADR 0011](docs/adr/0011-phase-7-platform-and-api-contract.md) through [ADR 0014](docs/adr/0014-phase-7-cost-model-and-guardrails.md). The visual contract is [design/](design/README.md) and [ADR 0015](docs/adr/0015-visual-contract-and-design-system.md). The Android shell draws the line, columns, scatter, stacked, forest, and lag map charts in the brief tray. Screenshot goldens are [ADR 0016](docs/adr/0016-android-screenshot-tests.md). It stays read only and chart only. No health data, hosts, or box paths enter this repository.
+- Phase 7: Product app, native Android first, then an iPhone PWA, on AWS. Status: open. Proposed in [ADR 0011](docs/adr/0011-phase-7-platform-and-api-contract.md) through [ADR 0014](docs/adr/0014-phase-7-cost-model-and-guardrails.md). The visual contract is [design/](design/README.md) and [ADR 0015](docs/adr/0015-visual-contract-and-design-system.md). The Android shell draws the line, columns, scatter, stacked, forest, and lag map charts in the brief tray. A line or columns tile opens a detail. Scatter, stacked, forest, and lag map tiles stay closed until their details land. Screenshot goldens are [ADR 0016](docs/adr/0016-android-screenshot-tests.md). It stays read only and chart only. No health data, hosts, or box paths enter this repository.
 
 ## Docs
 

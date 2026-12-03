@@ -51,6 +51,8 @@ def role_lh(role, base=BASE):
 SPACE = {"0": 0, "2xs": 2, "xs": 4, "s": 8, "m": 12, "l": 16, "xl": 20, "2xl": 24, "3xl": 32, "4xl": 48, "5xl": 64}
 LAYOUT = {"gutter": 16, "tile-padding": 20, "section-gap": 48, "title-gap": 24, "screen-top-ma": 48,
           "crease-ma": 48, "nav-height": 56, "nav-clearance": 96, "rail-width": 88}
+PLOT_ASPECT = {"compact": 1.8, "medium": 2.2, "expanded": 2.0}
+SIZE = {"column-min": 10}
 RADIUS = {"none": 0, "xs": 4, "inner": 8, "m": 12, "tile": 28, "sheet": 28, "full": 999}
 # Window size classes (Android, Verified): width compact < 600, medium 600..839, expanded 840..1199
 SIZE_CLASSES = {
@@ -145,6 +147,9 @@ def build_json():
             "today": ref("ink"), "reference": ref("stone"),
             "push": ref("moss"), "hold": ref("indigo"), "recover": ref("clay"),
             "early-hatch": color(p["moss"], 0.55),
+            "early-region": color(p["ink-3"], 0.28),
+            "raw-point": color(p["ink-3"], 0.55),
+            "weekend-hatch": color(p["ink-3"], 0.6),
             "band": color(p["moss"], 0.18), "base-band": color(p["ink"], 0.05 if theme == "light" else 0.07),
             "sleep-deep": ref("ink"), "sleep-light": ref("stone"), "sleep-rem": ref("sand"), "sleep-awake": ref("tile"),
         }
@@ -176,6 +181,9 @@ def build_json():
                                        "margin": dim(d["margin"]), "gutter": dim(d["gutter"])} for cls, d in SIZE_CLASSES.items()}
     t["radius"] = {k: dim(v) for k, v in RADIUS.items()}
     t["stroke"] = {k: dim(v) for k, v in STROKE.items()}
+    t["stroke"]["selected"] = {"$type": "dimension", "$value": "{stroke.data-secondary}"}
+    t["size"] = {k: dim(v) for k, v in SIZE.items()}
+    t["layout"]["plot-aspect"] = {"detail": {k: {"$type": "number", "$value": v} for k, v in PLOT_ASPECT.items()}}
     t["elevation"] = {
         "$description": "Matte everywhere: tiles are separated by tone and a 1dp hairline, never by shadow. Glass floats by blur, border and highlight only.",
         "glass-blur": dim(24),
@@ -220,6 +228,9 @@ def build_css():
                 f"  --ol-scrim: {hexa(gl['scrim'][0], gl['scrim'][1])};",
                 f"  --ol-band: {hexa(p['moss'], 0.18)};",
                 f"  --ol-base-band: {hexa(p['ink'], 0.05 if theme == 'light' else 0.07)};",
+                f"  --ol-early-region: {hexa(p['ink-3'], 0.28)};",
+                f"  --ol-raw-point: {hexa(p['ink-3'], 0.55)};",
+                f"  --ol-weekend-hatch: {hexa(p['ink-3'], 0.6)};",
                 f"  --ol-wash-a: {hexa(p['moss'], 0.05)};",
                 f"  --ol-wash-b: {hexa(p['clay'], 0.04)};"]
         return out
@@ -247,6 +258,11 @@ def build_css():
         L.append(f"  --ol-radius-{k}: {v}px;")
     for k, v in STROKE.items():
         L.append(f"  --ol-stroke-{k}: {v}px;")
+    L.append("  --ol-stroke-selected: var(--ol-stroke-data-secondary);")
+    for k, v in SIZE.items():
+        L.append(f"  --ol-size-{k}: {v}px;")
+    for k, v in PLOT_ASPECT.items():
+        L.append(f"  --ol-plot-aspect-detail-{k}: {v};")
     for k, v in DURATION.items():
         L.append(f"  --ol-dur-{k}: {v}ms;")
     for k, v in EASING.items():
@@ -316,6 +332,12 @@ def build_kotlin():
         L.append(f"    val Scrim = Color(0xFF{gl['scrim'][0][1:].upper()}).copy(alpha = {gl['scrim'][1]}f)")
         L.append("    val Band = Moss.copy(alpha = 0.18f)")
         L.append(f"    val BaseBand = Ink.copy(alpha = {0.05 if theme == 'light' else 0.07}f)")
+        L.append("    val EarlyRegion = Ink3.copy(alpha = 0.28f)")
+        L.append("    val RawPoint = Ink3.copy(alpha = 0.55f)")
+        L.append("    val WeekendHatch = Ink3.copy(alpha = 0.6f)")
+        L.append("    val Push = Moss")
+        L.append("    val Hold = Indigo")
+        L.append("    val Recover = Clay")
         L.append("}")
         L.append("")
     L += ["object OuraLabFonts {",
@@ -360,6 +382,13 @@ def build_kotlin():
     L += ["}", "", "object OuraLabStroke {"]
     for k, v in STROKE.items():
         L.append(f"    val {kname(k)} = {v}.dp")
+    L.append("    val Selected = DataSecondary")
+    L += ["}", "", "object OuraLabSize {"]
+    for k, v in SIZE.items():
+        L.append(f"    val {kname(k)} = {v}.dp")
+    L += ["}", "", "object OuraLabPlotAspect {"]
+    for k, v in PLOT_ASPECT.items():
+        L.append(f"    const val Detail{kname(k)} = {v}f")
     L += ["}", "", "object OuraLabMotion {"]
     for k, v in DURATION.items():
         L.append(f"    const val {kname(k)}Ms = {v}")

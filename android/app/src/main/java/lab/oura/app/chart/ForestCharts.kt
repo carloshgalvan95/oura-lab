@@ -60,7 +60,7 @@ private fun DrawScope.drawForest(
         val top = model.rows.first().y - FOREST_DOT_RADIUS - 4f
         val bottom = model.rows.last().y + FOREST_DOT_RADIUS + 4f
         clipRect(model.plotLeft * density, top * density, model.plotRight * density, bottom * density) {
-            hatch(colors, OuraLabStroke.HatchGap.toPx(), OuraLabStroke.HatchWidth.toPx(), 0.28f)
+            hatch(colors, OuraLabStroke.HatchGap.toPx(), OuraLabStroke.HatchWidth.toPx(), colors.earlyRegion.alpha, colors.earlyRegion)
         }
     }
     drawLine(
