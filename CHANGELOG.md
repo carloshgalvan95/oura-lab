@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Android line and columns tiles open a detail. The hero detail draws the fixed hold band and nights by zone. Scatter, stacked, forest, and lag map tiles stay closed. The landscape pane follows the selected tile.
 - A 1x1 columns tile shows the last 7 nights and a large last-night value. Wider columns tiles show 14 nights and keep the value band.
 - A 1x1 columns body lays the value, the caption, and the columns in separate rows sized from the tile. A short body drops the caption, then steps the value down a numeral token.
 - Android line and columns charts draw inside the brief tiles. The line chart has no base band, because v1 does not carry one.

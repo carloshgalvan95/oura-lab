@@ -1,0 +1,183 @@
+package lab.oura.app.chart
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import lab.oura.app.snapshot.ChartBlock
+import lab.oura.app.ui.LocalOuraPalette
+import lab.oura.app.ui.LocalOuraType
+import lab.oura.app.ui.OuraPalette
+import lab.oura.design.OuraLabSpace
+import lab.oura.design.OuraLabStroke
+import kotlin.math.max
+import kotlin.math.min
+
+@Composable
+fun DetailPlot(block: ChartBlock, hero: Boolean, modifier: Modifier = Modifier) {
+    val colors = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val measurer = rememberTextMeasurer()
+    val values = if (block.type == "columns") block.balance else block.index
+    BoxWithConstraints(modifier) {
+        Canvas(Modifier.fillMaxSize()) {
+            if (block.n == 0 || values.isEmpty()) return@Canvas
+            drawDetailPlot(
+                values = values,
+                days = block.days,
+                columns = block.type == "columns",
+                hero = hero,
+                early = block.early || block.n < CALIBRATION_NIGHTS,
+                low = block.n < 5,
+                colors = colors,
+                measurer = measurer,
+                micro = type.micro,
+                label = type.label,
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawDetailPlot(
+    values: List<Float?>,
+    days: List<String>,
+    columns: Boolean,
+    hero: Boolean,
+    early: Boolean,
+    low: Boolean,
+    colors: OuraPalette,
+    measurer: TextMeasurer,
+    micro: TextStyle,
+    label: TextStyle,
+) {
+    val lane = OuraLabSpace.S3xl.toPx()
+    val axis = OuraLabSpace.Xl.toPx()
+    val plotTop = lane
+    val plotBottom = size.height - axis
+    val plotLeft = 0f
+    val plotRight = size.width - if (hero) 56f * density else 8f * density
+    if (plotBottom <= plotTop) return
+    val present = values.filterNotNull()
+    if (present.isEmpty()) return
+    val lo = min(present.min(), if (hero) ZONE_HOLD_LOW else min(present.min(), 0f))
+    val hi = max(present.max(), if (hero) ZONE_HOLD_HIGH else max(present.max(), 0f))
+    fun yOf(value: Float): Float {
+        val span = max(hi - lo, 0.2f)
+        return plotBottom - (value - lo) / span * (plotBottom - plotTop)
+    }
+    fun xOf(index: Int): Float {
+        val n = max(values.size - 1, 1)
+        return plotLeft + (plotRight - plotLeft) * index / n
+    }
+    if (hero) {
+        val bandTop = yOf(ZONE_HOLD_HIGH)
+        val bandBottom = yOf(ZONE_HOLD_LOW)
+        drawRect(
+            colors.baseBand,
+            Offset(plotLeft, min(bandTop, bandBottom)),
+            Size(plotRight - plotLeft, kotlin.math.abs(bandBottom - bandTop)),
+        )
+        val dots = PathEffect.dashPathEffect(floatArrayOf(OuraLabStroke.RefDashOn.toPx(), OuraLabStroke.RefDashOff.toPx()))
+        drawLine(colors.stone, Offset(plotLeft, bandTop), Offset(plotRight, bandTop), OuraLabStroke.Hairline.toPx(), pathEffect = dots)
+        drawLine(colors.stone, Offset(plotLeft, bandBottom), Offset(plotRight, bandBottom), OuraLabStroke.Hairline.toPx(), pathEffect = dots)
+        val quiet = micro.copy(color = colors.ink3)
+        drawText(measurer.measure("recover", quiet), topLeft = Offset(plotRight + 4f * density, yOf(ZONE_HOLD_HIGH + 0.2f)))
+        drawText(measurer.measure("hold", quiet), topLeft = Offset(plotRight + 4f * density, (bandTop + bandBottom) / 2f))
+        drawText(measurer.measure("push", quiet), topLeft = Offset(plotRight + 4f * density, yOf(ZONE_HOLD_LOW - 0.2f)))
+    }
+    if (columns) {
+        val zero = yOf(0f)
+        drawLine(colors.stone, Offset(plotLeft, zero), Offset(plotRight, zero), OuraLabStroke.Hairline.toPx())
+        val slot = (plotRight - plotLeft) / max(values.size, 1)
+        val weekends = weekendIndices(days).toSet()
+        values.forEachIndexed { index, value ->
+            if (value == null) return@forEachIndexed
+            val left = plotLeft + index * slot + slot * 0.14f
+            val right = left + slot * 0.72f
+            val y = yOf(value)
+            val top = min(y, zero)
+            val bottom = max(y, zero)
+            drawRect(if (value >= 0f) colors.moss else colors.clay, Offset(left, top), Size(right - left, bottom - top))
+            if (index in weekends) {
+                clipRect(left, top, right, bottom) {
+                    hatch(colors, OuraLabStroke.HatchGap.toPx(), OuraLabStroke.HatchWidth.toPx(), colors.weekendHatch.alpha, colors.weekendHatch)
+                }
+            }
+        }
+        val words = micro.copy(color = colors.ink2)
+        drawText(measurer.measure("recovery", words), topLeft = Offset(plotRight - 64f * density, plotTop))
+        drawText(measurer.measure("stress", words), topLeft = Offset(plotRight - 48f * density, plotBottom - 16f * density))
+    } else {
+        values.forEachIndexed { index, value ->
+            if (value == null) return@forEachIndexed
+            val radius = if (low) OuraLabStroke.Pebble.toPx() / 2f else OuraLabStroke.Point.toPx() / 2f
+            val center = Offset(xOf(index), yOf(value))
+            if (low) {
+                drawCircle(colors.rawPoint, radius, center, style = Stroke(OuraLabStroke.DataSecondary.toPx()))
+            } else {
+                drawCircle(colors.rawPoint, radius, center)
+            }
+        }
+        if (!low) {
+            val mean = rollingMean(values)
+            val dash = if (early) PathEffect.dashPathEffect(floatArrayOf(OuraLabStroke.DashOn.toPx(), OuraLabStroke.DashOff.toPx())) else null
+            var previous: Offset? = null
+            mean.forEachIndexed { index, value ->
+                val point = if (value == null) null else Offset(xOf(index), yOf(value))
+                if (previous != null && point != null) {
+                    drawLine(colors.moss, previous, point, if (hero) OuraLabStroke.Hero.toPx() else OuraLabStroke.DataPrimary.toPx(), pathEffect = dash)
+                }
+                previous = point
+            }
+        }
+        val last = values.indexOfLast { it != null }
+        if (last >= 0 && !hero) {
+            val text = values[last]?.let { formatMark(it) } ?: ""
+            val style = label.copy(color = colors.ink, fontWeight = FontWeight.SemiBold)
+            val measured = measurer.measure(text, style)
+            val preferred = xOf(last) + 4f * density
+            val x = if (preferred + measured.size.width > plotRight) {
+                xOf(last) - measured.size.width - 4f * density
+            } else {
+                preferred
+            }.coerceAtLeast(plotLeft)
+            val y = (yOf(values[last] ?: 0f) - measured.size.height - 2f * density).coerceAtLeast(plotTop)
+            drawText(measured, topLeft = Offset(x, y))
+        }
+    }
+    if (early) {
+        clipRect(plotLeft, plotTop, plotRight, plotBottom) {
+            hatch(colors, OuraLabStroke.HatchGap.toPx(), OuraLabStroke.HatchWidth.toPx(), colors.earlyRegion.alpha, colors.earlyRegion)
+        }
+    }
+    val lastWord = if (columns) "last night" else "today"
+    val ticks = detailTicks(values.size, if (size.width < 340f * density) 3 else 5, plotLeft, plotRight, lastWord)
+    val tickStyle = micro.copy(color = colors.ink3)
+    val lastStyle = micro.copy(color = colors.ink, fontWeight = FontWeight.SemiBold)
+    val lastMeasured = measurer.measure(lastWord, lastStyle)
+    val lastX = (size.width - lastMeasured.size.width).coerceAtLeast(0f)
+    ticks.forEach { tick ->
+        val last = tick.index == values.lastIndex
+        if (last) {
+            drawText(lastMeasured, topLeft = Offset(lastX, plotBottom + 4f * density))
+            return@forEach
+        }
+        val text = shortDay(days.getOrNull(tick.index))
+        val measured = measurer.measure(text, tickStyle)
+        val right = tick.x + measured.size.width
+        if (right + OuraLabSpace.S.toPx() > lastX) return@forEach
+        drawText(measured, topLeft = Offset(tick.x, plotBottom + 4f * density))
+    }
+}

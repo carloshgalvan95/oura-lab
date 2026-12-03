@@ -1,0 +1,126 @@
+package lab.oura.app.chart
+
+import kotlin.math.max
+import kotlin.math.min
+import lab.oura.design.OuraLabPlotAspect
+import lab.oura.design.OuraLabSize
+import lab.oura.design.OuraLabSpace
+
+/** Hold band from docs/chart_spec.md. Above the top is recover, below the bottom is push. */
+const val ZONE_HOLD_LOW = -0.5f
+const val ZONE_HOLD_HIGH = 0.75f
+
+enum class DetailCanvas {
+    PHONE,
+    COVER,
+    PORTRAIT,
+    LANDSCAPE,
+}
+
+data class DetailMetrics(
+    val margin: Float,
+    val gutter: Float,
+    val contentWidth: Float,
+    val plotAspect: Float,
+    val tickCount: Int,
+    val controlInTopBar: Boolean,
+)
+
+fun detailMetrics(canvas: DetailCanvas): DetailMetrics = when (canvas) {
+    DetailCanvas.PHONE -> DetailMetrics(20f, 16f, 353f, OuraLabPlotAspect.DetailCompact, 3, false)
+    DetailCanvas.COVER -> DetailMetrics(20f, 16f, 435f, OuraLabPlotAspect.DetailCompact, 3, false)
+    DetailCanvas.PORTRAIT -> DetailMetrics(24f, 16f, 656f, OuraLabPlotAspect.DetailMedium, 5, true)
+    DetailCanvas.LANDSCAPE -> DetailMetrics(0f, 16f, 419f, OuraLabPlotAspect.DetailExpanded, 5, false)
+}
+
+fun detailCanvas(widthDp: Int): DetailCanvas = when {
+    widthDp >= 840 -> DetailCanvas.LANDSCAPE
+    widthDp >= 600 -> DetailCanvas.PORTRAIT
+    widthDp >= 450 -> DetailCanvas.COVER
+    else -> DetailCanvas.PHONE
+}
+
+/** Plot body height: width / aspect, plus the callout lane and the axis band. */
+fun detailPlotHeight(bodyWidth: Float, aspect: Float): Float {
+    val lane = OuraLabSpace.S3xl.value
+    val axis = OuraLabSpace.Xl.value
+    return bodyWidth / aspect + lane + axis
+}
+
+fun detailRangeCount(range: String, available: Int): Int = when (range) {
+    "1 wk" -> min(7, available)
+    else -> min(28, available)
+}
+
+/** Columns fold into weekly means when a night would be thinner than space.xs. */
+fun columnsNeedWeeklyFold(nights: Int, plotWidth: Float): Boolean {
+    if (nights <= 0) return false
+    return plotWidth / nights < OuraLabSpace.Xs.value
+}
+
+/** Stacked columns, not built here, fold below size.column-min. */
+fun stackedNeedsWeeklyFold(nights: Int, plotWidth: Float): Boolean {
+    if (nights <= 0) return false
+    return plotWidth / nights < OuraLabSize.ColumnMin.value
+}
+
+fun zoneName(value: Float): String = when {
+    value > ZONE_HOLD_HIGH -> "recover"
+    value < ZONE_HOLD_LOW -> "push"
+    else -> "hold"
+}
+
+data class ZoneCounts(val recover: Int, val hold: Int, val push: Int)
+
+fun countZones(values: List<Float?>): ZoneCounts {
+    var recover = 0
+    var hold = 0
+    var push = 0
+    values.forEach { value ->
+        if (value == null) return@forEach
+        when (zoneName(value)) {
+            "recover" -> recover += 1
+            "push" -> push += 1
+            else -> hold += 1
+        }
+    }
+    return ZoneCounts(recover, hold, push)
+}
+
+data class DetailTick(val index: Int, val label: String, val x: Float)
+
+/** Last tick is the word. A middle tick within space.s of a neighbour is dropped. */
+fun detailTicks(count: Int, slots: Int, plotLeft: Float, plotRight: Float, lastWord: String): List<DetailTick> {
+    if (count <= 0 || slots <= 0) return emptyList()
+    val wanted = (0 until slots).map { slot ->
+        if (slots == 1) count - 1 else (slot * (count - 1)) / (slots - 1)
+    }.distinct()
+    val span = max(plotRight - plotLeft, 1f)
+    fun xOf(index: Int): Float = plotLeft + span * index / max(count - 1, 1)
+    val gap = OuraLabSpace.S.value
+    val kept = mutableListOf<Int>()
+    wanted.forEach { index ->
+        val previous = kept.lastOrNull()
+        if (previous == null || xOf(index) - xOf(previous) >= gap || index == count - 1) {
+            if (previous != null && index == count - 1 && xOf(index) - xOf(previous) < gap) {
+                kept.removeAt(kept.lastIndex)
+            }
+            kept.add(index)
+        }
+    }
+    return kept.map { index ->
+        val label = if (index == count - 1) lastWord else "n${index + 1}"
+        DetailTick(index, label, xOf(index))
+    }
+}
+
+fun weeklyMeans(values: List<Float?>): List<Float?> {
+    if (values.isEmpty()) return emptyList()
+    return values.chunked(7).map { week ->
+        val present = week.filterNotNull()
+        if (present.isEmpty()) null else present.sum() / present.size
+    }
+}
+
+/** A detail this part can open. Scatter, stacked, forest and lag map stay closed. */
+fun detailReady(type: String): Boolean = type == "line" || type == "columns"
