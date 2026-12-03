@@ -351,11 +351,17 @@ private fun DrawScope.squareInnerEnd(column: ColumnMark, zeroY: Float, color: an
     }
 }
 
-internal fun DrawScope.hatch(colors: OuraPalette, gap: Float, width: Float, alpha: Float) {
-    val paint = colors.ink3.copy(alpha = alpha)
+internal fun DrawScope.hatch(
+    colors: OuraPalette,
+    gap: Float,
+    width: Float,
+    alpha: Float,
+    paint: androidx.compose.ui.graphics.Color = colors.ink3,
+) {
+    val ink = paint.copy(alpha = alpha)
     var x = -size.height
     while (x < size.width + size.height) {
-        drawLine(paint, Offset(x, size.height), Offset(x + size.height, 0f), strokeWidth = width)
+        drawLine(ink, Offset(x, size.height), Offset(x + size.height, 0f), strokeWidth = width)
         x += gap
     }
 }
@@ -420,6 +426,26 @@ private fun DrawScope.paint(
     val laid = measurer.measure(text, style)
     val left = if (start) x else x - laid.size.width / 2f
     drawText(laid, topLeft = Offset(left, y - laid.size.height))
+}
+
+@Composable
+internal fun HeaderSignalChip(modifier: Modifier = Modifier) {
+    val colors = LocalOuraPalette.current
+    Row(
+        modifier
+            .border(OuraLabStroke.Hairline, colors.ochre, RoundedCornerShape(OuraLabRadius.Xs))
+            .padding(horizontal = OuraLabSpace.S, vertical = OuraLabSpace.S2xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Canvas(Modifier.size(OuraLabSpace.S)) {
+            hatch(colors, OuraLabStroke.HatchGap.toPx(), OuraLabStroke.HatchWidth.toPx(), 0.55f, colors.moss)
+        }
+        Spacer(Modifier.width(OuraLabSpace.Xs))
+        BasicText(
+            "early signal",
+            style = LocalOuraType.current.micro.copy(color = colors.ink2, fontWeight = FontWeight.SemiBold),
+        )
+    }
 }
 
 @Composable

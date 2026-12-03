@@ -38,6 +38,7 @@ data class LagLabel(
     val box: MarkRect,
     val strong: Boolean,
     val ink3: Boolean = false,
+    val control: Boolean = false,
 )
 
 enum class LagVariant {
@@ -81,6 +82,18 @@ private val OUTCOMES = linkedMapOf(
 )
 
 private val LAG_WORDS = mapOf(0 to "same day", 1 to "next day", 2 to "2 days later")
+
+internal val LAG_CONTROL_WORDS = listOf("same day", "next day", "2 days later")
+
+/** Bottom of the drawn chart, including the key when it sits under the grid. */
+internal fun lagBodyHeight(model: LagMapLayout): Float {
+    val marks = maxOf(
+        model.wells.maxOfOrNull { it.box.bottom } ?: 0f,
+        model.labels.maxOfOrNull { it.box.bottom } ?: 0f,
+    )
+    val under = model.key && model.variant != LagVariant.TWO_BY_ONE
+    return marks + if (under) 40f else 8f
+}
 
 fun lagLabel(id: String, outcomes: Boolean): String {
     val table = if (outcomes) OUTCOMES else PREDICTORS
@@ -157,6 +170,7 @@ fun layoutLagMap(
 
 fun lagVariant(footprint: ColumnsFootprint, width: Float, height: Float): LagVariant = when {
     footprint == ColumnsFootprint.ONE_BY_ONE -> LagVariant.ONE_BY_ONE
+    footprint == ColumnsFootprint.DETAIL && width >= 480f -> LagVariant.MATRIX
     height >= 480f -> LagVariant.MATRIX
     height >= 200f && width >= 250f -> LagVariant.TWO_BY_TWO
     width >= 360f && height >= 140f -> LagVariant.FULL_STRIP
@@ -276,14 +290,17 @@ private fun layoutMatrix(
     }
     val by = at.associateBy { it.predictor to it.outcome }
     val well = 32f
-    val controlH = 28f
+    val pillH = labelLine + 8f
+    val controlH = pillH + 8f
     val labelW = 112f
     val pitch = max(48f, min(80f, (width - labelW) / max(1, outs.size)))
     val wells = mutableListOf<LagWell>()
     val labels = mutableListOf<LagLabel>()
-    listOf(0 to "same day", 1 to "next day", 2 to "2 days later").forEachIndexed { index, (wordLag, word) ->
-        val x = 8f + index * 96f
-        labels.add(LagLabel(word, MarkRect(x, 4f, x + 88f, 4f + labelLine), wordLag == lag))
+    val segW = 112f
+    LAG_CONTROL_WORDS.forEachIndexed { index, word ->
+        val wordLag = index
+        val x = index * segW
+        labels.add(LagLabel(word, MarkRect(x, 0f, x + segW, pillH), wordLag == lag, control = true))
     }
     outs.forEachIndexed { index, outcome ->
         val cx = labelW + index * pitch

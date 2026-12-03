@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import java.io.File
 import lab.oura.app.chart.ChartBody
@@ -26,6 +27,7 @@ import lab.oura.app.chart.LagMapLayout
 import lab.oura.app.chart.MarkRect
 import lab.oura.app.chart.layoutForest
 import lab.oura.app.chart.layoutLagMap
+import lab.oura.app.chart.lagBodyHeight
 import lab.oura.app.chart.lagVariant
 import lab.oura.app.snapshot.ChartBlock
 import lab.oura.app.snapshot.parseSnapshot
@@ -61,6 +63,7 @@ class PreviewFrameTest {
     fun framedPreviewsKeepPaddingAndFitText() {
         var shot by mutableStateOf<FrameShot?>(null)
         var report by mutableStateOf("")
+        var chipText by mutableStateOf(0f)
         compose.setContent {
             val item = shot ?: return@setContent
             OuraTheme(dark = false, typeBase = item.base, reducedMotion = true) {
@@ -72,6 +75,7 @@ class PreviewFrameTest {
                     Modifier.width((item.chartW + pad.value * 2).trayDp()).testTag("tile"),
                     stacked = false,
                     selected = false,
+                    headerChip = true,
                 ) {
                     ChartBody(
                         item.block,
@@ -81,7 +85,12 @@ class PreviewFrameTest {
                         footprint = item.footprint,
                     )
                 }
-                report = fitReport(item, measurer, LocalOuraType.current.micro, density)
+                val micro = LocalOuraType.current.micro
+                report = fitReport(item, measurer, micro, density)
+                chipText = measurer.measure(
+                    "early signal",
+                    micro.copy(fontWeight = FontWeight.SemiBold, lineHeight = micro.fontSize),
+                ).size.width / density
             }
         }
         frames().forEach { item ->
@@ -94,8 +103,51 @@ class PreviewFrameTest {
             assertTrue("${item.name} right", tile.right.value - chart.right.value + 0.05f >= pad)
             assertTrue("${item.name} top", chart.top.value - tile.top.value + 0.05f >= pad)
             assertTrue("${item.name} bottom", tile.bottom.value - chart.bottom.value + 0.05f >= pad)
+            val chip = compose.onNodeWithTag("header-chip").getUnclippedBoundsInRoot()
+            val title = compose.onNodeWithTag("header-title").getUnclippedBoundsInRoot()
+            val count = compose.onNodeWithTag("header-n").getUnclippedBoundsInRoot()
+            assertTrue("${item.name} chip left", chip.left.value - tile.left.value + 0.05f >= pad)
+            assertTrue("${item.name} chip right", tile.right.value - chip.right.value + 0.05f >= pad)
+            assertTrue("${item.name} chip vs title", chip.left.value + 0.5f >= title.right.value)
+            assertTrue("${item.name} chip vs n", count.left.value + 0.5f >= chip.right.value)
+            assertTrue("${item.name} n inside", tile.right.value - count.right.value + 0.05f >= pad)
+            assertTrue("${item.name} chip text", chip.right.value - chip.left.value + 0.5f >= chipText)
             assertEquals(item.name, "", report)
+            if (item.name == "lag matrix") {
+                val content = lagBodyHeight(
+                    layoutLagMap(
+                        item.block.cells.map { LagInput(it.predictor, it.outcome, it.lag, it.n, it.rho, it.early) },
+                        item.chartW,
+                        800f,
+                        lab.oura.app.chart.LagVariant.MATRIX,
+                        fontSize = 12f,
+                        labelLine = 18f,
+                    ),
+                )
+                val slack = item.chartH - content
+                assertTrue("${item.name} hugs, slack $slack", slack in 0f..8f)
+            }
         }
+    }
+
+    @Test
+    @Config(qualifiers = "w400dp-h400dp-mdpi")
+    fun oneByOneHeaderDoesNotTakeTheChip() {
+        val block = load("normal_day.json").blocks.first { it.type == "bars" }
+        compose.setContent {
+            OuraTheme(dark = false, typeBase = 16f, reducedMotion = true) {
+                ChartTileFrame(
+                    block,
+                    Modifier.width(152.trayDp()).height(152.trayDp()),
+                    stacked = true,
+                    selected = false,
+                    headerChip = true,
+                ) {
+                    ChartBody(block, Modifier.fillMaxWidth().height(40.trayDp()), hero = false, sparkline = false, footprint = ColumnsFootprint.ONE_BY_ONE)
+                }
+            }
+        }
+        assertEquals(0, compose.onAllNodesWithTag("header-chip").fetchSemanticsNodes().size)
     }
 
     private fun frames(): List<FrameShot> {
@@ -103,13 +155,22 @@ class PreviewFrameTest {
         val lag = load("chart_lag_matrix.json").blocks.first()
         val wide = OuraLabSizeClass.fromWidth(400f).typeBase
         val medium = OuraLabSizeClass.fromWidth(704f).typeBase
+        val matrix = layoutLagMap(
+            lag.cells.map { LagInput(it.predictor, it.outcome, it.lag, it.n, it.rho, it.early) },
+            616f,
+            800f,
+            lab.oura.app.chart.LagVariant.MATRIX,
+            fontSize = 12f,
+            labelLine = 18f,
+        )
+        val matrixH = lagBodyHeight(matrix)
         return listOf(
             FrameShot("forest wide", forest, 280f, 90f, wide, ColumnsFootprint.WIDE),
             FrameShot("forest large", forest, 280f, 272f, medium, ColumnsFootprint.WIDE),
-            FrameShot("forest matrix", forest, 616f, 500f, medium, ColumnsFootprint.DETAIL),
+            FrameShot("forest matrix", forest, 616f, matrixH, medium, ColumnsFootprint.DETAIL),
             FrameShot("lag wide", lag, 280f, 90f, wide, ColumnsFootprint.WIDE),
             FrameShot("lag large", lag, 280f, 272f, medium, ColumnsFootprint.WIDE),
-            FrameShot("lag matrix", lag, 616f, 500f, medium, ColumnsFootprint.DETAIL),
+            FrameShot("lag matrix", lag, 616f, matrixH, medium, ColumnsFootprint.DETAIL),
         )
     }
 

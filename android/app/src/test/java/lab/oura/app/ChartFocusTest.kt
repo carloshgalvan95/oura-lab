@@ -16,6 +16,10 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import lab.oura.app.chart.ChartBody
 import lab.oura.app.chart.ColumnsFootprint
+import lab.oura.app.chart.LagInput
+import lab.oura.app.chart.LagVariant
+import lab.oura.app.chart.lagBodyHeight
+import lab.oura.app.chart.layoutLagMap
 import lab.oura.app.snapshot.Snapshot
 import lab.oura.app.snapshot.parseSnapshot
 import lab.oura.app.ui.ChartTileFrame
@@ -180,6 +184,7 @@ class ChartFocusTest {
                         Modifier.width((shot.box.first + pad).trayDp()).testTag("chart"),
                         stacked = false,
                         selected = false,
+                        headerChip = true,
                     ) {
                         ChartBody(
                             shot.block,
@@ -203,12 +208,22 @@ class ChartFocusTest {
         val empty = load("chart_forest_empty.json")
         val one = load("chart_forest_one.json")
         val rich = load("chart_lag_matrix.json").blocks.first()
+        val matrixHeight = lagBodyHeight(
+            layoutLagMap(
+                rich.cells.map { LagInput(it.predictor, it.outcome, it.lag, it.n, it.rho, it.early) },
+                616f,
+                800f,
+                LagVariant.MATRIX,
+                fontSize = 12f,
+                labelLine = 18f,
+            ),
+        ).toInt()
         val sizes = listOf(
             "phone" to (112 to 54),
             "portrait" to (112 to 71),
             "wide" to (280 to 90),
             "large" to (280 to 272),
-            "matrix" to (616 to 500),
+            "matrix" to (616 to matrixHeight),
         )
         listOf(false, true).forEach { dark ->
             val theme = if (dark) "dark" else "light"

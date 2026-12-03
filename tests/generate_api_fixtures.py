@@ -202,9 +202,10 @@ def _lag_cell(
 def _lag_matrix_cells() -> list[dict[str, object]]:
     """A wide lag grid for the 2x2 and matrix previews.
 
-    Seven predictors by six outcomes. Most pairs have lags 1 and 2, the
-    strongest pairs also have lag 0, and a few lags are unpaired. Signs are
-    mixed. One cell is early, one has n below 5, and one rho is missing.
+    Seven predictors by seven outcomes, matching the reference card: Balance
+    is a predictor and Stress is an outcome. Most pairs have lags 1 and 2,
+    the strongest pairs also have lag 0, and a few lags are unpaired. Signs
+    are mixed. Some cells are early, one n is below 5, and one rho is missing.
     """
     predictors = [
         "steps",
@@ -212,11 +213,11 @@ def _lag_matrix_cells() -> list[dict[str, object]]:
         "sed_min",
         "stress_high_min",
         "recovery_high_min",
+        "stress_bal",
         "nap_h",
-        "bed_min",
     ]
-    outcomes = ["hrv", "rhr_min", "temp", "readiness", "lat_min", "night_h"]
-    holes = {("nap_h", "temp", 1), ("bed_min", "readiness", 1), ("sed_min", "night_h", 2)}
+    outcomes = ["hrv", "rhr_min", "temp", "readiness", "lat_min", "night_h", "stress_high_min"]
+    holes = {("nap_h", "temp", 1), ("stress_bal", "readiness", 1), ("sed_min", "night_h", 2)}
     cells: dict[tuple[str, str, int], dict[str, object]] = {}
     for index, predictor in enumerate(predictors):
         for column, outcome in enumerate(outcomes):

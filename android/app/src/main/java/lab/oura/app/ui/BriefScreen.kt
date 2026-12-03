@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.testTag
 import java.time.LocalDate
 import lab.oura.app.chart.ChartBody
 import lab.oura.app.chart.ColumnsFootprint
+import lab.oura.app.chart.HeaderSignalChip
 import lab.oura.app.chart.formatMark
 import lab.oura.app.snapshot.ChartBlock
 import lab.oura.app.snapshot.Snapshot
@@ -180,6 +181,7 @@ internal fun ChartTileFrame(
     modifier: Modifier,
     stacked: Boolean,
     selected: Boolean,
+    headerChip: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalOuraPalette.current
@@ -192,7 +194,7 @@ internal fun ChartTileFrame(
             .border(stroke, strokeColor, RoundedCornerShape(OuraLabRadius.Tile))
             .padding(OuraLabSpace.TilePadding),
     ) {
-        Header(block, stacked)
+        Header(block, stacked, headerChip && !stacked)
         Spacer(Modifier.height(OuraLabSpace.S))
         content()
     }
@@ -308,9 +310,10 @@ private fun RangeControl() {
 }
 
 @Composable
-private fun Header(block: ChartBlock?, stacked: Boolean) {
+private fun Header(block: ChartBlock?, stacked: Boolean, chip: Boolean = false) {
     val colors = LocalOuraPalette.current
     val type = LocalOuraType.current
+    val showChip = chip && block?.early == true
     Column {
         if (stacked) {
             BasicText(
@@ -326,15 +329,23 @@ private fun Header(block: ChartBlock?, stacked: Boolean) {
                 BasicText(
                     block?.let { labelFor(it.id) } ?: "",
                     style = type.label.copy(color = colors.ink2),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("header-title"),
                     maxLines = 1,
                 )
+                if (showChip) {
+                    HeaderSignalChip(Modifier.testTag("header-chip"))
+                    Spacer(Modifier.width(OuraLabSpace.S))
+                }
                 if (block != null) {
-                    BasicText("n ${block.n}", style = type.micro.copy(color = colors.ink3))
+                    BasicText(
+                        "n ${block.n}",
+                        style = type.micro.copy(color = colors.ink3),
+                        modifier = Modifier.testTag("header-n"),
+                    )
                 }
             }
         }
-        if (block?.early == true) {
+        if (block?.early == true && !showChip) {
             Spacer(Modifier.height(OuraLabSpace.Xs))
             BasicText("Early signal", style = type.caption.copy(color = colors.ochre))
         }

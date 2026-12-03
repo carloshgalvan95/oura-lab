@@ -88,6 +88,32 @@ private fun DrawScope.drawLagMap(
         }
         well.stone?.let { stone -> drawStone(stone, colors, dash) }
     }
+    val control = model.labels.filter { it.control }
+    if (control.isNotEmpty()) {
+        val left = control.minOf { it.box.left }
+        val top = control.minOf { it.box.top }
+        val right = control.maxOf { it.box.right }
+        val bottom = control.maxOf { it.box.bottom }
+        val radius = androidx.compose.ui.geometry.CornerRadius((bottom - top) * density / 2f)
+        drawRoundRect(
+            colors.sunken,
+            Offset(left * density, top * density),
+            Size((right - left) * density, (bottom - top) * density),
+            radius,
+        )
+        control.firstOrNull { it.strong }?.let { selected ->
+            val inset = 2f * density
+            drawRoundRect(
+                colors.tile,
+                Offset(selected.box.left * density + inset, selected.box.top * density + inset),
+                Size(
+                    (selected.box.right - selected.box.left) * density - inset * 2f,
+                    (selected.box.bottom - selected.box.top) * density - inset * 2f,
+                ),
+                androidx.compose.ui.geometry.CornerRadius((selected.box.bottom - selected.box.top) * density / 2f),
+            )
+        }
+    }
     model.labels.forEach { label ->
         val style = micro.copy(
             color = when {
@@ -98,8 +124,13 @@ private fun DrawScope.drawLagMap(
             fontWeight = if (label.strong) FontWeight.SemiBold else FontWeight.Normal,
             lineHeight = micro.fontSize,
         )
+        val laid = measurer.measure(label.text, style)
+        val boxW = (label.box.right - label.box.left) * density
+        val boxH = (label.box.bottom - label.box.top) * density
+        val dx = if (label.control) (boxW - laid.size.width) / 2f else 0f
+        val dy = if (label.control) (boxH - laid.size.height) / 2f else 0f
         clipRect(label.box.left * density, label.box.top * density, label.box.right * density, label.box.bottom * density) {
-            drawText(measurer.measure(label.text, style), topLeft = Offset(label.box.left * density, label.box.top * density))
+            drawText(laid, topLeft = Offset(label.box.left * density + dx, label.box.top * density + dy))
         }
     }
     if (model.key) {
