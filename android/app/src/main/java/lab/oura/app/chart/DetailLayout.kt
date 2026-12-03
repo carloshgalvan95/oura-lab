@@ -7,6 +7,7 @@ import kotlin.math.roundToInt
 import lab.oura.design.OuraLabPlotAspect
 import lab.oura.design.OuraLabSize
 import lab.oura.design.OuraLabSpace
+import lab.oura.design.OuraLabStroke
 
 /** Hold band from docs/chart_spec.md. Above the top is recover, below the bottom is push. */
 const val ZONE_HOLD_LOW = -0.5f
@@ -241,6 +242,44 @@ fun tileSlack(tileHeight: Float, contentHeight: Float, padding: Float): Float =
 
 /** Left edge of an n label that must clear the interval end. */
 fun forestCountLeft(intervalRight: Float): Float = intervalRight + detailLabelGap()
+
+/** Horizontal gap between a selected forest row ring and its labels. */
+fun forestSelectionPad(): Float = OuraLabSpace.S.value
+
+/** Chart body width inside the detail tile at a screen width. */
+fun forestBodyWidth(widthDp: Int): Float {
+    val metrics = detailMetrics(detailCanvas(widthDp))
+    return (metrics.contentWidth - OuraLabSpace.TilePadding.value * 2f).coerceAtLeast(80f)
+}
+
+data class ForestSelectionChrome(
+    val leftStroke: InkBox,
+    val rightStroke: InkBox,
+    val label: InkBox,
+    val count: InkBox,
+)
+
+/**
+ * The selected forest row. The ring is the stroke at the row edge.
+ * The habit label and the n text sit inside it by [forestSelectionPad].
+ */
+fun forestSelectionChrome(
+    rowWidth: Float,
+    labelWidth: Float,
+    countWidth: Float,
+    rowTop: Float = 0f,
+    rowHeight: Float = OuraLabSpace.Xl.value,
+): ForestSelectionChrome {
+    val pad = forestSelectionPad()
+    val stroke = OuraLabStroke.DataSecondary.value
+    val bottom = rowTop + rowHeight
+    return ForestSelectionChrome(
+        leftStroke = InkBox(0f, rowTop, stroke, bottom),
+        rightStroke = InkBox(rowWidth - stroke, rowTop, rowWidth, bottom),
+        label = InkBox(pad, rowTop, pad + labelWidth, bottom),
+        count = InkBox(rowWidth - pad - countWidth, rowTop, rowWidth - pad, bottom),
+    )
+}
 
 /** Top of a pebble row that must clear the caption above it. */
 fun pebbleRowTop(labelBottom: Float): Float = labelBottom + detailLabelGap()

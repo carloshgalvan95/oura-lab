@@ -16,8 +16,10 @@ import lab.oura.app.chart.separation
 import lab.oura.app.chart.countZones
 import lab.oura.app.chart.detailCanvas
 import lab.oura.app.chart.detailLabelGap
+import lab.oura.app.chart.forestBodyWidth
 import lab.oura.app.chart.forestContentHeight
 import lab.oura.app.chart.forestCountLeft
+import lab.oura.app.chart.forestSelectionChrome
 import lab.oura.app.chart.forestTileHeight
 import lab.oura.app.chart.formatWeeklySlope
 import lab.oura.app.chart.pebbleRowTop
@@ -151,6 +153,17 @@ class DetailLayoutTest {
         assertTrue(separation(caption, touching) < detailLabelGap())
         val pebbles = InkBox(0f, pebbleRowTop(caption.bottom), 48f, pebbleRowTop(caption.bottom) + 4f)
         assertTrue(separation(caption, pebbles) >= detailLabelGap())
+    }
+
+    @Test
+    fun forestRingClearsTheLabels() {
+        val labelWidth = 64f + 8f
+        val countWidth = 52f
+        listOf(393, 475, 704, 933).forEach { width ->
+            val chrome = forestSelectionChrome(forestBodyWidth(width), labelWidth, countWidth)
+            assertTrue(separation(chrome.leftStroke, chrome.label) > 0f)
+            assertTrue(separation(chrome.rightStroke, chrome.count) > 0f)
+        }
     }
 
     @Test

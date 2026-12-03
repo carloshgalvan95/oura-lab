@@ -65,6 +65,7 @@ import lab.oura.app.chart.LagInput
 import lab.oura.app.chart.LagVariant
 import lab.oura.app.chart.detailLabelGap
 import lab.oura.app.chart.forestCountLeft
+import lab.oura.app.chart.forestSelectionPad
 import lab.oura.app.chart.forestTileHeight
 import lab.oura.app.chart.formatWeeklySlope
 import lab.oura.app.chart.groupForest
@@ -677,11 +678,18 @@ private fun ForestBody(groups: List<Pair<String, List<ForestTest>>>, selected: I
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .border(
-                            if (on) OuraLabStroke.DataSecondary else 0f.trayDp(),
-                            if (on) colors.ink else colors.tile,
-                            RoundedCornerShape(OuraLabRadius.Xs),
-                        ),
+                        .then(
+                            if (on) {
+                                Modifier.border(
+                                    OuraLabStroke.DataSecondary,
+                                    colors.ink,
+                                    RoundedCornerShape(OuraLabRadius.Xs),
+                                )
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .padding(horizontal = forestSelectionPad().trayDp()),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     BasicText(
