@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -158,6 +159,29 @@ private fun Tile(
     oneByOne: Boolean,
     chartTag: String,
 ) {
+    ChartTileFrame(block, modifier, stacked, selected) {
+        ChartBody(
+            block,
+            Modifier.fillMaxWidth().weight(1f).testTag(chartTag),
+            hero = hero,
+            sparkline = sparkline && block?.type == "line",
+            footprint = if (oneByOne) ColumnsFootprint.ONE_BY_ONE else ColumnsFootprint.WIDE,
+        )
+    }
+}
+
+/**
+ * The tile chrome the tray uses: fill, radius, hairline, and [OuraLabSpace.TilePadding]
+ * around the header and the chart. Focused previews use the same frame.
+ */
+@Composable
+internal fun ChartTileFrame(
+    block: ChartBlock?,
+    modifier: Modifier,
+    stacked: Boolean,
+    selected: Boolean,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val colors = LocalOuraPalette.current
     val stroke = if (selected) OuraLabStroke.DataSecondary else OuraLabStroke.Hairline
     val strokeColor = if (selected) colors.ink else colors.hairline
@@ -170,13 +194,7 @@ private fun Tile(
     ) {
         Header(block, stacked)
         Spacer(Modifier.height(OuraLabSpace.S))
-        ChartBody(
-            block,
-            Modifier.fillMaxWidth().weight(1f).testTag(chartTag),
-            hero = hero,
-            sparkline = sparkline && block?.type == "line",
-            footprint = if (oneByOne) ColumnsFootprint.ONE_BY_ONE else ColumnsFootprint.WIDE,
-        )
+        content()
     }
 }
 

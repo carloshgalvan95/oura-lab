@@ -2,11 +2,7 @@ package lab.oura.app.chart
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -23,40 +19,28 @@ import lab.oura.app.snapshot.ChartBlock
 import lab.oura.app.ui.LocalOuraPalette
 import lab.oura.app.ui.LocalOuraType
 import lab.oura.app.ui.OuraPalette
-import lab.oura.app.ui.trayDp
 import lab.oura.design.OuraLabSpace
 import lab.oura.design.OuraLabStroke
 
 @Composable
 fun ForestChart(block: ChartBlock, modifier: Modifier, footprint: ColumnsFootprint) {
     val early = block.early || block.n in 1 until CALIBRATION_NIGHTS
-    val oneByOne = footprint == ColumnsFootprint.ONE_BY_ONE
     BoxWithConstraints(modifier) {
-        val room = !oneByOne && maxHeight >= 120.trayDp()
-        Column(Modifier.fillMaxSize()) {
-            if (early && room) {
-                EarlyChip()
-                Spacer(Modifier.height(OuraLabSpace.Xs))
-                PebbleRow(block.n)
-            }
-            val colors = LocalOuraPalette.current
-            val type = LocalOuraType.current
-            val measurer = rememberTextMeasurer()
-            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-                val model = layoutForest(
-                    rows = block.tests.map {
-                        ForestInput(it.exposure, it.g, it.ciLow, it.ciHigh, it.n, it.nWith, it.nWithout)
-                    },
-                    n = block.n,
-                    earlyFlag = block.early,
-                    width = maxWidth.value,
-                    height = maxHeight.value,
-                    labelLine = type.micro.lineHeight.value,
-                )
-                Canvas(Modifier.fillMaxSize()) {
-                    drawForest(model, colors, measurer, type.micro, early)
-                }
-            }
+        val colors = LocalOuraPalette.current
+        val type = LocalOuraType.current
+        val measurer = rememberTextMeasurer()
+        val model = layoutForest(
+            rows = block.tests.map {
+                ForestInput(it.exposure, it.g, it.ciLow, it.ciHigh, it.n, it.nWith, it.nWithout)
+            },
+            n = block.n,
+            earlyFlag = block.early,
+            width = maxWidth.value,
+            height = maxHeight.value,
+            labelLine = type.micro.lineHeight.value,
+        )
+        Canvas(Modifier.fillMaxSize()) {
+            drawForest(model, colors, measurer, type.micro, early)
         }
     }
 }

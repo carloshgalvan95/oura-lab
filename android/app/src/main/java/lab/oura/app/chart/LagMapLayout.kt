@@ -281,6 +281,10 @@ private fun layoutMatrix(
     val pitch = max(48f, min(80f, (width - labelW) / max(1, outs.size)))
     val wells = mutableListOf<LagWell>()
     val labels = mutableListOf<LagLabel>()
+    listOf(0 to "same day", 1 to "next day", 2 to "2 days later").forEachIndexed { index, (wordLag, word) ->
+        val x = 8f + index * 96f
+        labels.add(LagLabel(word, MarkRect(x, 4f, x + 88f, 4f + labelLine), wordLag == lag))
+    }
     outs.forEachIndexed { index, outcome ->
         val cx = labelW + index * pitch
         labels.add(LagLabel(fitLagLabel(lagLabel(outcome, true), pitch - 4f, fontSize), MarkRect(cx, controlH, cx + pitch, controlH + labelLine), false, true))

@@ -80,20 +80,13 @@ private fun DrawScope.drawLagMap(
             }
         }
         well.nText?.let { text ->
-            val style = micro.copy(color = colors.ink3)
-            drawText(measurer.measure(text, style), topLeft = Offset(box.left * density, (box.top + 8f) * density))
+            val style = micro.copy(color = colors.ink3, lineHeight = micro.fontSize)
+            val laid = measurer.measure(text, style)
+            if (laid.size.width <= (box.right - box.left) * density) {
+                drawText(laid, topLeft = Offset(box.left * density, (box.top + 8f) * density))
+            }
         }
         well.stone?.let { stone -> drawStone(stone, colors, dash) }
-    }
-    if (model.variant == LagVariant.MATRIX) {
-        listOf(0 to "same day", 1 to "next day", 2 to "2 days later").forEachIndexed { index, (lag, word) ->
-            val on = lag == model.selectedLag
-            val style = micro.copy(
-                color = if (on) colors.ink else colors.ink2,
-                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-            )
-            drawText(measurer.measure(word, style), topLeft = Offset((8f + index * 88f) * density, 4f * density))
-        }
     }
     model.labels.forEach { label ->
         val style = micro.copy(
