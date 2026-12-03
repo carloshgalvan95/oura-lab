@@ -1,6 +1,11 @@
 package lab.oura.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -44,6 +49,7 @@ import lab.oura.app.chart.detailReady
 import lab.oura.app.chart.formatMark
 import lab.oura.app.snapshot.ChartBlock
 import lab.oura.app.snapshot.Snapshot
+import lab.oura.design.OuraLabMotion
 import lab.oura.design.OuraLabRadius
 import lab.oura.design.OuraLabSizeClass
 import lab.oura.design.OuraLabSpace
@@ -162,19 +168,7 @@ private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas, onOpenDetail: (Str
                     }
             } ?: Modifier
             when {
-                slot.role == "detail" -> {
-                    val selected = snapshot.blocks.firstOrNull { it.id == selectedId } ?: snapshot.blocks.first()
-                    DetailScreen(
-                        block = selected,
-                        verdict = snapshot.verdict.line,
-                        widthDp = 933,
-                        stale = snapshot.stale,
-                        onBack = { selectedId = heroId },
-                        backLabel = labelFor(heroId),
-                        modifier = frame,
-                        pane = true,
-                    )
-                }
+                slot.role == "detail" -> LandscapePane(snapshot, selectedId, { selectedId = heroId }, frame)
                 canvas == TrayCanvas.PORTRAIT && slot.role == "hero" -> PortraitHero(block, frame.then(open))
                 else -> Tile(
                     block,
@@ -236,19 +230,12 @@ private fun placeTrayTile(
             }
     } ?: Modifier
     when {
-        slot.role == "detail" -> {
-            val selected = snapshot.blocks.firstOrNull { it.id == selectedId } ?: snapshot.blocks.first()
-            DetailScreen(
-                block = selected,
-                verdict = snapshot.verdict.line,
-                widthDp = 933,
-                stale = snapshot.stale,
-                onBack = { onSelect(snapshot.blocks.firstOrNull()?.id.orEmpty()) },
-                backLabel = labelFor(snapshot.blocks.firstOrNull()?.id.orEmpty()),
-                modifier = frame,
-                pane = true,
-            )
-        }
+        slot.role == "detail" -> LandscapePane(
+            snapshot,
+            selectedId,
+            { onSelect(snapshot.blocks.firstOrNull()?.id.orEmpty()) },
+            frame,
+        )
         canvas == TrayCanvas.PORTRAIT && slot.role == "hero" -> PortraitHero(block, frame.then(open))
         else -> Tile(
             block,
@@ -327,7 +314,16 @@ internal fun ChartTileFrame(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalOuraPalette.current
-    val stroke = if (selected) OuraLabStroke.Selected else OuraLabStroke.Hairline
+    val reduced = LocalReducedMotion.current
+    val targetStroke = if (selected) OuraLabStroke.Selected else OuraLabStroke.Hairline
+    val stroke = if (reduced) {
+        targetStroke
+    } else {
+        androidx.compose.animation.core.animateDpAsState(
+            targetStroke,
+            OuraLabMotion.stoneSpring(),
+        ).value
+    }
     val strokeColor = if (selected) colors.ink else colors.hairline
     Column(
         modifier
@@ -339,6 +335,52 @@ internal fun ChartTileFrame(
         Header(block, stacked, headerChip && !stacked && !oneByOne, oneByOne)
         Spacer(Modifier.height(OuraLabSpace.S))
         content()
+    }
+}
+
+@Composable
+private fun LandscapePane(
+    snapshot: Snapshot,
+    selectedId: String,
+    onBack: () -> Unit,
+    modifier: Modifier,
+) {
+    val reduced = LocalReducedMotion.current
+    val hero = snapshot.blocks.firstOrNull()
+    val selected = snapshot.blocks.firstOrNull { it.id == selectedId } ?: snapshot.blocks.first()
+    if (reduced) {
+        DetailScreen(
+            block = selected,
+            verdict = snapshot.verdict.line,
+            widthDp = 933,
+            stale = snapshot.stale,
+            onBack = onBack,
+            backLabel = labelFor(hero?.id.orEmpty()),
+            modifier = modifier,
+            pane = true,
+        )
+    } else {
+        val rise = with(androidx.compose.ui.platform.LocalDensity.current) { OuraLabSpace.Xs.roundToPx() }
+        AnimatedContent(
+            targetState = selectedId,
+            modifier = modifier,
+            transitionSpec = {
+                (fadeIn(OuraLabMotion.mistIn()) + slideInVertically { rise }) togetherWith
+                    fadeOut(OuraLabMotion.mistOut())
+            },
+            label = "pane",
+        ) { id ->
+            val block = snapshot.blocks.firstOrNull { it.id == id } ?: snapshot.blocks.first()
+            DetailScreen(
+                block = block,
+                verdict = snapshot.verdict.line,
+                widthDp = 933,
+                stale = snapshot.stale,
+                onBack = onBack,
+                backLabel = labelFor(hero?.id.orEmpty()),
+                pane = true,
+            )
+        }
     }
 }
 
