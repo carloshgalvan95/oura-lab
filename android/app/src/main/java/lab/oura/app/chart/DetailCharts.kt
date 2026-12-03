@@ -26,7 +26,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 @Composable
-fun DetailPlot(block: ChartBlock, hero: Boolean, modifier: Modifier = Modifier) {
+fun DetailPlot(block: ChartBlock, hero: Boolean, modifier: Modifier = Modifier, selected: Int? = null) {
     val colors = LocalOuraPalette.current
     val type = LocalOuraType.current
     val measurer = rememberTextMeasurer()
@@ -45,6 +45,7 @@ fun DetailPlot(block: ChartBlock, hero: Boolean, modifier: Modifier = Modifier) 
                 measurer = measurer,
                 micro = type.micro,
                 label = type.label,
+                selected = selected,
             )
         }
     }
@@ -61,6 +62,7 @@ private fun DrawScope.drawDetailPlot(
     measurer: TextMeasurer,
     micro: TextStyle,
     label: TextStyle,
+    selected: Int? = null,
 ) {
     val lane = OuraLabSpace.S3xl.toPx()
     val axis = OuraLabSpace.Xl.toPx()
@@ -138,6 +140,15 @@ private fun DrawScope.drawDetailPlot(
             val top = min(y, zero)
             val bottom = max(y, zero)
             drawRect(if (value >= 0f) colors.moss else colors.clay, Offset(left, top), Size(right - left, bottom - top))
+            if (index == selected) {
+                val outset = OuraLabSpace.S2xs.toPx()
+                drawRect(
+                    colors.ink,
+                    Offset(left - outset, top - outset),
+                    Size(right - left + outset * 2f, bottom - top + outset * 2f),
+                    style = Stroke(OuraLabStroke.DataSecondary.toPx()),
+                )
+            }
             if (index in weekends) {
                 clipRect(left, top, right, bottom) {
                     hatch(colors, OuraLabStroke.HatchGap.toPx(), OuraLabStroke.HatchWidth.toPx(), colors.weekendHatch.alpha, colors.weekendHatch)
@@ -156,6 +167,10 @@ private fun DrawScope.drawDetailPlot(
                 drawCircle(colors.rawPoint, radius, center, style = Stroke(OuraLabStroke.DataSecondary.toPx()))
             } else {
                 drawCircle(colors.rawPoint, radius, center)
+            }
+            if (index == selected) {
+                val ring = OuraLabStroke.Today.toPx() / 2f + OuraLabStroke.TodayHalo.toPx() + OuraLabSpace.S2xs.toPx()
+                drawCircle(colors.ink, ring, center, style = Stroke(OuraLabStroke.DataSecondary.toPx()))
             }
         }
         if (!low) {

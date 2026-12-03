@@ -2527,6 +2527,23 @@
             1.0
           ]
         }
+      },
+      "bloom-close": {
+        "$type": "transition",
+        "$value": {
+          "duration": "{motion.duration.sheet}",
+          "delay": {
+            "value": 0,
+            "unit": "ms"
+          },
+          "timingFunction": "{motion.easing.exit}"
+        }
+      }
+    },
+    "back": {
+      "scale-min": {
+        "$type": "number",
+        "$value": 0.9
       }
     }
   }

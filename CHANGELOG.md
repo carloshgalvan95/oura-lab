@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A detail opens with no callout. A tap or drag snaps to a night and draws one dense-glass line in the 32 dp lane. Phone and cover use the ink-bloom and bloom-close timings. The back gesture scales the detail to 0.9 over the scrim. JVM goldens do not show the blur.
 - Android line and columns tiles open a detail. The hero detail draws the fixed hold band and nights by zone. The landscape pane follows the selected tile.
 - Scatter, stacked, forest, and lag map tiles open a detail on the same skeleton. Range share is not computed on the device. The landscape tray can scroll to blocks past the first three without moving those three.
 - A 1x1 columns tile shows the last 7 nights and a large last-night value. Wider columns tiles show 14 nights and keep the value band.

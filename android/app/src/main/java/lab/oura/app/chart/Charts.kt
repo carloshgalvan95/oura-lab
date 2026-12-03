@@ -53,6 +53,7 @@ fun ChartBody(
     hero: Boolean,
     sparkline: Boolean,
     footprint: ColumnsFootprint = ColumnsFootprint.WIDE,
+    selected: Int? = null,
 ) {
     when {
         block == null -> EmptyBody(modifier)
@@ -63,9 +64,9 @@ fun ChartBody(
         block.type == "columns" && block.n == 0 -> RakedChart(modifier)
         block.type == "columns" -> ColumnsChart(block, modifier, footprint)
         block.type == "scatter" && block.n == 0 -> RakedChart(modifier)
-        block.type == "scatter" -> ScatterChart(block, modifier, hero, footprint)
+        block.type == "scatter" -> ScatterChart(block, modifier, hero, footprint, selected)
         block.type == "stacked" && block.n == 0 -> RakedChart(modifier)
-        block.type == "stacked" -> StackedChart(block, modifier, footprint)
+        block.type == "stacked" -> StackedChart(block, modifier, footprint, selected)
         block.type == "bars" && (block.n == 0 || block.tests.isEmpty()) -> RakedChart(modifier)
         block.type == "bars" -> ForestChart(block, modifier, footprint)
         block.type == "heatmap" && (block.n == 0 || block.cells.isEmpty() || block.cells.none { it.rho != null }) ->

@@ -2,7 +2,13 @@ package lab.oura.app
 
 import lab.oura.app.chart.DetailCanvas
 import lab.oura.app.chart.InkBox
+import lab.oura.app.chart.calloutLeft
+import lab.oura.app.chart.columnsCallout
 import lab.oura.app.chart.columnsNeedWeeklyFold
+import lab.oura.app.chart.lineCallout
+import lab.oura.app.chart.referenceReadoutIndex
+import lab.oura.app.chart.scatterReadoutIndex
+import lab.oura.app.chart.snapToIndex
 import lab.oura.app.chart.layoutSlope
 import lab.oura.app.chart.nudgeClear
 import lab.oura.app.chart.placeZoneWord
@@ -10,8 +16,10 @@ import lab.oura.app.chart.separation
 import lab.oura.app.chart.countZones
 import lab.oura.app.chart.detailCanvas
 import lab.oura.app.chart.detailLabelGap
+import lab.oura.app.chart.forestBodyWidth
 import lab.oura.app.chart.forestContentHeight
 import lab.oura.app.chart.forestCountLeft
+import lab.oura.app.chart.forestSelectionChrome
 import lab.oura.app.chart.forestTileHeight
 import lab.oura.app.chart.formatWeeklySlope
 import lab.oura.app.chart.pebbleRowTop
@@ -148,6 +156,17 @@ class DetailLayoutTest {
     }
 
     @Test
+    fun forestRingClearsTheLabels() {
+        val labelWidth = 64f + 8f
+        val countWidth = 52f
+        listOf(393, 475, 704, 933).forEach { width ->
+            val chrome = forestSelectionChrome(forestBodyWidth(width), labelWidth, countWidth)
+            assertTrue(separation(chrome.leftStroke, chrome.label) > 0f)
+            assertTrue(separation(chrome.rightStroke, chrome.count) > 0f)
+        }
+    }
+
+    @Test
     fun forestCountClearsTheInterval() {
         val interval = InkBox(48f, 4f, 180f, 16f)
         val touching = InkBox(interval.right, 4f, interval.right + 36f, 16f)
@@ -167,6 +186,25 @@ class DetailLayoutTest {
         val lagContent = 148f
         val lagTile = lagContent + 40f
         assertTrue(tileSlack(lagTile, lagContent, 40f) <= 8f)
+    }
+
+    @Test
+    fun calloutSnapsAndStaysInTheLane() {
+        assertEquals(20, referenceReadoutIndex("line", 28))
+        assertEquals(23, referenceReadoutIndex("columns", 28))
+        assertEquals(5, scatterReadoutIndex(List(10) { if (it == 3) null else 1f }))
+        assertEquals(5, snapToIndex(50f, 11, 0f, 100f))
+        val left = calloutLeft(center = 20f, width = 80f, left = 0f, right = 300f)
+        assertEquals(0f, left, 0.1f)
+        val lane = InkBox(0f, 0f, 300f, 32f)
+        val callout = InkBox(left, 4f, left + 80f, 28f)
+        assertTrue(callout.top >= lane.top && callout.bottom <= lane.bottom)
+    }
+
+    @Test
+    fun aMissingNightSaysNoReading() {
+        assertEquals("28 Jun · no reading", lineCallout("28 Jun", null, null))
+        assertEquals("28 Jun · no reading", columnsCallout("28 Jun", null))
     }
 
     @Test
