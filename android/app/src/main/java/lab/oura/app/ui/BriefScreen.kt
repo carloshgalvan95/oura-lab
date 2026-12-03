@@ -394,7 +394,7 @@ private fun PortraitHero(block: ChartBlock?, modifier: Modifier) {
             .border(OuraLabStroke.Hairline, colors.hairline, RoundedCornerShape(OuraLabRadius.Tile))
             .padding(OuraLabSpace.TilePadding),
     ) {
-        Header(block, stacked = false)
+        Header(block, stacked = false, chip = true)
         Spacer(Modifier.height(OuraLabSpace.S))
         Row(Modifier.fillMaxWidth().weight(1f)) {
             Column(Modifier.width(156.trayDp())) {
