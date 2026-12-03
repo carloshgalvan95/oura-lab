@@ -1,0 +1,35 @@
+{
+  "schema_version": "1",
+  "stale": false,
+  "meta": {
+    "slot": "weekday_morning",
+    "quiet": false
+  },
+  "verdict": {
+    "mode": "hold",
+    "line": "Synthetic index moved with the band."
+  },
+  "blocks": [
+    {
+      "type": "bars",
+      "id": "forest",
+      "n": 10,
+      "early": false,
+      "tests": [
+        {
+          "exposure": "habit-a",
+          "outcome": "index",
+          "n_with": 12,
+          "n_without": 16,
+          "n": 28,
+          "g": 0.42,
+          "ci_low": 0.1,
+          "ci_high": 0.7,
+          "p": 0.04,
+          "q": 0.08,
+          "early": false
+        }
+      ]
+    }
+  ]
+}

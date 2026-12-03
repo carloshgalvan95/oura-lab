@@ -106,15 +106,80 @@
         {
           "exposure": "habit-a",
           "outcome": "index",
-          "n_with": 4,
-          "n_without": 5,
-          "n": 9,
-          "g": 0.2,
-          "ci_low": -0.1,
-          "ci_high": 0.5,
+          "n_with": 12,
+          "n_without": 16,
+          "n": 28,
+          "g": 0.42,
+          "ci_low": 0.1,
+          "ci_high": 0.7,
+          "p": 0.04,
+          "q": 0.08,
+          "early": false
+        },
+        {
+          "exposure": "habit-b",
+          "outcome": "index",
+          "n_with": 8,
+          "n_without": 10,
+          "n": 18,
+          "g": -0.35,
+          "ci_low": -0.8,
+          "ci_high": 0.05,
           "p": 0.2,
-          "q": 0.4,
+          "q": 0.3,
+          "early": false
+        },
+        {
+          "exposure": "habit-c",
+          "outcome": "index",
+          "n_with": 6,
+          "n_without": 7,
+          "n": 13,
+          "g": 0.9,
+          "ci_low": 0.2,
+          "ci_high": 1.6,
+          "p": 0.1,
+          "q": 0.2,
           "early": true
+        },
+        {
+          "exposure": "habit-d",
+          "outcome": "index",
+          "n_with": 2,
+          "n_without": 2,
+          "n": 4,
+          "g": -0.15,
+          "ci_low": -1.2,
+          "ci_high": 0.9,
+          "p": 0.5,
+          "q": 0.6,
+          "early": true
+        },
+        {
+          "exposure": "habit-e",
+          "outcome": "index",
+          "n_with": 14,
+          "n_without": 14,
+          "n": 28,
+          "g": 0.05,
+          "ci_low": -0.05,
+          "ci_high": 0.15,
+          "p": 0.4,
+          "q": 0.5,
+          "early": false
+        },
+        {
+          "exposure": "habit-f",
+          "outcome": "index",
+          "n_with": 9,
+          "n_without": 11,
+          "n": 20,
+          "g": 0.55,
+          "ci_low": 0.2,
+          "ci_high": 0.9,
+          "p": 0.02,
+          "q": 0.05,
+          "early": false
         }
       ]
     },
@@ -125,14 +190,84 @@
       "early": true,
       "cells": [
         {
-          "predictor": "series-a",
-          "outcome": "series-b",
+          "predictor": "steps",
+          "outcome": "hrv",
+          "lag": 0,
+          "n": 18,
+          "rho": 0.42,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "steps",
+          "outcome": "hrv",
+          "lag": 1,
+          "n": 16,
+          "rho": 0.61,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "steps",
+          "outcome": "hrv",
+          "lag": 2,
+          "n": 14,
+          "rho": 0.22,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "bed_min",
+          "outcome": "lat_min",
+          "lag": 0,
+          "n": 12,
+          "rho": -0.38,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "bed_min",
+          "outcome": "lat_min",
+          "lag": 2,
+          "n": 11,
+          "rho": -0.2,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "nap_h",
+          "outcome": "night_h",
           "lag": 1,
           "n": 9,
-          "rho": 0.1,
-          "p": 0.4,
-          "q": 0.5,
+          "rho": 0.15,
+          "p": 0.2,
+          "q": 0.4,
           "early": true
+        },
+        {
+          "predictor": "nap_h",
+          "outcome": "night_h",
+          "lag": 2,
+          "n": 4,
+          "rho": 0.55,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "stress_bal",
+          "outcome": "hrv",
+          "lag": 1,
+          "n": 8,
+          "rho": null,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
         }
       ]
     },

@@ -36,6 +36,33 @@ data class StackedSeries(
 )
 
 @Serializable
+data class ForestTest(
+    val exposure: String = "",
+    val outcome: String = "",
+    @SerialName("n_with") val nWith: Int = 0,
+    @SerialName("n_without") val nWithout: Int = 0,
+    val n: Int = 0,
+    val g: Float = 0f,
+    @SerialName("ci_low") val ciLow: Float = 0f,
+    @SerialName("ci_high") val ciHigh: Float = 0f,
+    val p: Float? = null,
+    val q: Float? = null,
+    val early: Boolean = false,
+)
+
+@Serializable
+data class LagCell(
+    val predictor: String = "",
+    val outcome: String = "",
+    val lag: Int = 0,
+    val n: Int = 0,
+    val rho: Float? = null,
+    val p: Float? = null,
+    val q: Float? = null,
+    val early: Boolean = false,
+)
+
+@Serializable
 data class ChartBlock(
     val type: String = "",
     val id: String = "",
@@ -49,6 +76,8 @@ data class ChartBlock(
     @SerialName("slope_low") val slopeLow: Float? = null,
     @SerialName("slope_high") val slopeHigh: Float? = null,
     val series: List<StackedSeries> = emptyList(),
+    val tests: List<ForestTest> = emptyList(),
+    val cells: List<LagCell> = emptyList(),
 )
 
 @Serializable
