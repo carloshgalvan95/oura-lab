@@ -81,6 +81,8 @@ fun layoutScatter(
     lastLabelWidth: Float = 48f,
     annotationWidth: Float = 80f,
     todayIso: String? = null,
+    slopeLabel: String? = null,
+    showValue: Boolean = true,
 ): ScatterLayout {
     val present = values.mapIndexedNotNull { index, value -> value?.let { index to it } }
     val early = earlyFlag || (n in 1 until CALIBRATION_NIGHTS)
@@ -136,7 +138,7 @@ fun layoutScatter(
     val bandHigh = slopeHigh?.let { segment(it) }
     val last = present.last()
     val lastText = formatMark(last.second)
-    val lastLabel = if (showLabel) {
+    val lastLabel = if (showLabel && showValue) {
         val box = MarkRect(plotLeft, 0f, plotLeft + lastLabelWidth, labelH)
         TextMark(lastText, box.left, box.bottom, 2, true, true, box)
     } else {
@@ -147,7 +149,7 @@ fun layoutScatter(
         val box = MarkRect(left, 0f, left + annotationWidth, labelH)
         val clear = lastLabel == null || !box.intersects(lastLabel.box)
         if (clear && box.right <= width) {
-            TextMark(formatMark(weeklySlope), box.left, box.bottom, 1, true, false, box)
+            TextMark(slopeLabel ?: formatMark(weeklySlope), box.left, box.bottom, 1, true, false, box)
         } else {
             null
         }

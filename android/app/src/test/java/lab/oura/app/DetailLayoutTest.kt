@@ -3,16 +3,29 @@ package lab.oura.app
 import lab.oura.app.chart.DetailCanvas
 import lab.oura.app.chart.InkBox
 import lab.oura.app.chart.columnsNeedWeeklyFold
+import lab.oura.app.chart.layoutSlope
 import lab.oura.app.chart.nudgeClear
 import lab.oura.app.chart.placeZoneWord
 import lab.oura.app.chart.separation
 import lab.oura.app.chart.countZones
 import lab.oura.app.chart.detailCanvas
+import lab.oura.app.chart.detailLabelGap
+import lab.oura.app.chart.forestContentHeight
+import lab.oura.app.chart.forestCountLeft
+import lab.oura.app.chart.forestTileHeight
+import lab.oura.app.chart.formatWeeklySlope
+import lab.oura.app.chart.pebbleRowTop
+import lab.oura.app.chart.tileSlack
 import lab.oura.app.chart.detailMetrics
 import lab.oura.app.chart.detailPlotHeight
 import lab.oura.app.chart.detailRangeCount
 import lab.oura.app.chart.detailReady
+import lab.oura.app.chart.lagSlots
+import lab.oura.app.chart.orderForest
+import lab.oura.app.snapshot.LagCell
+import lab.oura.app.snapshot.ForestTest
 import lab.oura.app.chart.detailTicks
+import lab.oura.app.chart.stackedDetailNights
 import lab.oura.app.chart.stackedNeedsWeeklyFold
 import lab.oura.app.chart.weeklyMeans
 import lab.oura.app.chart.zoneName
@@ -84,10 +97,10 @@ class DetailLayoutTest {
     fun onlyLineAndColumnsOpen() {
         assertTrue(detailReady("line"))
         assertTrue(detailReady("columns"))
-        assertFalse(detailReady("scatter"))
-        assertFalse(detailReady("stacked"))
-        assertFalse(detailReady("bars"))
-        assertFalse(detailReady("heatmap"))
+        assertTrue(detailReady("scatter"))
+        assertTrue(detailReady("stacked"))
+        assertTrue(detailReady("bars"))
+        assertTrue(detailReady("heatmap"))
     }
 
     @Test
@@ -123,6 +136,82 @@ class DetailLayoutTest {
         assertTrue(separation(placed, point) >= 8f)
         assertTrue(placed.top >= 32f)
         assertTrue(placed.bottom <= 220f)
+    }
+
+    @Test
+    fun pebbleRowClearsItsCaption() {
+        val caption = InkBox(0f, 0f, 72f, 16f)
+        val touching = InkBox(0f, caption.bottom, 48f, caption.bottom + 4f)
+        assertTrue(separation(caption, touching) < detailLabelGap())
+        val pebbles = InkBox(0f, pebbleRowTop(caption.bottom), 48f, pebbleRowTop(caption.bottom) + 4f)
+        assertTrue(separation(caption, pebbles) >= detailLabelGap())
+    }
+
+    @Test
+    fun forestCountClearsTheInterval() {
+        val interval = InkBox(48f, 4f, 180f, 16f)
+        val touching = InkBox(interval.right, 4f, interval.right + 36f, 16f)
+        assertTrue(separation(interval, touching) < detailLabelGap())
+        val countLeft = forestCountLeft(interval.right)
+        val count = InkBox(countLeft, 4f, countLeft + 36f, 16f)
+        assertTrue(separation(interval, count) >= detailLabelGap())
+    }
+
+    @Test
+    fun detailTilesHaveNoEmptyBand() {
+        val content = forestContentHeight(headings = 1, rows = 6)
+        val tile = forestTileHeight(1, 6)
+        assertTrue(tileSlack(tile, content, 40f) <= 8f)
+        val oldTile = (1 + 6) * 32f + 48f
+        assertTrue(tileSlack(oldTile, content, 40f) > 8f)
+        val lagContent = 148f
+        val lagTile = lagContent + 40f
+        assertTrue(tileSlack(lagTile, lagContent, 40f) <= 8f)
+    }
+
+    @Test
+    fun weeklySlopeKeepsItsSignAndUnit() {
+        assertEquals("+0.028 kg/wk", formatWeeklySlope(0.028f))
+    }
+
+    @Test
+    fun anUnpairedLagStaysBlank() {
+        val cells = listOf(
+            LagCell(predictor = "steps", outcome = "hrv", lag = 0, n = 12, rho = 0.4f),
+            LagCell(predictor = "steps", outcome = "hrv", lag = 2, n = 12, rho = -0.2f),
+        )
+        val slots = lagSlots(cells, "steps", "hrv")
+        assertEquals(listOf(true, false, true), slots.map { it.paired })
+        assertEquals("not paired", if (slots[1].paired) "paired" else "not paired")
+    }
+
+    @Test
+    fun forestOrdersByEvidenceThenStrength() {
+        val rows = listOf(
+            ForestTest(exposure = "b", outcome = "sleep", nWith = 4, nWithout = 12, g = 0.9f),
+            ForestTest(exposure = "a", outcome = "sleep", nWith = 12, nWithout = 12, g = 0.2f),
+            ForestTest(exposure = "c", outcome = "sleep", nWith = 10, nWithout = 10, g = -0.4f),
+        )
+        val ordered = orderForest(rows).map { it.exposure }
+        assertEquals(listOf("c", "a", "b"), ordered)
+    }
+
+    @Test
+    fun stackedNightsFollowTheCanvas() {
+        assertEquals(7, stackedDetailNights(DetailCanvas.PHONE, 28, 300f))
+        assertEquals(7, stackedDetailNights(DetailCanvas.COVER, 28, 380f))
+        assertEquals(28, stackedDetailNights(DetailCanvas.PORTRAIT, 28, 600f))
+        assertEquals(4, stackedDetailNights(DetailCanvas.PHONE, 28, 30f))
+    }
+
+    @Test
+    fun slopeIntervalStaysInsideTheEnds() {
+        val mark = layoutSlope(-0.04f, 0.08f, 300f)
+        assertTrue(mark.lowX >= 28f)
+        assertTrue(mark.highX <= 272f)
+        assertTrue(mark.highX - mark.lowX >= 8f)
+        assertTrue(mark.zeroX > mark.lowX)
+        assertTrue(mark.zeroX < mark.highX)
     }
 
     @Test

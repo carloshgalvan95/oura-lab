@@ -1,5 +1,6 @@
 package lab.oura.app.chart
 
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import lab.oura.design.OuraLabPlotAspect
@@ -122,8 +123,40 @@ fun weeklyMeans(values: List<Float?>): List<Float?> {
     }
 }
 
-/** A detail this part can open. Scatter, stacked, forest and lag map stay closed. */
-fun detailReady(type: String): Boolean = type == "line" || type == "columns"
+/** A detail this part can open. */
+fun detailReady(type: String): Boolean = type == "line" || type == "columns" ||
+    type == "scatter" || type == "stacked" || type == "bars" || type == "heatmap"
+
+data class LagSlotView(val word: String, val paired: Boolean, val rho: Float?, val n: Int)
+
+fun strongestLagPair(cells: List<lab.oura.app.snapshot.LagCell>): Pair<String, String>? {
+    val best = cells.filter { it.rho != null }.maxByOrNull { abs(it.rho ?: 0f) } ?: return null
+    return best.predictor to best.outcome
+}
+
+fun lagSlots(
+    cells: List<lab.oura.app.snapshot.LagCell>,
+    predictor: String,
+    outcome: String,
+): List<LagSlotView> {
+    val words = listOf("same day", "next day", "2 days later")
+    return words.mapIndexed { lag, word ->
+        val cell = cells.find { it.predictor == predictor && it.outcome == outcome && it.lag == lag }
+        LagSlotView(word, cell != null, cell?.rho, cell?.n ?: 0)
+    }
+}
+
+/** Phone and cover show 7 nights. Wider details show 28 while each column stays at least size.column-min. */
+fun stackedDetailNights(canvas: DetailCanvas, nights: Int, plotWidth: Float): Int {
+    if (nights <= 0) return 0
+    val cap = if (canvas == DetailCanvas.PHONE || canvas == DetailCanvas.COVER) {
+        min(7, nights)
+    } else {
+        min(28, nights)
+    }
+    if (plotWidth / cap >= OuraLabSize.ColumnMin.value) return cap
+    return ((nights + 6) / 7).coerceAtLeast(1)
+}
 
 data class InkBox(
     val left: Float,
@@ -184,6 +217,52 @@ fun placeZoneWord(
  * Keep the last-value label. The preferred box is kept when it clears every mark.
  * Otherwise the label steps up, then left, until it does.
  */
+data class SlopeMark(
+    val lowX: Float,
+    val highX: Float,
+    val zeroX: Float,
+    val y: Float,
+)
+
+/** Gap between a forest interval and its n label, and between a caption and its pebbles. */
+fun detailLabelGap(): Float = OuraLabSpace.S.value
+
+/** Height of the forest rows plus the axis line, without the tile padding. */
+fun forestContentHeight(headings: Int, rows: Int): Float = headings * 18f + rows * 24f + 20f
+
+/** Tile height that hugs [forestContentHeight] plus the tile padding on both sides. */
+fun forestTileHeight(headings: Int, rows: Int): Float =
+    forestContentHeight(headings, rows) + OuraLabSpace.TilePadding.value * 2f
+
+/** How much of a tile is unused once the content and padding are placed. */
+fun tileSlack(tileHeight: Float, contentHeight: Float, padding: Float): Float =
+    tileHeight - contentHeight - padding
+
+/** Left edge of an n label that must clear the interval end. */
+fun forestCountLeft(intervalRight: Float): Float = intervalRight + detailLabelGap()
+
+/** Top of a pebble row that must clear the caption above it. */
+fun pebbleRowTop(labelBottom: Float): Float = labelBottom + detailLabelGap()
+
+/** "+0.028 kg/wk" from a weekly slope. */
+fun formatWeeklySlope(value: Float): String {
+    val digits = String.format(java.util.Locale.US, "%.3f", kotlin.math.abs(value)).trimEnd('0').trimEnd('.')
+    val signed = if (value > 0f) "+$digits" else if (value < 0f) "-$digits" else digits
+    return "$signed kg/wk"
+}
+
+/** Place a weekly-slope interval on a zero line. The ends stay inside the width. */
+fun layoutSlope(low: Float, high: Float, width: Float): SlopeMark {
+    val span = max(max(abs(low), abs(high)), 0.05f) * 1.4f
+    fun xOf(value: Float): Float = width / 2f + value / span * (width / 2f - 28f)
+    return SlopeMark(
+        lowX = xOf(low).coerceIn(28f, width - 28f),
+        highX = xOf(high).coerceIn(28f, width - 28f),
+        zeroX = width / 2f,
+        y = 28f,
+    )
+}
+
 fun nudgeClear(
     preferred: InkBox,
     bounds: InkBox,

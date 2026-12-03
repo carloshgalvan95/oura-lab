@@ -1,6 +1,6 @@
 # Android shell
 
-The app is a read-only brief tray. It draws the six chart blocks inside the existing tiles. A line or columns tile opens a detail. Scatter, stacked, forest, and lag map tiles are not tappable yet. It opens no network connection.
+The app is a read-only brief tray. It draws the six chart blocks inside the existing tiles. Every tile opens a detail. Scatter shows the weekly slope and readings. Stacked shows each band on its own. Forest groups rows by outcome. The lag map is a strip on the phone and a matrix on inner portrait. It opens no network connection.
 
 ## Build
 

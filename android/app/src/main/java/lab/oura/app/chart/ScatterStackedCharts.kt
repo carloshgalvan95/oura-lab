@@ -47,7 +47,7 @@ fun ScatterChart(
     BoxWithConstraints(modifier) {
         val room = !oneByOne && maxHeight >= 120.trayDp()
         Column(Modifier.fillMaxSize()) {
-            if (early && room) {
+            if (early && room && footprint != ColumnsFootprint.DETAIL) {
                 EarlyChip()
                 Spacer(Modifier.height(OuraLabSpace.Xs))
                 PebbleRow(block.n)
@@ -59,7 +59,15 @@ fun ScatterChart(
             val label = type.micro.copy(color = colors.ink, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
             val note = type.annotation.copy(color = colors.ink2)
             val headline = block.kg.lastOrNull { it != null }?.let { formatMark(it) } ?: ""
-            val slopeText = block.weeklySlope?.let { formatMark(it) } ?: ""
+            val slopeText = block.weeklySlope?.let { slope ->
+                val number = formatMark(slope)
+                if (footprint == ColumnsFootprint.DETAIL) {
+                    val signed = if (slope > 0f && !number.startsWith("+")) "+$number" else number
+                    "$signed kg/wk"
+                } else {
+                    number
+                }
+            } ?: ""
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val model = layoutScatter(
                     values = block.kg,
@@ -76,6 +84,8 @@ fun ScatterChart(
                     lastLabelWidth = textWidth(measurer, density, headline, label),
                     annotationWidth = textWidth(measurer, density, slopeText, note),
                     todayIso = LocalDate.now().toString(),
+                    slopeLabel = if (footprint == ColumnsFootprint.DETAIL) slopeText else null,
+                    showValue = footprint != ColumnsFootprint.DETAIL,
                 )
                 Canvas(Modifier.fillMaxSize()) {
                     drawScatter(model, colors, measurer, label, note, hero, early)
@@ -96,7 +106,7 @@ fun StackedChart(
     BoxWithConstraints(modifier) {
         val room = !oneByOne && maxHeight >= 120.trayDp()
         Column(Modifier.fillMaxSize()) {
-            if (early && room) {
+            if (early && room && footprint != ColumnsFootprint.DETAIL) {
                 EarlyChip()
                 Spacer(Modifier.height(OuraLabSpace.Xs))
                 PebbleRow(block.n)

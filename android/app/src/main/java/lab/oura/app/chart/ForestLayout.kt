@@ -1,6 +1,7 @@
 package lab.oura.app.chart
 
 import kotlin.math.abs
+import lab.oura.app.snapshot.ForestTest
 import kotlin.math.max
 import kotlin.math.min
 
@@ -32,6 +33,16 @@ data class ForestLayout(
     val less: TextMark?,
     val more: TextMark?,
 )
+
+/** Both sides at n 5 or more first, then larger absolute g, then exposure name. */
+fun orderForest(tests: List<ForestTest>): List<ForestTest> = tests.sortedWith(
+    compareByDescending<ForestTest> { it.nWith >= 5 && it.nWithout >= 5 }
+        .thenByDescending { abs(it.g) }
+        .thenBy { it.exposure },
+)
+
+fun groupForest(tests: List<ForestTest>): List<Pair<String, List<ForestTest>>> =
+    orderForest(tests).groupBy { it.outcome }.toList()
 
 fun layoutForest(
     rows: List<ForestInput>,

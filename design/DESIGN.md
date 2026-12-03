@@ -282,7 +282,7 @@ Specimen: `charts/chart_language.png`, light and dark. Library: `tools/charts.py
 
 ### 9.3 Detail screens
 
-Every tile opens a detail for its metric. This part builds the hero, line and columns details. Scatter, stacked, forest and lag map details come later. Charts only; n always visible; "early signal" where it applies; p and q never drawn. Reference sheets: `charts/png/detail_hero_{light,dark}.png`, `charts/png/detail_line_{light,dark}.png`, `charts/png/detail_columns_{light,dark}.png`.
+Every tile opens a detail for its metric. The hero, line, columns, scatter, stacked, forest, and lag map details are in the shell. Charts only; n always visible; "early signal" where it applies; p and q never drawn. Reference sheets: `charts/png/detail_hero_{light,dark}.png`, `charts/png/detail_line_{light,dark}.png`, `charts/png/detail_columns_{light,dark}.png`, `charts/png/detail_scatter_{light,dark}.png`, `charts/png/detail_stacked_{light,dark}.png`, `charts/png/detail_forest_{light,dark}.png`, and `charts/png/detail_lagmap_{light,dark}.png`.
 
 **Skeleton:** back row ("Today", 48 dp hit box), kicker (type and range), title (tile name; the hero uses the verdict line), chip and n, numeral row (`metric-xl` plus caption, only for a single current value) with the control pill at its right, main tile (no header), side tiles in bento flow, one italic note.
 
