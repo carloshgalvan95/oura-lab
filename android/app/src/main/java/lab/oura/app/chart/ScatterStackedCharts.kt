@@ -41,6 +41,7 @@ fun ScatterChart(
     modifier: Modifier,
     hero: Boolean,
     footprint: ColumnsFootprint,
+    selected: Int? = null,
 ) {
     val early = block.early || block.n in 1 until CALIBRATION_NIGHTS
     val oneByOne = footprint == ColumnsFootprint.ONE_BY_ONE
@@ -89,6 +90,11 @@ fun ScatterChart(
                 )
                 Canvas(Modifier.fillMaxSize()) {
                     drawScatter(model, colors, measurer, label, note, hero, early)
+                    model.points.firstOrNull { it.index == selected }?.let { point ->
+                        val center = Offset(point.x * this.density, point.y * this.density)
+                        val ring = OuraLabStroke.Today.toPx() / 2f + OuraLabStroke.TodayHalo.toPx() + OuraLabSpace.S2xs.toPx()
+                        drawCircle(colors.ink, ring, center, style = Stroke(width = OuraLabStroke.DataSecondary.toPx()))
+                    }
                 }
             }
         }
@@ -100,6 +106,7 @@ fun StackedChart(
     block: ChartBlock,
     modifier: Modifier,
     footprint: ColumnsFootprint,
+    selected: Int? = null,
 ) {
     val early = block.early || block.n in 1 until CALIBRATION_NIGHTS
     val oneByOne = footprint == ColumnsFootprint.ONE_BY_ONE
@@ -134,6 +141,23 @@ fun StackedChart(
                 )
                 Canvas(Modifier.fillMaxSize()) {
                     drawStacked(model, colors, measurer, label, strong, early)
+                    if (selected != null) {
+                        val column = model.layers.filter { it.day == selected }
+                        if (column.isNotEmpty()) {
+                            val px = this.density
+                            val left = column.minOf { it.x } * px - OuraLabSpace.S2xs.toPx()
+                            val top = column.minOf { it.top } * px - OuraLabSpace.S2xs.toPx()
+                            val right = column.maxOf { it.x + it.width } * px + OuraLabSpace.S2xs.toPx()
+                            val bottom = column.maxOf { it.top + it.height } * px + OuraLabSpace.S2xs.toPx()
+                            drawRoundRect(
+                                colors.ink,
+                                Offset(left, top),
+                                Size(right - left, bottom - top),
+                                CornerRadius(OuraLabSpace.S2xs.toPx()),
+                                style = Stroke(width = OuraLabStroke.DataSecondary.toPx()),
+                            )
+                        }
+                    }
                 }
             }
         }

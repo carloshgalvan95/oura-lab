@@ -3,6 +3,7 @@ package lab.oura.app.chart
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import lab.oura.design.OuraLabPlotAspect
 import lab.oura.design.OuraLabSize
 import lab.oura.design.OuraLabSpace
@@ -292,4 +293,84 @@ fun nudgeClear(
         top += gap
     }
     return preferred
+}
+
+/** Index the reference sheets use for a normal-state callout. */
+fun referenceReadoutIndex(type: String, count: Int): Int {
+    if (count <= 0) return 0
+    val fromEnd = when (type) {
+        "columns" -> 5
+        "stacked" -> 3
+        else -> 8
+    }
+    return (count - fromEnd).coerceIn(0, count - 1)
+}
+
+/** Last present scatter point, skipping the last four present points. */
+fun scatterReadoutIndex(values: List<Float?>): Int {
+    val present = values.mapIndexedNotNull { index, value -> if (value != null) index else null }
+    if (present.isEmpty()) return 0
+    val kept = if (present.size > 4) present.dropLast(4) else present
+    return kept.last()
+}
+
+fun snapToIndex(x: Float, count: Int, left: Float, right: Float): Int {
+    if (count <= 1) return 0
+    val span = (right - left).coerceAtLeast(1f)
+    val t = ((x - left) / span).coerceIn(0f, 1f)
+    return (t * (count - 1)).roundToInt()
+}
+
+fun calloutLeft(center: Float, width: Float, left: Float, right: Float): Float {
+    val raw = center - width / 2f
+    return raw.coerceIn(left, (right - width).coerceAtLeast(left))
+}
+
+fun markCenter(index: Int, count: Int, left: Float, right: Float): Float {
+    if (count <= 1) return (left + right) / 2f
+    return left + (right - left) * index / (count - 1f)
+}
+
+private fun signedMark(value: Float): String {
+    val text = formatMark(value)
+    return if (value > 0f && !text.startsWith("+")) "+$text" else text
+}
+
+fun lineCallout(day: String, value: Float?, mean: Float?): String {
+    if (value == null) return "$day · no reading"
+    val meanText = mean?.let { " · 7-night mean ${signedMark(it)}" }.orEmpty()
+    return "$day · ${signedMark(value)}$meanText"
+}
+
+fun columnsCallout(day: String, value: Float?): String {
+    if (value == null) return "$day · no reading"
+    return "$day · ${signedMark(value)} more recovery"
+}
+
+fun scatterCallout(day: String, kg: Float): String = "$day · ${formatMark(kg)} kg"
+
+fun stackedCallout(day: String, bands: List<Pair<String, Float?>>): String {
+    if (bands.all { it.second == null }) return "$day · no reading"
+    val parts = bands.mapNotNull { (name, value) ->
+        if (value == null) return@mapNotNull null
+        val letter = name.lastOrNull()?.lowercaseChar() ?: return@mapNotNull null
+        "$letter ${(value * 100f).roundToInt()}%"
+    }
+    return "$day · " + parts.joinToString(" · ")
+}
+
+fun forestCallout(g: Float, low: Float, high: Float, nWith: Int, nWithout: Int): String =
+    "${twoDecimals(g)} · 80% ${twoDecimals(low)} to ${twoDecimals(high)} · n $nWith·$nWithout"
+
+private fun twoDecimals(value: Float): String {
+    val cents = (value * 100f).roundToInt()
+    val sign = if (cents > 0) "+" else if (cents < 0) "-" else ""
+    val absCents = kotlin.math.abs(cents)
+    val frac = (absCents % 100).toString().padStart(2, '0')
+    return "$sign${absCents / 100}.$frac"
+}
+
+fun lagCallout(word: String, rho: Float, n: Int): String {
+    val sign = if (rho >= 0f) "together" else "opposite"
+    return "$word · $sign ${signedMark(rho)} · n $n"
 }

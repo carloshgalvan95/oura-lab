@@ -162,6 +162,7 @@ private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas, onOpenDetail: (Str
                         onBack = { selectedId = heroId },
                         backLabel = labelFor(heroId),
                         modifier = frame,
+                        pane = true,
                     )
                 }
                 canvas == TrayCanvas.PORTRAIT && slot.role == "hero" -> PortraitHero(block, frame.then(open))
@@ -229,6 +230,7 @@ private fun placeTrayTile(
                 onBack = { onSelect(snapshot.blocks.firstOrNull()?.id.orEmpty()) },
                 backLabel = labelFor(snapshot.blocks.firstOrNull()?.id.orEmpty()),
                 modifier = frame,
+                pane = true,
             )
         }
         canvas == TrayCanvas.PORTRAIT && slot.role == "hero" -> PortraitHero(block, frame.then(open))

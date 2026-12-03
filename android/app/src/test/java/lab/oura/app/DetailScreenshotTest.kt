@@ -57,6 +57,8 @@ class DetailScreenshotTest {
                         stale = shot.stale,
                         onBack = {},
                         backLabel = shot.back,
+                        previewReadout = shot.preview,
+                        backPreview = shot.backPreview,
                     )
                 }
             }
@@ -75,7 +77,7 @@ class DetailScreenshotTest {
             sizes.forEach { size ->
                 listOf(false, true).forEach { dark ->
                     val theme = if (dark) "dark" else "light"
-                    request = DetailShot(block, normal.verdict.line, size, dark, false, "Today")
+                    request = DetailShot(block, normal.verdict.line, size, dark, false, "Today", true)
                     compose.waitForIdle()
                     capture("detail_${kind}_${size.name}_${theme}")
                 }
@@ -101,6 +103,17 @@ class DetailScreenshotTest {
                 capture("detail_${name}_phone_${theme}")
             }
         }
+        val at = (line.index.size - 8).coerceAtLeast(0)
+        val missing = line.copy(index = line.index.mapIndexed { index, value -> if (index == at) null else value })
+        listOf(false, true).forEach { dark ->
+            val theme = if (dark) "dark" else "light"
+            request = DetailShot(missing, normal.verdict.line, phone, dark, false, "Today", true)
+            compose.waitForIdle()
+            capture("detail_noreading_phone_$theme")
+            request = DetailShot(line, normal.verdict.line, phone, dark, false, "Today", true, 1f)
+            compose.waitForIdle()
+            capture("detail_back_phone_$theme")
+        }
     }
 
     @Test
@@ -121,6 +134,8 @@ class DetailScreenshotTest {
                         stale = false,
                         onBack = {},
                         backLabel = "Today",
+                        previewReadout = shot.preview,
+                        backPreview = shot.backPreview,
                     )
                 }
             }
@@ -135,7 +150,7 @@ class DetailScreenshotTest {
         )
         sizes.forEach { size ->
             listOf(false, true).forEach { dark ->
-                request = DetailShot(weight, normal.verdict.line, size, dark, false, "Today")
+                request = DetailShot(weight, normal.verdict.line, size, dark, false, "Today", true)
                 compose.waitForIdle()
                 capture("detail_scatter_${size.name}_${if (dark) "dark" else "light"}")
             }
@@ -179,6 +194,8 @@ class DetailScreenshotTest {
                         stale = false,
                         onBack = {},
                         backLabel = "Today",
+                        previewReadout = shot.preview,
+                        backPreview = shot.backPreview,
                     )
                 }
             }
@@ -193,7 +210,7 @@ class DetailScreenshotTest {
         )
         sizes.forEach { size ->
             listOf(false, true).forEach { dark ->
-                request = DetailShot(block, normal.verdict.line, size, dark, false, "Today")
+                request = DetailShot(block, normal.verdict.line, size, dark, false, "Today", true)
                 compose.waitForIdle()
                 capture("detail_${name}_${size.name}_${if (dark) "dark" else "light"}")
             }
@@ -229,4 +246,6 @@ private data class DetailShot(
     val dark: Boolean,
     val stale: Boolean,
     val back: String,
+    val preview: Boolean = false,
+    val backPreview: Float = 0f,
 )
