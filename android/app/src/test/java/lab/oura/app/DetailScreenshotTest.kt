@@ -155,6 +155,10 @@ class DetailScreenshotTest {
     @Config(qualifiers = "w1000dp-h1200dp-mdpi")
     fun stacked() = shoot("bands", "stacked")
 
+    @Test
+    @Config(qualifiers = "w1000dp-h1200dp-mdpi")
+    fun forest() = shoot("forest", "forest")
+
     private fun shoot(id: String, name: String) {
         var request by mutableStateOf<DetailShot?>(null)
         compose.setContent {

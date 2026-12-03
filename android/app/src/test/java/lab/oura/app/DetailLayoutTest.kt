@@ -13,6 +13,8 @@ import lab.oura.app.chart.detailMetrics
 import lab.oura.app.chart.detailPlotHeight
 import lab.oura.app.chart.detailRangeCount
 import lab.oura.app.chart.detailReady
+import lab.oura.app.chart.orderForest
+import lab.oura.app.snapshot.ForestTest
 import lab.oura.app.chart.detailTicks
 import lab.oura.app.chart.stackedDetailNights
 import lab.oura.app.chart.stackedNeedsWeeklyFold
@@ -88,7 +90,7 @@ class DetailLayoutTest {
         assertTrue(detailReady("columns"))
         assertTrue(detailReady("scatter"))
         assertTrue(detailReady("stacked"))
-        assertFalse(detailReady("bars"))
+        assertTrue(detailReady("bars"))
         assertFalse(detailReady("heatmap"))
     }
 
@@ -125,6 +127,17 @@ class DetailLayoutTest {
         assertTrue(separation(placed, point) >= 8f)
         assertTrue(placed.top >= 32f)
         assertTrue(placed.bottom <= 220f)
+    }
+
+    @Test
+    fun forestOrdersByEvidenceThenStrength() {
+        val rows = listOf(
+            ForestTest(exposure = "b", outcome = "sleep", nWith = 4, nWithout = 12, g = 0.9f),
+            ForestTest(exposure = "a", outcome = "sleep", nWith = 12, nWithout = 12, g = 0.2f),
+            ForestTest(exposure = "c", outcome = "sleep", nWith = 10, nWithout = 10, g = -0.4f),
+        )
+        val ordered = orderForest(rows).map { it.exposure }
+        assertEquals(listOf("c", "a", "b"), ordered)
     }
 
     @Test

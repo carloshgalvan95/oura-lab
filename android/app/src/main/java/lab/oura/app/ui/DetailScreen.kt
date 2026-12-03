@@ -38,6 +38,7 @@ import lab.oura.app.chart.DetailCanvas
 import lab.oura.app.chart.ChartBody
 import lab.oura.app.chart.ColumnsFootprint
 import lab.oura.app.chart.DetailPlot
+import lab.oura.app.chart.groupForest
 import lab.oura.app.chart.layoutSlope
 import lab.oura.app.chart.stackedDetailNights
 import lab.oura.app.chart.HeaderSignalChip
@@ -50,6 +51,7 @@ import lab.oura.app.chart.detailRangeCount
 import lab.oura.app.chart.formatMark
 import lab.oura.app.chart.zoneName
 import lab.oura.app.snapshot.ChartBlock
+import lab.oura.app.snapshot.ForestTest
 import lab.oura.app.snapshot.StackedSeries
 import lab.oura.design.OuraLabRadius
 import lab.oura.design.OuraLabSpace
@@ -74,6 +76,9 @@ fun DetailScreen(
     val low = block.n in 1 until 5
     val empty = detailEmpty(block)
     var range by rememberSaveable(block.id) { mutableStateOf("1 mo") }
+    var outcome by rememberSaveable(block.id) { mutableStateOf("All") }
+    val forestGroups = if (block.type == "bars") groupForest(block.tests) else emptyList()
+    val forestShown = if (outcome == "All") forestGroups else forestGroups.filter { it.first == outcome }
     val source = detailSeries(block)
     val count = detailRangeCount(range, source.size)
     val bodyWidth = (metrics.contentWidth - OuraLabSpace.TilePadding.value * 2).coerceAtLeast(80f)
@@ -103,9 +108,12 @@ fun DetailScreen(
                     onClick = onBack,
                 ).testTag("detail-back"),
             )
-            if (metrics.controlInTopBar && !empty && !early && !low) {
+            if (metrics.controlInTopBar && !empty && block.type == "bars" && forestGroups.isNotEmpty()) {
                 Spacer(Modifier.weight(1f))
-                ControlPill(range, onSelect = { range = it })
+                ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) { outcome = it }
+            } else if (metrics.controlInTopBar && !empty && !early && !low && showsRange(block)) {
+                Spacer(Modifier.weight(1f))
+                ControlPill(listOf("1 wk", "1 mo"), range) { range = it }
             }
         }
         val stackedRange = if (block.type == "stacked" && stackedNights <= 7) "1 wk" else range
@@ -137,6 +145,12 @@ fun DetailScreen(
             }
         }
         val numbered = block.type == "line" || block.type == "columns" || block.type == "scatter"
+        if (!empty && !metrics.controlInTopBar && block.type == "bars" && forestGroups.isNotEmpty()) {
+            Spacer(Modifier.height(OuraLabSpace.S))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) { outcome = it }
+            }
+        }
         if (!empty && !metrics.controlInTopBar && numbered) {
             Spacer(Modifier.height(OuraLabSpace.S))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
@@ -146,15 +160,25 @@ fun DetailScreen(
                         BasicText(numeralCaption(hero, block, last), style = type.caption.copy(color = colors.ink2))
                     }
                 }
-                if (!early && !low) ControlPill(range, onSelect = { range = it })
+                if (block.type == "bars" && forestGroups.isNotEmpty()) {
+                    ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) { outcome = it }
+                } else if (!early && !low && showsRange(block)) {
+                    ControlPill(listOf("1 wk", "1 mo"), range) { range = it }
+                }
             }
         }
         Spacer(Modifier.height(OuraLabSpace.M))
         val plot = detailPlotHeight(bodyWidth, metrics.plotAspect)
+        val forestRows = forestShown.sumOf { 1 + it.second.size }
+        val chartDp = if (block.type == "bars" && !empty) {
+            (forestRows * 32 + 48).toFloat()
+        } else {
+            plot + OuraLabSpace.TilePadding.value * 2
+        }
         Box(
             Modifier
                 .fillMaxWidth()
-                .height((plot + OuraLabSpace.TilePadding.value * 2).trayDp())
+                .height(chartDp.trayDp())
                 .clip(RoundedCornerShape(OuraLabRadius.Tile))
                 .background(colors.tile)
                 .border(OuraLabStroke.Hairline, colors.hairline, RoundedCornerShape(OuraLabRadius.Tile))
@@ -163,6 +187,15 @@ fun DetailScreen(
         ) {
             if (empty) {
                 RakedChart(Modifier.fillMaxSize(), emptySentence(block))
+            } else if (block.type == "bars") {
+                if (forestShown.isEmpty()) {
+                    BasicText(
+                        "No balance rows yet.",
+                        style = LocalOuraType.current.body.copy(color = colors.ink2),
+                    )
+                } else {
+                    ForestBody(forestShown)
+                }
             } else if (block.type == "line" || block.type == "columns") {
                 DetailPlot(shown, hero, Modifier.fillMaxSize())
             } else {
@@ -188,6 +221,11 @@ fun DetailScreen(
             Spacer(Modifier.height(OuraLabSpace.Gutter))
             ReadingsTile(shown.kg)
         }
+        if (!empty && block.type == "bars" && forestShown.isNotEmpty()) {
+            val focus = forestShown.first().second.first()
+            Spacer(Modifier.height(OuraLabSpace.Gutter))
+            ForestFocusTile(focus)
+        }
         if (!empty && block.type == "stacked") {
             Spacer(Modifier.height(OuraLabSpace.Gutter))
             BandLinesTile(shown.series)
@@ -203,8 +241,11 @@ fun DetailScreen(
     }
 }
 
+private fun showsRange(block: ChartBlock): Boolean =
+    block.type == "line" || block.type == "columns" || block.type == "scatter" || block.type == "stacked"
+
 @Composable
-private fun ControlPill(selected: String, onSelect: (String) -> Unit) {
+private fun ControlPill(labels: List<String>, selected: String, onSelect: (String) -> Unit) {
     val colors = LocalOuraPalette.current
     val type = LocalOuraType.current
     Row(
@@ -215,7 +256,7 @@ private fun ControlPill(selected: String, onSelect: (String) -> Unit) {
             .testTag("detail-range"),
         horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S2xs),
     ) {
-        listOf("1 wk", "1 mo").forEach { label ->
+        labels.forEach { label ->
             val on = label == selected
             BasicText(
                 label,
@@ -376,6 +417,7 @@ private fun detailNote(hero: Boolean, block: ChartBlock): String = when {
     block.type == "columns" -> "Above zero: more recovery minutes than stress minutes that day."
     block.type == "scatter" -> "The line runs through the mean of the points. The band spans the likely weekly slopes."
     block.type == "stacked" -> "Each column is one night split into four bands. The contract has no total, so none is shown."
+    block.type == "bars" -> "Associations, not causes. Each dot compares nights with and without a habit; the line is its 80% interval."
     else -> "Dots are single nights. The line is the 7-night mean."
 }
 
@@ -410,6 +452,83 @@ private fun SlopeTile(low: Float, high: Float) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             BasicText("down", style = type.micro.copy(color = colors.ink3))
             BasicText("up", style = type.micro.copy(color = colors.ink3))
+        }
+    }
+}
+
+@Composable
+private fun ForestBody(groups: List<Pair<String, List<ForestTest>>>) {
+    val colors = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val low = groups.minOf { pair -> pair.second.minOf { minOf(it.ciLow, it.g) } }.coerceAtMost(0f)
+    val high = groups.maxOf { pair -> pair.second.maxOf { maxOf(it.ciHigh, it.g) } }.coerceAtLeast(0f)
+    Column(Modifier.fillMaxSize()) {
+        groups.forEach { (outcome, rows) ->
+            BasicText(outcome, style = type.micro.copy(color = colors.ink3))
+            rows.forEach { row ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    BasicText(
+                        row.exposure,
+                        style = type.label.copy(color = colors.ink2),
+                        maxLines = 1,
+                        modifier = Modifier.width(OuraLabSpace.S5xl + OuraLabSpace.S),
+                    )
+                    Canvas(Modifier.weight(1f).height(OuraLabSpace.Xl)) {
+                        val span = (high - low).coerceAtLeast(0.2f)
+                        fun xOf(value: Float) = ((value - low) / span).coerceIn(0f, 1f) * size.width
+                        val y = size.height / 2f
+                        val hollow = row.nWith < 5 || row.nWithout < 5
+                        drawLine(colors.ink, Offset(xOf(row.ciLow), y), Offset(xOf(row.ciHigh), y), OuraLabStroke.DataSecondary.toPx())
+                        val radius = OuraLabSpace.S.toPx() / 2f
+                        if (hollow) {
+                            drawCircle(colors.tile, radius, Offset(xOf(row.g), y))
+                            drawCircle(colors.moss, radius, Offset(xOf(row.g), y), style = androidx.compose.ui.graphics.drawscope.Stroke(OuraLabStroke.DataSecondary.toPx()))
+                        } else {
+                            drawCircle(colors.moss, radius, Offset(xOf(row.g), y))
+                        }
+                    }
+                    BasicText(
+                        "n ${row.nWith}·${row.nWithout}",
+                        style = type.micro.copy(color = colors.ink3),
+                    )
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            BasicText("less", style = type.micro.copy(color = colors.ink3))
+            BasicText("0", style = type.micro.copy(color = colors.ink))
+            BasicText("more", style = type.micro.copy(color = colors.ink3))
+        }
+    }
+}
+
+@Composable
+private fun ForestFocusTile(row: ForestTest) {
+    val colors = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(OuraLabRadius.Tile))
+            .background(colors.tile)
+            .border(OuraLabStroke.Hairline, colors.hairline, RoundedCornerShape(OuraLabRadius.Tile))
+            .padding(OuraLabSpace.TilePadding)
+            .testTag("detail-forest-focus"),
+    ) {
+        BasicText(row.exposure, style = type.label.copy(color = colors.ink2))
+        BasicText(formatMark(row.g), style = type.metricXl.copy(color = colors.ink))
+        BasicText("Nights with", style = type.micro.copy(color = colors.ink3))
+        PebbleCount(row.nWith, colors.moss)
+        BasicText("Nights without", style = type.micro.copy(color = colors.ink3))
+        PebbleCount(row.nWithout, colors.ink3)
+    }
+}
+
+@Composable
+private fun PebbleCount(count: Int, color: androidx.compose.ui.graphics.Color) {
+    Row(horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.Xs)) {
+        repeat(count.coerceAtMost(16)) {
+            Box(Modifier.width(OuraLabStroke.Pebble).height(OuraLabStroke.Pebble).background(color, CircleShape))
         }
     }
 }
