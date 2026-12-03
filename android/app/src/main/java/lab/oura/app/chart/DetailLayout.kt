@@ -136,15 +136,54 @@ fun strongestLagPair(cells: List<lab.oura.app.snapshot.LagCell>): Pair<String, S
     return best.predictor to best.outcome
 }
 
+fun lagWord(lag: Int): String = when (lag) {
+    0 -> "same day"
+    1 -> "next day"
+    2 -> "2 days later"
+    else -> "$lag days later"
+}
+
+/** The steps/hrv cell at lag 1, the reference the detail goldens force. */
+fun lagReferenceIndex(cells: List<lab.oura.app.snapshot.LagCell>): Int {
+    val at = cells.indexOfFirst { it.predictor == "steps" && it.outcome == "hrv" && it.lag == 1 }
+    return if (at < 0) 0 else at
+}
+
+/** Callout for one lag cell. A missing rho has no reading. */
+fun lagReadout(cell: lab.oura.app.snapshot.LagCell): String? {
+    val rho = cell.rho ?: return null
+    return lagCallout(lagWord(cell.lag), rho, cell.n)
+}
+
+/**
+ * The well under a tap, in the same dp space as [LagWell.box].
+ * Returns the index of that cell in [cells], or null when the tap misses a reading.
+ */
+fun lagHitIndex(
+    cells: List<lab.oura.app.snapshot.LagCell>,
+    wells: List<LagWell>,
+    x: Float,
+    y: Float,
+): Int? {
+    val well = wells.firstOrNull { hit ->
+        x >= hit.box.left && x < hit.box.right && y >= hit.box.top && y < hit.box.bottom
+    } ?: return null
+    val tapped = well.cell ?: return null
+    if (tapped.rho == null) return null
+    val index = cells.indexOfFirst {
+        it.predictor == tapped.predictor && it.outcome == tapped.outcome && it.lag == tapped.lag
+    }
+    return if (index < 0) null else index
+}
+
 fun lagSlots(
     cells: List<lab.oura.app.snapshot.LagCell>,
     predictor: String,
     outcome: String,
 ): List<LagSlotView> {
-    val words = listOf("same day", "next day", "2 days later")
-    return words.mapIndexed { lag, word ->
+    return (0..2).map { lag ->
         val cell = cells.find { it.predictor == predictor && it.outcome == outcome && it.lag == lag }
-        LagSlotView(word, cell != null, cell?.rho, cell?.n ?: 0)
+        LagSlotView(lagWord(lag), cell != null, cell?.rho, cell?.n ?: 0)
     }
 }
 
@@ -242,6 +281,38 @@ fun tileSlack(tileHeight: Float, contentHeight: Float, padding: Float): Float =
 
 /** Left edge of an n label that must clear the interval end. */
 fun forestCountLeft(intervalRight: Float): Float = intervalRight + detailLabelGap()
+
+data class TileOrigin(val left: Float, val top: Float, val right: Float, val bottom: Float)
+
+data class BloomFrame(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+    val radius: Float,
+)
+
+/** Clip of a detail opening from the tapped tile. Progress 0 is the tile. Progress 1 fills the screen. */
+fun bloomClip(
+    origin: TileOrigin,
+    fullWidth: Float,
+    fullHeight: Float,
+    progress: Float,
+    tileRadius: Float,
+): BloomFrame {
+    val t = progress.coerceIn(0f, 1f)
+    fun lerp(start: Float, end: Float): Float = start + (end - start) * t
+    return BloomFrame(
+        left = lerp(origin.left, 0f),
+        top = lerp(origin.top, 0f),
+        right = lerp(origin.right, fullWidth),
+        bottom = lerp(origin.bottom, fullHeight),
+        radius = lerp(tileRadius, 0f),
+    )
+}
+
+/** How far the incoming landscape pane sits above its rest position. */
+fun paneRise(progress: Float): Float = OuraLabSpace.Xs.value * (1f - progress.coerceIn(0f, 1f))
 
 /** Horizontal gap between a selected forest row ring and its labels. */
 fun forestSelectionPad(): Float = OuraLabSpace.S.value

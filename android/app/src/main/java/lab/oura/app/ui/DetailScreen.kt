@@ -1,5 +1,6 @@
 package lab.oura.app.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -25,8 +26,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -38,7 +41,11 @@ import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipPath
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
@@ -49,7 +56,11 @@ import lab.oura.app.chart.ChartBody
 import lab.oura.app.chart.calloutLeft
 import lab.oura.app.chart.columnsCallout
 import lab.oura.app.chart.forestCallout
-import lab.oura.app.chart.lagCallout
+import lab.oura.app.chart.TileOrigin
+import lab.oura.app.chart.bloomClip
+import lab.oura.app.chart.lagHitIndex
+import lab.oura.app.chart.lagReadout
+import lab.oura.app.chart.lagReferenceIndex
 import lab.oura.app.chart.lineCallout
 import lab.oura.app.chart.markCenter
 import lab.oura.app.chart.referenceReadoutIndex
@@ -93,6 +104,7 @@ import lab.oura.app.snapshot.ForestTest
 import lab.oura.app.snapshot.StackedSeries
 import lab.oura.design.OuraLabDarkColors
 import lab.oura.design.OuraLabLightColors
+import lab.oura.design.OuraLabMotion
 import lab.oura.design.OuraLabRadius
 import lab.oura.design.OuraLabSpace
 import lab.oura.design.OuraLabStroke
@@ -109,14 +121,33 @@ fun DetailScreen(
     previewReadout: Boolean = false,
     backPreview: Float = 0f,
     pane: Boolean = false,
+    origin: TileOrigin? = null,
 ) {
     val haze = rememberHazeState()
+    val reduced = LocalReducedMotion.current
+    val bloom = remember { Animatable(if (origin == null || reduced) 1f else 0f) }
+    LaunchedEffect(origin, reduced) {
+        if (origin != null && !reduced && bloom.value < 1f) {
+            bloom.animateTo(1f, OuraLabMotion.inkBloom(false))
+        }
+    }
+    val scope = rememberCoroutineScope()
+    fun closeDetail() {
+        if (pane || origin == null || reduced) {
+            onBack()
+        } else {
+            scope.launch {
+                bloom.animateTo(0f, OuraLabMotion.bloomClose())
+                onBack()
+            }
+        }
+    }
     var gesture by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     if (!pane && backPreview == 0f) {
         androidx.activity.compose.PredictiveBackHandler { events ->
             try {
                 events.collect { gesture = it.progress }
-                onBack()
+                closeDetail()
             } finally {
                 gesture = 0f
             }
@@ -133,7 +164,6 @@ fun DetailScreen(
     var range by rememberSaveable(block.id) { mutableStateOf("1 mo") }
     var outcome by rememberSaveable(block.id) { mutableStateOf("All") }
     val lagOutcomes = block.cells.map { it.outcome }.distinct()
-    val lagPair = strongestLagPair(block.cells)
     val forestGroups = if (block.type == "bars") groupForest(block.tests) else emptyList()
     val forestShown = if (outcome == "All") forestGroups else forestGroups.filter { it.first == outcome }
     val source = detailSeries(block)
@@ -146,12 +176,47 @@ fun DetailScreen(
     var readout by remember(block.id, previewReadout, shown.days.size, range) {
         mutableStateOf(if (previewReadout) previewIndex(shown) else null)
     }
+    val tappedLag = readout?.let { block.cells.getOrNull(it) }
+    val lagPair = if (block.type == "heatmap" && tappedLag != null) {
+        tappedLag.predictor to tappedLag.outcome
+    } else {
+        strongestLagPair(block.cells)
+    }
     val last = source.lastOrNull { it != null }
     val held = maxOf(backPreview, gesture)
     val scrim = if (colors.ink.red < 0.5f) OuraLabLightColors.Scrim else OuraLabDarkColors.Scrim
+    val opening = origin != null && !reduced && bloom.value < 1f
     Column(
         modifier
             .fillMaxSize()
+            .then(
+                if (!opening || origin == null) {
+                    Modifier
+                } else {
+                    Modifier.graphicsLayer { alpha = bloom.value }.drawWithContent {
+                        val frame = bloomClip(
+                            origin,
+                            size.width,
+                            size.height,
+                            bloom.value,
+                            OuraLabRadius.Tile.toPx(),
+                        )
+                        val path = androidx.compose.ui.graphics.Path().apply {
+                            addRoundRect(
+                                androidx.compose.ui.geometry.RoundRect(
+                                    frame.left,
+                                    frame.top,
+                                    frame.right,
+                                    frame.bottom,
+                                    androidx.compose.ui.geometry.CornerRadius(frame.radius),
+                                ),
+                            )
+                        }
+                        val content = this
+                        clipPath(path) { content.drawContent() }
+                    }
+                },
+            )
             .background(if (held > 0f) scrim else colors.ground)
             .graphicsLayer {
                 if (held > 0f) {
@@ -177,12 +242,15 @@ fun DetailScreen(
                 modifier = Modifier.clickable(
                     interactionSource = MutableInteractionSource(),
                     indication = null,
-                    onClick = onBack,
+                    onClick = { closeDetail() },
                 ).testTag("detail-back"),
             )
             if (metrics.controlInTopBar && !empty && block.type == "bars" && forestGroups.isNotEmpty()) {
                 Spacer(Modifier.weight(1f))
-                ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) { outcome = it }
+                ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) {
+                    outcome = it
+                    readout = null
+                }
             } else if (metrics.controlInTopBar && !empty && !early && !low && showsRange(block)) {
                 Spacer(Modifier.weight(1f))
                 ControlPill(listOf("1 wk", "1 mo"), range) {
@@ -223,7 +291,10 @@ fun DetailScreen(
         if (!empty && !metrics.controlInTopBar && block.type == "bars" && forestGroups.isNotEmpty()) {
             Spacer(Modifier.height(OuraLabSpace.S))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) { outcome = it }
+                ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) {
+                    outcome = it
+                    readout = null
+                }
             }
         }
         if (!empty && !metrics.controlInTopBar && block.type == "heatmap" && canvas != DetailCanvas.PORTRAIT && lagOutcomes.isNotEmpty()) {
@@ -231,6 +302,7 @@ fun DetailScreen(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 ControlPill(listOf("All") + lagOutcomes.map { lagLabel(it, true) }, if (outcome == "All") "All" else lagLabel(outcome, true)) { picked ->
                     outcome = if (picked == "All") "All" else lagOutcomes.first { lagLabel(it, true) == picked }
+                    readout = null
                 }
             }
         }
@@ -244,7 +316,10 @@ fun DetailScreen(
                     }
                 }
                 if (block.type == "bars" && forestGroups.isNotEmpty()) {
-                    ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) { outcome = it }
+                    ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) {
+                    outcome = it
+                    readout = null
+                }
                 } else if (!early && !low && showsRange(block)) {
                     ControlPill(listOf("1 wk", "1 mo"), range) {
                         range = it
@@ -284,14 +359,42 @@ fun DetailScreen(
                 .border(OuraLabStroke.Hairline, colors.hairline, RoundedCornerShape(OuraLabRadius.Tile))
                 .padding(OuraLabSpace.TilePadding)
                 .testTag("detail-chart")
-                .pointerInput(block.id, shown) {
+                .pointerInput(block.id, shown, outcome) {
                     detectTapGestures { offset ->
-                        readout = snapToIndex(offset.x, seriesCount(shown), 0f, size.width.toFloat())
+                        readout = if (block.type == "heatmap") {
+                            lagReadoutAt(
+                                shown,
+                                outcome,
+                                offset.x,
+                                offset.y,
+                                size.width.toFloat(),
+                                size.height.toFloat(),
+                                readout != null,
+                                type.micro.fontSize.value,
+                                type.micro.lineHeight.value,
+                            )
+                        } else {
+                            snapToIndex(offset.x, seriesCount(shown), 0f, size.width.toFloat())
+                        }
                     }
                 }
-                .pointerInput(block.id) {
+                .pointerInput(block.id, shown, outcome) {
                     detectHorizontalDragGestures { change, _ ->
-                        readout = snapToIndex(change.position.x, seriesCount(shown), 0f, size.width.toFloat())
+                        readout = if (block.type == "heatmap") {
+                            lagReadoutAt(
+                                shown,
+                                outcome,
+                                change.position.x,
+                                change.position.y,
+                                size.width.toFloat(),
+                                size.height.toFloat(),
+                                readout != null,
+                                type.micro.fontSize.value,
+                                type.micro.lineHeight.value,
+                            )
+                        } else {
+                            snapToIndex(change.position.x, seriesCount(shown), 0f, size.width.toFloat())
+                        }
                     }
                 },
         ) {
@@ -403,6 +506,41 @@ private fun CalloutChip(
     )
 }
 
+private fun Density.lagReadoutAt(
+    block: ChartBlock,
+    outcome: String,
+    xPx: Float,
+    yPx: Float,
+    widthPx: Float,
+    heightPx: Float,
+    lane: Boolean,
+    fontSize: Float,
+    labelLine: Float,
+): Int? {
+    val lanePx = if (lane) OuraLabSpace.S3xl.toPx() else 0f
+    val x = xPx / density
+    val y = (yPx - lanePx) / density
+    if (y < 0f) return null
+    val drawn = if (outcome == "All") block.cells else block.cells.filter { it.outcome == outcome }
+    val width = widthPx / density
+    val height = (heightPx - lanePx) / density
+    val variant = if (width >= 480f) LagVariant.MATRIX else LagVariant.FULL_STRIP
+    val model = layoutLagMap(
+        cells = drawn.map { LagInput(it.predictor, it.outcome, it.lag, it.n, it.rho, it.early) },
+        width = width,
+        height = height,
+        variant = variant,
+        fontSize = fontSize,
+        labelLine = labelLine,
+        well = OuraLabSpace.S2xl.value,
+        gap = OuraLabSpace.Xs.value,
+        pebble = OuraLabStroke.Pebble.value,
+        inset = OuraLabSpace.S2xs.value,
+        floorDiameter = OuraLabSpace.S.value,
+    )
+    return lagHitIndex(block.cells, model.wells, x, y)
+}
+
 private fun seriesCount(block: ChartBlock): Int = when (block.type) {
     "scatter" -> block.kg.size
     "stacked" -> block.series.firstOrNull()?.values?.size ?: 0
@@ -417,6 +555,7 @@ private fun previewIndex(block: ChartBlock): Int = when (block.type) {
     "bars" -> groupForest(block.tests).flatMap { it.second }
         .indexOfFirst { it.exposure == "habit-a" && it.outcome == "index" }
         .let { if (it < 0) 0 else it }
+    "heatmap" -> lagReferenceIndex(block.cells)
     else -> referenceReadoutIndex(block.type, seriesCount(block))
 }
 
@@ -432,9 +571,7 @@ private fun calloutFor(block: ChartBlock, index: Int): String? {
         "bars" -> groupForest(block.tests).flatMap { it.second }.getOrNull(index)?.let {
             forestCallout(it.g, it.ciLow, it.ciHigh, it.nWith, it.nWithout)
         }
-        "heatmap" -> block.cells.find { it.predictor == "steps" && it.outcome == "hrv" && it.lag == 1 }?.rho?.let {
-            lagCallout("next day", it, block.cells.first { cell -> cell.predictor == "steps" && cell.outcome == "hrv" && cell.lag == 1 }.n)
-        }
+        "heatmap" -> block.cells.getOrNull(index)?.let { lagReadout(it) }
         else -> {
             val mean = rollingMean(block.index).getOrNull(index)
             lineCallout(day, block.index.getOrNull(index), mean)

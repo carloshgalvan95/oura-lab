@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- An early tile that already shows the header chip does not draw a second chip inside the chart. On a short line tile, date labels that would sit on the series are dropped.
+- A lag tap reads the tapped cell, and the across-lags tile follows that pair. Phone, cover, and portrait open by clipping from the tapped tile. The landscape pane mists. Early tiles above 1x1 use the header chip. A 1x1 cell does not.
 - A detail opens with no callout. A tap or drag snaps to a night and draws one dense-glass line in the 32 dp lane. Phone and cover use the ink-bloom and bloom-close timings. The back gesture scales the detail to 0.9 over the scrim. JVM goldens do not show the blur.
 - Android line and columns tiles open a detail. The hero detail draws the fixed hold band and nights by zone. The landscape pane follows the selected tile.
 - Scatter, stacked, forest, and lag map tiles open a detail on the same skeleton. Range share is not computed on the device. The landscape tray can scroll to blocks past the first three without moving those three.

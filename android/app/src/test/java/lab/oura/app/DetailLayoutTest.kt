@@ -16,7 +16,13 @@ import lab.oura.app.chart.separation
 import lab.oura.app.chart.countZones
 import lab.oura.app.chart.detailCanvas
 import lab.oura.app.chart.detailLabelGap
+import lab.oura.app.chart.TileOrigin
+import lab.oura.app.chart.bloomClip
 import lab.oura.app.chart.forestBodyWidth
+import lab.oura.app.chart.paneRise
+import lab.oura.design.OuraLabMotion
+import lab.oura.design.OuraLabRadius
+import lab.oura.design.OuraLabSpace
 import lab.oura.app.chart.forestContentHeight
 import lab.oura.app.chart.forestCountLeft
 import lab.oura.app.chart.forestSelectionChrome
@@ -28,7 +34,13 @@ import lab.oura.app.chart.detailMetrics
 import lab.oura.app.chart.detailPlotHeight
 import lab.oura.app.chart.detailRangeCount
 import lab.oura.app.chart.detailReady
+import lab.oura.app.chart.LagInput
+import lab.oura.app.chart.LagVariant
+import lab.oura.app.chart.lagHitIndex
+import lab.oura.app.chart.lagReadout
+import lab.oura.app.chart.lagReferenceIndex
 import lab.oura.app.chart.lagSlots
+import lab.oura.app.chart.layoutLagMap
 import lab.oura.app.chart.orderForest
 import lab.oura.app.snapshot.LagCell
 import lab.oura.app.snapshot.ForestTest
@@ -156,6 +168,34 @@ class DetailLayoutTest {
     }
 
     @Test
+    fun bloomOpensFromTheTileAndClosesToIt() {
+        val origin = TileOrigin(20f, 176f, 340f, 496f)
+        val closed = bloomClip(origin, 393f, 852f, 0f, OuraLabRadius.Tile.value)
+        assertEquals(origin.left, closed.left, 0.01f)
+        assertEquals(origin.top, closed.top, 0.01f)
+        assertEquals(origin.right, closed.right, 0.01f)
+        assertEquals(origin.bottom, closed.bottom, 0.01f)
+        assertEquals(OuraLabRadius.Tile.value, closed.radius, 0.01f)
+        val open = bloomClip(origin, 393f, 852f, 1f, OuraLabRadius.Tile.value)
+        assertEquals(0f, open.left, 0.01f)
+        assertEquals(0f, open.top, 0.01f)
+        assertEquals(393f, open.right, 0.01f)
+        assertEquals(852f, open.bottom, 0.01f)
+        assertEquals(0f, open.radius, 0.01f)
+        assertEquals(500, OuraLabMotion.BloomMs)
+        assertEquals(320, OuraLabMotion.SheetMs)
+    }
+
+    @Test
+    fun paneMistRisesBySpaceXs() {
+        assertEquals(OuraLabSpace.Xs.value, paneRise(0f), 0.01f)
+        assertEquals(0f, paneRise(1f), 0.01f)
+        assertEquals(150, OuraLabMotion.OutMs)
+        assertEquals(350, OuraLabMotion.MistInMs)
+        assertEquals(4f, OuraLabSpace.Xs.value, 0.01f)
+    }
+
+    @Test
     fun forestRingClearsTheLabels() {
         val labelWidth = 64f + 8f
         val countWidth = 52f
@@ -210,6 +250,47 @@ class DetailLayoutTest {
     @Test
     fun weeklySlopeKeepsItsSignAndUnit() {
         assertEquals("+0.028 kg/wk", formatWeeklySlope(0.028f))
+    }
+
+    @Test
+    fun aLagTapReadsThatCell() {
+        val cells = listOf(
+            LagCell(predictor = "steps", outcome = "hrv", lag = 0, n = 18, rho = 0.42f),
+            LagCell(predictor = "steps", outcome = "hrv", lag = 1, n = 16, rho = 0.61f),
+            LagCell(predictor = "steps", outcome = "hrv", lag = 2, n = 14, rho = 0.22f),
+            LagCell(predictor = "bed_min", outcome = "lat_min", lag = 1, n = 12, rho = -0.30f),
+            LagCell(predictor = "steps", outcome = "hrv", lag = 3, n = 8, rho = null),
+        )
+        assertEquals(1, lagReferenceIndex(cells))
+        val model = layoutLagMap(
+            cells.map { LagInput(it.predictor, it.outcome, it.lag, it.n, it.rho, it.early) },
+            320f,
+            640f,
+            LagVariant.FULL_STRIP,
+        )
+        val otherPair = model.wells.first { it.cell?.predictor == "bed_min" }
+        val pairIndex = lagHitIndex(
+            cells,
+            model.wells,
+            (otherPair.box.left + otherPair.box.right) / 2f,
+            (otherPair.box.top + otherPair.box.bottom) / 2f,
+        )
+        assertEquals(3, pairIndex)
+        assertEquals("next day · opposite -0.3 · n 12", lagReadout(cells[pairIndex!!]))
+        val across = lagSlots(cells, "bed_min", "lat_min")
+        assertEquals(listOf(false, true, false), across.map { it.paired })
+        assertEquals("not paired", if (across[0].paired) "paired" else "not paired")
+        val otherLag = model.wells.first { it.cell?.predictor == "steps" && it.cell?.lag == 2 }
+        val lagIndex = lagHitIndex(
+            cells,
+            model.wells,
+            (otherLag.box.left + otherLag.box.right) / 2f,
+            (otherLag.box.top + otherLag.box.bottom) / 2f,
+        )
+        assertEquals(2, lagIndex)
+        assertEquals("2 days later · together +0.22 · n 14", lagReadout(cells[lagIndex!!]))
+        assertEquals("next day", lagSlots(cells, "steps", "hrv")[1].word)
+        assertEquals(null, lagReadout(cells.last()))
     }
 
     @Test

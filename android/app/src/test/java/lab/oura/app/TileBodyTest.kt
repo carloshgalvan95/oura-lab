@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -23,6 +24,7 @@ import lab.oura.app.ui.OuraTheme
 import lab.oura.app.ui.trayDp
 import lab.oura.design.OuraLabSizeClass
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,6 +62,26 @@ class TileBodyTest {
             val body = columnTileBodies().first { it.name == item.name }
             assertEquals(item.name, body.width, bounds.right.value - bounds.left.value, 0.5f)
             assertEquals(item.name, body.height, bounds.bottom.value - bounds.top.value, 0.5f)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w933dp-h1400dp-mdpi")
+    fun headerChipIsNotRepeatedInTheChart() {
+        var width by mutableStateOf(393)
+        compose.setContent {
+            BriefScreenThemed(
+                snapshot = load("early_signal.json"),
+                widthDp = width,
+                dark = false,
+                reducedMotion = true,
+            )
+        }
+        listOf(393, 704).forEach { size ->
+            width = size
+            compose.waitForIdle()
+            assertTrue(compose.onAllNodesWithTag("header-chip").fetchSemanticsNodes().isNotEmpty())
+            assertEquals(0, compose.onAllNodesWithTag("chart-early-chip").fetchSemanticsNodes().size)
         }
     }
 

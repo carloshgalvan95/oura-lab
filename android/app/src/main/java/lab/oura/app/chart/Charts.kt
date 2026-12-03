@@ -54,19 +54,20 @@ fun ChartBody(
     sparkline: Boolean,
     footprint: ColumnsFootprint = ColumnsFootprint.WIDE,
     selected: Int? = null,
+    suppressEarlyChip: Boolean = false,
 ) {
     when {
         block == null -> EmptyBody(modifier)
         block.type == "line" && block.n == 0 -> RakedChart(modifier)
         block.type == "line" && sparkline && (block.early || block.n < CALIBRATION_NIGHTS) ->
             EarlyMini(block, modifier)
-        block.type == "line" -> LineChart(block, modifier, hero, sparkline)
+        block.type == "line" -> LineChart(block, modifier, hero, sparkline, suppressEarlyChip)
         block.type == "columns" && block.n == 0 -> RakedChart(modifier)
-        block.type == "columns" -> ColumnsChart(block, modifier, footprint)
+        block.type == "columns" -> ColumnsChart(block, modifier, footprint, suppressEarlyChip)
         block.type == "scatter" && block.n == 0 -> RakedChart(modifier)
-        block.type == "scatter" -> ScatterChart(block, modifier, hero, footprint, selected)
+        block.type == "scatter" -> ScatterChart(block, modifier, hero, footprint, selected, suppressEarlyChip)
         block.type == "stacked" && block.n == 0 -> RakedChart(modifier)
-        block.type == "stacked" -> StackedChart(block, modifier, footprint, selected)
+        block.type == "stacked" -> StackedChart(block, modifier, footprint, selected, suppressEarlyChip)
         block.type == "bars" && (block.n == 0 || block.tests.isEmpty()) -> RakedChart(modifier)
         block.type == "bars" -> ForestChart(block, modifier, footprint)
         block.type == "heatmap" && (block.n == 0 || block.cells.isEmpty() || block.cells.none { it.rho != null }) ->
@@ -77,12 +78,20 @@ fun ChartBody(
 }
 
 @Composable
-fun LineChart(block: ChartBlock, modifier: Modifier, hero: Boolean, sparkline: Boolean) {
+fun LineChart(
+    block: ChartBlock,
+    modifier: Modifier,
+    hero: Boolean,
+    sparkline: Boolean,
+    suppressEarlyChip: Boolean = false,
+) {
     val early = block.early || block.n in 1 until CALIBRATION_NIGHTS
     Column(modifier) {
         if (early && !sparkline) {
-            EarlyChip()
-            Spacer(Modifier.height(OuraLabSpace.Xs))
+            if (!suppressEarlyChip) {
+                EarlyChip()
+                Spacer(Modifier.height(OuraLabSpace.Xs))
+            }
             PebbleRow(block.n)
             Spacer(Modifier.height(OuraLabSpace.Xs))
         }
@@ -111,12 +120,13 @@ fun ColumnsChart(
     block: ChartBlock,
     modifier: Modifier,
     footprint: ColumnsFootprint = ColumnsFootprint.WIDE,
+    suppressEarlyChip: Boolean = false,
 ) {
     val early = block.early || block.n in 1 until CALIBRATION_NIGHTS
     BoxWithConstraints(modifier) {
         val roomForChip = footprint != ColumnsFootprint.ONE_BY_ONE && maxHeight >= 120.trayDp()
         Column(Modifier.fillMaxSize()) {
-            if (early && roomForChip) {
+            if (early && roomForChip && !suppressEarlyChip) {
                 EarlyChip()
                 Spacer(Modifier.height(OuraLabSpace.Xs))
                 PebbleRow(block.n)
@@ -461,7 +471,7 @@ internal fun HeaderSignalChip(modifier: Modifier = Modifier) {
 @Composable
 internal fun EarlyChip() {
     val colors = LocalOuraPalette.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.testTag("chart-early-chip"), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
                 .size(OuraLabStroke.Pebble)

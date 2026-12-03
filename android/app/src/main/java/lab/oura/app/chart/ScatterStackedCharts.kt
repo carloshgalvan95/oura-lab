@@ -42,13 +42,14 @@ fun ScatterChart(
     hero: Boolean,
     footprint: ColumnsFootprint,
     selected: Int? = null,
+    suppressEarlyChip: Boolean = false,
 ) {
     val early = block.early || block.n in 1 until CALIBRATION_NIGHTS
     val oneByOne = footprint == ColumnsFootprint.ONE_BY_ONE
     BoxWithConstraints(modifier) {
         val room = !oneByOne && maxHeight >= 120.trayDp()
         Column(Modifier.fillMaxSize()) {
-            if (early && room && footprint != ColumnsFootprint.DETAIL) {
+            if (early && room && footprint != ColumnsFootprint.DETAIL && !suppressEarlyChip) {
                 EarlyChip()
                 Spacer(Modifier.height(OuraLabSpace.Xs))
                 PebbleRow(block.n)
@@ -107,13 +108,14 @@ fun StackedChart(
     modifier: Modifier,
     footprint: ColumnsFootprint,
     selected: Int? = null,
+    suppressEarlyChip: Boolean = false,
 ) {
     val early = block.early || block.n in 1 until CALIBRATION_NIGHTS
     val oneByOne = footprint == ColumnsFootprint.ONE_BY_ONE
     BoxWithConstraints(modifier) {
         val room = !oneByOne && maxHeight >= 120.trayDp()
         Column(Modifier.fillMaxSize()) {
-            if (early && room && footprint != ColumnsFootprint.DETAIL) {
+            if (early && room && footprint != ColumnsFootprint.DETAIL && !suppressEarlyChip) {
                 EarlyChip()
                 Spacer(Modifier.height(OuraLabSpace.Xs))
                 PebbleRow(block.n)
