@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
@@ -56,7 +55,8 @@ private fun BriefHost() {
         else -> measured.coerceAtLeast(840)
     }
     val nav = rememberNavController()
-    val fade = tween<Float>(OuraLabMotion.QuickMs)
+    val open = if (reduced) OuraLabMotion.reduced<Float>() else OuraLabMotion.inkBloom(false)
+    val close = if (reduced) OuraLabMotion.reduced<Float>() else OuraLabMotion.bloomClose()
     NavHost(navController = nav, startDestination = "brief") {
         composable("brief") {
             BriefScreenThemed(
@@ -69,10 +69,10 @@ private fun BriefHost() {
         }
         composable(
             route = "detail/{blockId}",
-            enterTransition = { fadeIn(fade) },
-            exitTransition = { fadeOut(fade) },
-            popEnterTransition = { fadeIn(fade) },
-            popExitTransition = { fadeOut(fade) },
+            enterTransition = { fadeIn(open) },
+            exitTransition = { fadeOut(close) },
+            popEnterTransition = { fadeIn(open) },
+            popExitTransition = { fadeOut(close) },
         ) { entry ->
             val id = entry.arguments?.getString("blockId").orEmpty()
             val block = snapshot.blocks.firstOrNull { it.id == id } ?: return@composable
