@@ -105,6 +105,7 @@
   --ol-plot-aspect-detail-compact: 1.8;
   --ol-plot-aspect-detail-medium: 2.2;
   --ol-plot-aspect-detail-expanded: 2.0;
+  --ol-back-scale-min: 0.9;
   --ol-dur-instant: 0ms;
   --ol-dur-quick: 120ms;
   --ol-dur-out: 150ms;

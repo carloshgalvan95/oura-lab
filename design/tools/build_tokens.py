@@ -207,7 +207,9 @@ def build_json():
             "mist-in": tr("{motion.duration.mist-in}", "{motion.easing.sumi-out}", 60),
             "sheet": tr("{motion.duration.sheet}", "{motion.easing.shoji}"),
             "reduced": tr("{motion.duration.quick}", [0.0, 0.0, 1.0, 1.0]),
+            "bloom-close": tr("{motion.duration.sheet}", "{motion.easing.exit}"),
         },
+        "back": {"scale-min": {"$type": "number", "$value": 0.9}},
     }
     return t
 
@@ -263,6 +265,7 @@ def build_css():
         L.append(f"  --ol-size-{k}: {v}px;")
     for k, v in PLOT_ASPECT.items():
         L.append(f"  --ol-plot-aspect-detail-{k}: {v};")
+    L.append("  --ol-back-scale-min: 0.9;")
     for k, v in DURATION.items():
         L.append(f"  --ol-dur-{k}: {v}ms;")
     for k, v in EASING.items():
@@ -404,7 +407,9 @@ def build_kotlin():
           "    fun <T> mistOut() = tween<T>(OutMs, easing = Exit)",
           "    fun <T> mistIn() = tween<T>(MistInMs, delayMillis = 60, easing = SumiOut)",
           "    fun <T> sheet() = tween<T>(SheetMs, easing = Shoji)",
+          "    fun <T> bloomClose() = tween<T>(SheetMs, easing = Exit)",
           "    fun <T> reduced() = tween<T>(QuickMs)",
+          "    const val BackScaleMin = 0.9f",
           "    /** Stone placement order: hero first, then triads at 0, 70, 140 ms, a 100 ms pause, max 5 staggered tiles. */",
           "    fun stoneDelay(index: Int): Int = if (index < 3) index * StoneStaggerMs else 2 * StoneStaggerMs + StonePauseMs + (index - 2) * StoneStaggerMs",
           "    // Compose UI 1.2+ scales these by the system animator duration scale. When",

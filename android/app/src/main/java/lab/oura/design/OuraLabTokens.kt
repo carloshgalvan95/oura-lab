@@ -220,7 +220,9 @@ object OuraLabMotion {
     fun <T> mistOut() = tween<T>(OutMs, easing = Exit)
     fun <T> mistIn() = tween<T>(MistInMs, delayMillis = 60, easing = SumiOut)
     fun <T> sheet() = tween<T>(SheetMs, easing = Shoji)
+    fun <T> bloomClose() = tween<T>(SheetMs, easing = Exit)
     fun <T> reduced() = tween<T>(QuickMs)
+    const val BackScaleMin = 0.9f
     /** Stone placement order: hero first, then triads at 0, 70, 140 ms, a 100 ms pause, max 5 staggered tiles. */
     fun stoneDelay(index: Int): Int = if (index < 3) index * StoneStaggerMs else 2 * StoneStaggerMs + StonePauseMs + (index - 2) * StoneStaggerMs
     // Compose UI 1.2+ scales these by the system animator duration scale. When
