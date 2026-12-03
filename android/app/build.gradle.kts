@@ -101,6 +101,8 @@ dependencies {
     implementation(libs.window.size)
     implementation(libs.serialization.json)
     implementation(libs.navigation.compose)
+    implementation(libs.haze)
+    implementation(libs.haze.blur)
     debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

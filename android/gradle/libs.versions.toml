@@ -11,6 +11,7 @@ core = "1.19.1"
 window = "1.5.1"
 serialization = "1.13.0"
 navigation = "2.8.9"
+haze = "2.2.0"
 roborazzi = "1.80.0"
 robolectric = "4.19-beta-1"
 junit = "4.13.2"
@@ -27,6 +28,8 @@ window = { module = "androidx.window:window", version.ref = "window" }
 window-size = { module = "androidx.compose.material3:material3-window-size-class" }
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
+haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
+haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "haze" }
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
