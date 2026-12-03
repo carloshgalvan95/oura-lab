@@ -16,7 +16,13 @@ import lab.oura.app.chart.separation
 import lab.oura.app.chart.countZones
 import lab.oura.app.chart.detailCanvas
 import lab.oura.app.chart.detailLabelGap
+import lab.oura.app.chart.TileOrigin
+import lab.oura.app.chart.bloomClip
 import lab.oura.app.chart.forestBodyWidth
+import lab.oura.app.chart.paneRise
+import lab.oura.design.OuraLabMotion
+import lab.oura.design.OuraLabRadius
+import lab.oura.design.OuraLabSpace
 import lab.oura.app.chart.forestContentHeight
 import lab.oura.app.chart.forestCountLeft
 import lab.oura.app.chart.forestSelectionChrome
@@ -159,6 +165,34 @@ class DetailLayoutTest {
         assertTrue(separation(caption, touching) < detailLabelGap())
         val pebbles = InkBox(0f, pebbleRowTop(caption.bottom), 48f, pebbleRowTop(caption.bottom) + 4f)
         assertTrue(separation(caption, pebbles) >= detailLabelGap())
+    }
+
+    @Test
+    fun bloomOpensFromTheTileAndClosesToIt() {
+        val origin = TileOrigin(20f, 176f, 340f, 496f)
+        val closed = bloomClip(origin, 393f, 852f, 0f, OuraLabRadius.Tile.value)
+        assertEquals(origin.left, closed.left, 0.01f)
+        assertEquals(origin.top, closed.top, 0.01f)
+        assertEquals(origin.right, closed.right, 0.01f)
+        assertEquals(origin.bottom, closed.bottom, 0.01f)
+        assertEquals(OuraLabRadius.Tile.value, closed.radius, 0.01f)
+        val open = bloomClip(origin, 393f, 852f, 1f, OuraLabRadius.Tile.value)
+        assertEquals(0f, open.left, 0.01f)
+        assertEquals(0f, open.top, 0.01f)
+        assertEquals(393f, open.right, 0.01f)
+        assertEquals(852f, open.bottom, 0.01f)
+        assertEquals(0f, open.radius, 0.01f)
+        assertEquals(500, OuraLabMotion.BloomMs)
+        assertEquals(320, OuraLabMotion.SheetMs)
+    }
+
+    @Test
+    fun paneMistRisesBySpaceXs() {
+        assertEquals(OuraLabSpace.Xs.value, paneRise(0f), 0.01f)
+        assertEquals(0f, paneRise(1f), 0.01f)
+        assertEquals(150, OuraLabMotion.OutMs)
+        assertEquals(350, OuraLabMotion.MistInMs)
+        assertEquals(4f, OuraLabSpace.Xs.value, 0.01f)
     }
 
     @Test

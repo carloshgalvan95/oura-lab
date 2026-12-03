@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -31,11 +32,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.testTag
 import java.time.LocalDate
 import lab.oura.app.chart.ChartBody
 import lab.oura.app.chart.ColumnsFootprint
 import lab.oura.app.chart.HeaderSignalChip
+import lab.oura.app.chart.TileOrigin
 import lab.oura.app.chart.detailReady
 import lab.oura.app.chart.formatMark
 import lab.oura.app.snapshot.ChartBlock
@@ -51,7 +55,7 @@ fun BriefScreenThemed(
     widthDp: Int,
     dark: Boolean,
     reducedMotion: Boolean,
-    onOpenDetail: (String) -> Unit = {},
+    onOpenDetail: (String, TileOrigin) -> Unit = { _, _ -> },
 ) {
     val canvas = trayCanvas(widthDp)
     val size = OuraLabSizeClass.fromWidth(widthDp.toFloat())
@@ -61,7 +65,7 @@ fun BriefScreenThemed(
 }
 
 @Composable
-private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas, onOpenDetail: (String) -> Unit) {
+private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas, onOpenDetail: (String, TileOrigin) -> Unit) {
     val heroId = snapshot.blocks.firstOrNull()?.id.orEmpty()
     var selectedId by rememberSaveable { mutableStateOf(heroId) }
     if (canvas == TrayCanvas.LANDSCAPE) {
@@ -141,15 +145,21 @@ private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas, onOpenDetail: (Str
                 .size(slot.w.trayDp(), slot.h.trayDp())
                 .testTag("tile-$index")
             val open = block?.takeIf { detailReady(it.type) }?.let { ready ->
-                Modifier.pointerInput(ready.id, canvas, selectedId) {
-                    detectTapGestures {
-                        if (canvas == TrayCanvas.LANDSCAPE) {
-                            if (ready.id != selectedId) selectedId = ready.id
-                        } else {
-                            onOpenDetail(ready.id)
+                var from by remember(ready.id) { mutableStateOf(TileOrigin(0f, 0f, 0f, 0f)) }
+                Modifier
+                    .onGloballyPositioned { coords ->
+                        val at = coords.positionInRoot()
+                        from = TileOrigin(at.x, at.y, at.x + coords.size.width, at.y + coords.size.height)
+                    }
+                    .pointerInput(ready.id, canvas, selectedId) {
+                        detectTapGestures {
+                            if (canvas == TrayCanvas.LANDSCAPE) {
+                                if (ready.id != selectedId) selectedId = ready.id
+                            } else {
+                                onOpenDetail(ready.id, from)
+                            }
                         }
                     }
-                }
             } ?: Modifier
             when {
                 slot.role == "detail" -> {
@@ -201,7 +211,7 @@ private fun placeTrayTile(
     block: ChartBlock?,
     index: Int,
     selectedId: String,
-    onOpenDetail: (String) -> Unit,
+    onOpenDetail: (String, TileOrigin) -> Unit,
     onSelect: (String) -> Unit,
 ) {
     val frame = Modifier
@@ -209,15 +219,21 @@ private fun placeTrayTile(
         .size(slot.w.trayDp(), slot.h.trayDp())
         .testTag("tile-$index")
     val open = block?.takeIf { detailReady(it.type) }?.let { ready ->
-        Modifier.pointerInput(ready.id, canvas, selectedId) {
-            detectTapGestures {
-                if (canvas == TrayCanvas.LANDSCAPE) {
-                    if (ready.id != selectedId) onSelect(ready.id)
-                } else {
-                    onOpenDetail(ready.id)
+        var from by remember(ready.id) { mutableStateOf(TileOrigin(0f, 0f, 0f, 0f)) }
+        Modifier
+            .onGloballyPositioned { coords ->
+                val at = coords.positionInRoot()
+                from = TileOrigin(at.x, at.y, at.x + coords.size.width, at.y + coords.size.height)
+            }
+            .pointerInput(ready.id, canvas, selectedId) {
+                detectTapGestures {
+                    if (canvas == TrayCanvas.LANDSCAPE) {
+                        if (ready.id != selectedId) onSelect(ready.id)
+                    } else {
+                        onOpenDetail(ready.id, from)
+                    }
                 }
             }
-        }
     } ?: Modifier
     when {
         slot.role == "detail" -> {

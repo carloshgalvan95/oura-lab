@@ -1,5 +1,6 @@
 package lab.oura.app.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -25,8 +26,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -40,6 +43,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipPath
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
@@ -50,6 +56,8 @@ import lab.oura.app.chart.ChartBody
 import lab.oura.app.chart.calloutLeft
 import lab.oura.app.chart.columnsCallout
 import lab.oura.app.chart.forestCallout
+import lab.oura.app.chart.TileOrigin
+import lab.oura.app.chart.bloomClip
 import lab.oura.app.chart.lagHitIndex
 import lab.oura.app.chart.lagReadout
 import lab.oura.app.chart.lagReferenceIndex
@@ -96,6 +104,7 @@ import lab.oura.app.snapshot.ForestTest
 import lab.oura.app.snapshot.StackedSeries
 import lab.oura.design.OuraLabDarkColors
 import lab.oura.design.OuraLabLightColors
+import lab.oura.design.OuraLabMotion
 import lab.oura.design.OuraLabRadius
 import lab.oura.design.OuraLabSpace
 import lab.oura.design.OuraLabStroke
@@ -112,14 +121,33 @@ fun DetailScreen(
     previewReadout: Boolean = false,
     backPreview: Float = 0f,
     pane: Boolean = false,
+    origin: TileOrigin? = null,
 ) {
     val haze = rememberHazeState()
+    val reduced = LocalReducedMotion.current
+    val bloom = remember { Animatable(if (origin == null || reduced) 1f else 0f) }
+    LaunchedEffect(origin, reduced) {
+        if (origin != null && !reduced && bloom.value < 1f) {
+            bloom.animateTo(1f, OuraLabMotion.inkBloom(false))
+        }
+    }
+    val scope = rememberCoroutineScope()
+    fun closeDetail() {
+        if (pane || origin == null || reduced) {
+            onBack()
+        } else {
+            scope.launch {
+                bloom.animateTo(0f, OuraLabMotion.bloomClose())
+                onBack()
+            }
+        }
+    }
     var gesture by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     if (!pane && backPreview == 0f) {
         androidx.activity.compose.PredictiveBackHandler { events ->
             try {
                 events.collect { gesture = it.progress }
-                onBack()
+                closeDetail()
             } finally {
                 gesture = 0f
             }
@@ -157,9 +185,38 @@ fun DetailScreen(
     val last = source.lastOrNull { it != null }
     val held = maxOf(backPreview, gesture)
     val scrim = if (colors.ink.red < 0.5f) OuraLabLightColors.Scrim else OuraLabDarkColors.Scrim
+    val opening = origin != null && !reduced && bloom.value < 1f
     Column(
         modifier
             .fillMaxSize()
+            .then(
+                if (!opening || origin == null) {
+                    Modifier
+                } else {
+                    Modifier.graphicsLayer { alpha = bloom.value }.drawWithContent {
+                        val frame = bloomClip(
+                            origin,
+                            size.width,
+                            size.height,
+                            bloom.value,
+                            OuraLabRadius.Tile.toPx(),
+                        )
+                        val path = androidx.compose.ui.graphics.Path().apply {
+                            addRoundRect(
+                                androidx.compose.ui.geometry.RoundRect(
+                                    frame.left,
+                                    frame.top,
+                                    frame.right,
+                                    frame.bottom,
+                                    androidx.compose.ui.geometry.CornerRadius(frame.radius),
+                                ),
+                            )
+                        }
+                        val content = this
+                        clipPath(path) { content.drawContent() }
+                    }
+                },
+            )
             .background(if (held > 0f) scrim else colors.ground)
             .graphicsLayer {
                 if (held > 0f) {
@@ -185,7 +242,7 @@ fun DetailScreen(
                 modifier = Modifier.clickable(
                     interactionSource = MutableInteractionSource(),
                     indication = null,
-                    onClick = onBack,
+                    onClick = { closeDetail() },
                 ).testTag("detail-back"),
             )
             if (metrics.controlInTopBar && !empty && block.type == "bars" && forestGroups.isNotEmpty()) {

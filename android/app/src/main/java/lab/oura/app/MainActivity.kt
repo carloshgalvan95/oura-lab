@@ -10,7 +10,10 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
@@ -18,6 +21,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.window.layout.WindowInfoTracker
 import lab.oura.app.snapshot.AssetSnapshotSource
+import lab.oura.app.chart.TileOrigin
 import lab.oura.app.ui.BriefScreenThemed
 import lab.oura.app.ui.DetailScreen
 import lab.oura.app.ui.OuraTheme
@@ -55,6 +59,7 @@ private fun BriefHost() {
         else -> measured.coerceAtLeast(840)
     }
     val nav = rememberNavController()
+    var origin by remember { mutableStateOf<TileOrigin?>(null) }
     val open = if (reduced) OuraLabMotion.reduced<Float>() else OuraLabMotion.inkBloom(false)
     val close = if (reduced) OuraLabMotion.reduced<Float>() else OuraLabMotion.bloomClose()
     NavHost(navController = nav, startDestination = "brief") {
@@ -64,7 +69,10 @@ private fun BriefHost() {
                 widthDp = width,
                 dark = false,
                 reducedMotion = reduced,
-                onOpenDetail = { id -> nav.navigate("detail/$id") },
+                onOpenDetail = { id, from ->
+                    origin = from
+                    nav.navigate("detail/$id")
+                },
             )
         }
         composable(
@@ -85,6 +93,7 @@ private fun BriefHost() {
                     stale = snapshot.stale,
                     onBack = { nav.popBackStack() },
                     backLabel = "Today",
+                    origin = origin,
                 )
             }
         }

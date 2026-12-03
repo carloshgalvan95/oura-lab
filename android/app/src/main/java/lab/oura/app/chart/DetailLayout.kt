@@ -282,6 +282,38 @@ fun tileSlack(tileHeight: Float, contentHeight: Float, padding: Float): Float =
 /** Left edge of an n label that must clear the interval end. */
 fun forestCountLeft(intervalRight: Float): Float = intervalRight + detailLabelGap()
 
+data class TileOrigin(val left: Float, val top: Float, val right: Float, val bottom: Float)
+
+data class BloomFrame(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+    val radius: Float,
+)
+
+/** Clip of a detail opening from the tapped tile. Progress 0 is the tile. Progress 1 fills the screen. */
+fun bloomClip(
+    origin: TileOrigin,
+    fullWidth: Float,
+    fullHeight: Float,
+    progress: Float,
+    tileRadius: Float,
+): BloomFrame {
+    val t = progress.coerceIn(0f, 1f)
+    fun lerp(start: Float, end: Float): Float = start + (end - start) * t
+    return BloomFrame(
+        left = lerp(origin.left, 0f),
+        top = lerp(origin.top, 0f),
+        right = lerp(origin.right, fullWidth),
+        bottom = lerp(origin.bottom, fullHeight),
+        radius = lerp(tileRadius, 0f),
+    )
+}
+
+/** How far the incoming landscape pane sits above its rest position. */
+fun paneRise(progress: Float): Float = OuraLabSpace.Xs.value * (1f - progress.coerceIn(0f, 1f))
+
 /** Horizontal gap between a selected forest row ring and its labels. */
 fun forestSelectionPad(): Float = OuraLabSpace.S.value
 
