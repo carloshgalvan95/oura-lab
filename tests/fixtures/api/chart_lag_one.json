@@ -1,0 +1,32 @@
+{
+  "schema_version": "1",
+  "stale": false,
+  "meta": {
+    "slot": "weekday_morning",
+    "quiet": false
+  },
+  "verdict": {
+    "mode": "hold",
+    "line": "Synthetic index moved with the band."
+  },
+  "blocks": [
+    {
+      "type": "heatmap",
+      "id": "lagmap",
+      "n": 16,
+      "early": false,
+      "cells": [
+        {
+          "predictor": "steps",
+          "outcome": "hrv",
+          "lag": 1,
+          "n": 16,
+          "rho": 0.61,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        }
+      ]
+    }
+  ]
+}

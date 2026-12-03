@@ -341,3 +341,254 @@ def raked_empty(w, h, p, lines=4, stone=True):
         out.append(f'<ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="9" ry="6.5" fill="{p["stone"]}"/>')
     out.append("</svg>")
     return "".join(out)
+
+# ---------------------------------------------------------------- lag map (block type heatmap, id lagmap)
+# Every number below is read from tokens/design-tokens.json by name, so a missing token fails loudly
+# (KeyError) instead of drawing an invented value. DESIGN.md 9.2, row "Lag map".
+import json as _json, os as _os
+
+_TOKENS = None
+
+def _tokens():
+    global _TOKENS
+    if _TOKENS is None:
+        here = _os.path.dirname(_os.path.abspath(__file__))
+        with open(_os.path.join(here, "..", "tokens", "design-tokens.json")) as f:
+            _TOKENS = _json.load(f)
+    return _TOKENS
+
+def tok(path):
+    """Token value by dotted path. Dimensions return dp as a float; aliases are resolved."""
+    node = _tokens()
+    for k in path.split("."):
+        node = node[k]
+    v = node["$value"]
+    if isinstance(v, str) and v.startswith("{"):
+        return tok(v[1:-1])
+    if isinstance(v, dict) and "unit" in v and "value" in v:
+        return float(v["value"])
+    return v
+
+def tok_color(p, name):
+    """(hex, alpha) of color.<theme>.<name>; the theme is the one whose ground matches p."""
+    theme = "dark" if p["ground"].lower() == tok("color.dark.ground")["hex"].lower() else "light"
+    v = tok(f"color.{theme}.{name}")
+    return v["hex"], v.get("alpha", 1.0)
+
+# Short display names. Neutral metric names only; unknown ids fall back to the id itself.
+LAG_PREDICTOR_LABELS = {"steps": "Steps", "active_min": "Active time", "sed_min": "Sedentary",
+                        "stress_high_min": "Stress", "recovery_high_min": "Recovery", "stress_bal": "Balance",
+                        "nap_h": "Naps", "bed_min": "Bedtime", "fatigue_index": "Fatigue"}
+LAG_OUTCOME_LABELS = {"hrv": "HRV", "rhr_min": "Rest HR", "temp": "Temp", "readiness": "Readiness",
+                      "lat_min": "Latency", "night_h": "Sleep", "stress_high_min": "Stress"}
+LAG_WORDS = {0: "same day", 1: "next day", 2: "2 days later"}
+LAG_MIN_N = 5  # below this n a mark is hollow and dotted (DESIGN.md 9.1)
+
+def _lab(key, table):
+    return table.get(key, key.replace("_", " ").capitalize())
+
+def fit_label(s, avail, size):
+    """Deterministic truncation: Schibsted micro averages 0.56 em per glyph; cut and add an ellipsis."""
+    cap = max(1, int(avail // (0.56 * size)))
+    return s if len(s) <= cap else s[:max(1, cap - 1)].rstrip() + "\u2026"
+
+def lag_rank_key(c):
+    """Order used everywhere cells must be dropped. Only strength and n; never p or q.
+    1 defined rho first, 2 n >= 5 first, 3 larger |rho| (2 decimals), 4 larger n, 5 shorter lag,
+    6 predictor id, 7 outcome id (alphabetical, so the order is total and stable)."""
+    rho = c.get("rho")
+    return (rho is None, c["n"] < LAG_MIN_N, -round(abs(rho), 2) if rho is not None else 0.0,
+            -c["n"], c["lag"], c["predictor"], c["outcome"])
+
+def lag_pairs(cells, k):
+    """Top k predictor and outcome pairs, ranked by their best cell."""
+    seen, out = set(), []
+    for c in sorted(cells, key=lag_rank_key):
+        pair = (c["predictor"], c["outcome"])
+        if pair not in seen:
+            seen.add(pair); out.append(pair)
+        if len(out) == k:
+            break
+    return out
+
+def _hatch(p, uid):
+    col, a = tok_color(p, "data.early-hatch")
+    g, sw = tok("stroke.hatch-gap"), tok("stroke.hatch-width")
+    return (f'<defs><pattern id="{uid}" width="{g}" height="{g}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+            f'<line x1="0" y1="0" x2="0" y2="{g}" stroke="{col}" stroke-width="{sw}" opacity="{a}"/></pattern></defs>')
+
+def lag_mark(cx, cy, rho, n, p, inner):
+    """One stone. Area follows |rho|. Positive: round pebble in moss. Negative: flat stone lying down in clay,
+    same area (rx = r * sqrt 2, ry = r / sqrt 2). n below 5: hollow, dotted outline, size floor space.s."""
+    if rho is None:
+        return ""
+    r_max = inner / (2 * math.sqrt(2))  # the flat stone at |rho| = 1 just fits the well
+    r = max(tok("stroke.pebble") / 2, r_max * math.sqrt(min(abs(rho), 1.0)))
+    pos = rho >= 0
+    col = (tok_color(p, "moss") if pos else tok_color(p, "clay"))[0]
+    halo = tok_color(p, "tile")[0]
+    hw = tok("stroke.point-halo")
+    if n < LAG_MIN_N:
+        r = max(r, tok("space.s") / 2)
+    rx, ry = (r, r) if pos else (r * math.sqrt(2), r / math.sqrt(2))
+    if n < LAG_MIN_N:
+        sw = tok("stroke.data-secondary")
+        dash = f'{tok("stroke.ref-dash-on")} {tok("stroke.ref-dash-off")}'
+        return (f'<ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="{rx:.1f}" ry="{ry:.1f}" fill="{halo}" stroke="{col}" '
+                f'stroke-width="{sw}" stroke-dasharray="{dash}" stroke-linecap="round"/>')
+    return (f'<ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="{rx + hw:.1f}" ry="{ry + hw:.1f}" fill="{halo}"/>'
+            f'<ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="{rx:.1f}" ry="{ry:.1f}" fill="{col}"/>')
+
+def lag_well(x, y, s, c, p, hid, show_n=False):
+    """A sunken well (radius.xs) holding one stone; hatched when the cell is early."""
+    rad = tok("radius.xs")
+    out = [f'<rect x="{x:.1f}" y="{y:.1f}" width="{s}" height="{s}" rx="{rad}" fill="{tok_color(p, "sunken")[0]}"/>']
+    if c is None:
+        return "".join(out)
+    if c.get("early") and c.get("rho") is not None:  # no hatch under the n text of an empty well
+        out.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{s}" height="{s}" rx="{rad}" fill="url(#{hid})"/>')
+    if c.get("rho") is None:
+        if show_n:
+            out.append(text(x + s / 2, y + s / 2 + 4, f'n {c["n"]}', p, size=11, anchor="middle"))
+        return "".join(out)
+    out.append(lag_mark(x + s / 2, y + s / 2, c["rho"], c["n"], p, s - 2 * tok("space.2xs")))
+    return "".join(out)
+
+def lag_chip(x, y, p, label="early signal"):
+    """The early-signal chip, drawn in SVG: ochre hairline edge, radius.xs, hatch swatch space.s."""
+    size = SIZES[11]
+    cls = {11: "compact", 12: "medium", 13: "expanded"}[size]
+    node = _tokens()["typography"][cls]["micro"]
+    h = node["$extensions"]["com.ouralab.type"]["lineHeightPx"] + 2 * tok("space.2xs")
+    w = tok("space.s") * 2 + tok("space.xs") + len(label) * 0.56 * size + tok("space.s")
+    uid = f"h{next(_uid)}"
+    return (_hatch(p, uid) +
+            f'<rect x="{x + 0.5:.1f}" y="{y + 0.5:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{tok("radius.xs")}" fill="none" '
+            f'stroke="{tok_color(p, "ochre")[0]}" stroke-width="{tok("stroke.hairline")}"/>'
+            f'<rect x="{x + tok("space.s"):.1f}" y="{y + h / 2 - tok("space.s") / 2 + 0.5:.1f}" width="{tok("space.s")}" height="{tok("space.s")}" fill="url(#{uid})"/>'
+            + text(x + 2 * tok("space.s") + tok("space.xs"), y + h / 2 + size * 0.36 + 0.5, label, p, size=11, weight=600, fill="ink-2", tnum=False)), w, h
+
+def lag_key(x, y, p, strength=True):
+    """Sign key (shape and color together) and an optional strength key, as direct text, no legend box."""
+    out = [lag_mark(x + 5, y - 4, 0.6, 99, p, 12), text(x + 14, y, "together", p, size=11, fill="ink-2", tnum=False)]
+    x2 = x + 14 + 8 * 0.56 * SIZES[11] + 12
+    out += [lag_mark(x2 + 7, y - 4, -0.6, 99, p, 12), text(x2 + 17, y, "opposite", p, size=11, fill="ink-2", tnum=False)]
+    if strength:
+        x3 = x2 + 17 + 8 * 0.56 * SIZES[11] + 14
+        for i, v in enumerate((0.15, 0.45, 0.9)):
+            out.append(lag_mark(x3 + 4 + i * 12, y - 4, v, 99, p, 12))
+        out.append(text(x3 + 40, y, "stronger", p, size=11, fill="ink-2", tnum=False))
+    return "".join(out)
+
+def lagmap_1x1(w, h, cells, n, p, target=14):
+    """1x1 body (about 130 x 71 dp): the 3 strongest pairs as wells (space.2xl, gap space.xs), the first one
+    labelled directly, then hatch swatch and n pebbles. No chip, no key (DESIGN.md 9.1)."""
+    s, g = tok("space.2xl"), tok("space.xs")
+    hid = f"h{next(_uid)}"
+    out = [svg_open(w, h, "lags"), _hatch(p, hid)]
+    pairs = lag_pairs(cells, 3)
+    best = {}
+    for c in sorted(cells, key=lag_rank_key):
+        best.setdefault((c["predictor"], c["outcome"]), c)
+    for i, pair in enumerate(pairs):
+        out.append(lag_well(i * (s + g), 0, s, best[pair], p, hid))
+    if pairs:
+        c = best[pairs[0]]
+        lab = f'{_lab(c["predictor"], LAG_PREDICTOR_LABELS)} \u00b7 {_lab(c["outcome"], LAG_OUTCOME_LABELS)}'
+        out.append(text(0, s + 13, fit_label(lab, w, SIZES[11]), p, size=11, weight=600, fill="ink", tnum=False))
+        out.append(text(0, s + 26, LAG_WORDS.get(c["lag"], f'{c["lag"]} days later'), p, size=11, fill="ink-3", tnum=False))
+    # bottom row: hatch swatch then n pebbles, as in the latency 1x1
+    yb = h - 6
+    sw = tok("space.s") + tok("space.xs")
+    out.append(f'<rect x="0.5" y="{yb - sw / 2:.1f}" width="{sw - 1}" height="{sw - 1}" rx="2" fill="url(#{hid})" '
+               f'stroke="{tok_color(p, "ochre")[0]}" stroke-width="{tok("stroke.hairline")}"/>')
+    r = tok("stroke.pebble") / 2
+    gap = min(6.5, (w - sw - 8) / max(n, target))
+    for i in range(max(n, target)):
+        cx = sw + 6 + r + i * gap
+        if i < n:
+            out.append(f'<circle cx="{cx:.1f}" cy="{yb:.1f}" r="{r * 0.8:.1f}" fill="{tok_color(p, "ink-2")[0]}"/>')
+        else:
+            out.append(f'<circle cx="{cx:.1f}" cy="{yb:.1f}" r="{r * 0.7:.1f}" fill="none" stroke="{tok_color(p, "stone")[0]}" stroke-width="{tok("stroke.hairline")}"/>')
+    out.append("</svg>")
+    return "".join(out)
+
+def lagmap_strip(w, h, cells, p, rows, well, gap, side=None, key=True, chip=False, lags=(0, 1, 2)):
+    """Lag strip: one row per pair (ranked), one column per lag. 2x1, 2x2 and full width on compact.
+    side = width of a right panel for the sign key (2x1); otherwise the key goes under the grid.
+    The early-signal chip belongs to the tile header (lag_chip); chip=True also draws it under the grid."""
+    hid = f"h{next(_uid)}"
+    out = [svg_open(w, h, "lags"), _hatch(p, hid)]
+    pairs = lag_pairs(cells, rows)
+    by = {(c["predictor"], c["outcome"], c["lag"]): c for c in cells}
+    grid_w = len(lags) * well + (len(lags) - 1) * gap
+    head = SIZES[11] + 3
+    right = side or 0
+    gx = w - right - grid_w - (tok("space.l") if side else 0)
+    if not side:
+        gx = w - grid_w - 6 * 0.56 * SIZES[11] - tok("space.s")  # leave room for "days later" under the header
+        gx = min(gx, w - grid_w)
+    label_w = gx - tok("space.s")
+    for j, lag in enumerate(lags):
+        out.append(text(gx + j * (well + gap) + well / 2, head - 3, str(lag), p, size=11, anchor="middle"))
+    out.append(text(gx + grid_w + tok("space.xs"), head - 3, "days later" if not side else "d", p, size=11, tnum=False))
+    for i, (pr, oc) in enumerate(pairs):
+        y = head + tok("space.xs") + i * (well + gap)
+        a, b = _lab(pr, LAG_PREDICTOR_LABELS), _lab(oc, LAG_OUTCOME_LABELS)
+        lab = f'{a} \u00b7 {b}'
+        wt, col = (600, "ink") if i == 0 else (500, "ink-2")
+        if fit_label(lab, label_w, SIZES[11]) == lab or well < tok("space.2xl"):
+            out.append(text(0, y + well / 2 + SIZES[11] * 0.36, fit_label(lab, label_w, SIZES[11]), p, size=11,
+                            weight=wt, fill=col, tnum=False))
+        else:  # narrow label column: predictor over outcome, each truncated on its own
+            out.append(text(0, y + well / 2 - 2, fit_label(a, label_w, SIZES[11]), p, size=11, weight=wt, fill=col, tnum=False))
+            out.append(text(0, y + well / 2 + SIZES[11] - 1, fit_label(b, label_w, SIZES[11]), p, size=11, fill="ink-3", tnum=False))
+        for j, lag in enumerate(lags):
+            c = by.get((pr, oc, lag))
+            if c is not None:  # a lag the engine never pairs stays blank paper, not an empty well
+                out.append(lag_well(gx + j * (well + gap), y, well, c, p, hid))
+    grid_h = head + tok("space.xs") + len(pairs) * (well + gap) - gap
+    if side:
+        x0 = w - right
+        out.append(lag_mark(x0 + 5, head + 12, 0.6, 99, p, 12) + text(x0 + 14, head + 16, "together", p, size=11, fill="ink-2", tnum=False))
+        out.append(lag_mark(x0 + 7, head + 32, -0.6, 99, p, 12) + text(x0 + 17, head + 36, "opposite", p, size=11, fill="ink-2", tnum=False))
+    else:
+        y = grid_h + tok("space.l") + 8
+        if key:
+            out.append(lag_key(0, y, p))
+        if chip:
+            c_svg, cw, ch = lag_chip(0, y + tok("space.m"), p)
+            out.append(c_svg)
+    out.append("</svg>")
+    return "".join(out)
+
+def lagmap_matrix(w, h, cells, lag, p, predictors=None, outcomes=None):
+    """Full width on medium and expanded: predictors as rows, outcomes as columns, one lag at a time
+    (a segmented control above the tile switches lag). Fixed engine order so the grid never reshuffles;
+    rows and columns with no cell at this lag are dropped."""
+    hid = f"h{next(_uid)}"
+    at = [c for c in cells if c["lag"] == lag]
+    preds = [x for x in (predictors or LAG_PREDICTOR_LABELS) if any(c["predictor"] == x for c in at)]
+    outs = [x for x in (outcomes or LAG_OUTCOME_LABELS) if any(c["outcome"] == x for c in at)]
+    by = {(c["predictor"], c["outcome"]): c for c in at}
+    s = tok("space.3xl")
+    label_w = tok("space.5xl") + tok("space.4xl")  # 112 dp row labels
+    pitch = max(tok("space.4xl"), min(tok("space.5xl") + tok("space.l"), (w - label_w) / max(1, len(outs))))
+    head = SIZES[11] + 6
+    out = [svg_open(w, h, "lags"), _hatch(p, hid)]
+    for j, oc in enumerate(outs):
+        cx = label_w + j * pitch + pitch / 2
+        out.append(text(cx, head - 4, fit_label(_lab(oc, LAG_OUTCOME_LABELS), pitch - tok("space.xs"), SIZES[11]), p, size=11, anchor="middle", tnum=False))
+    row = s + tok("space.xs")
+    for i, pr in enumerate(preds):
+        y = head + tok("space.s") + i * row
+        out.append(text(0, y + s / 2 + SIZES[11] * 0.36, fit_label(_lab(pr, LAG_PREDICTOR_LABELS), label_w - tok("space.s"), SIZES[11]), p, size=11, fill="ink-2", tnum=False))
+        for j, oc in enumerate(outs):
+            c = by.get((pr, oc))
+            if c is not None:
+                out.append(lag_well(label_w + j * pitch + (pitch - s) / 2, y, s, c, p, hid, show_n=True))
+    grid_h = head + tok("space.s") + len(preds) * row
+    y = grid_h + tok("space.l") + 8
+    out.append(lag_key(0, y, p))
+    out.append("</svg>")
+    return "".join(out)

@@ -1,0 +1,28 @@
+{
+  "schema_version": "1",
+  "stale": false,
+  "meta": {
+    "slot": "weekday_evening",
+    "quiet": false
+  },
+  "verdict": {
+    "mode": "hold",
+    "line": "No points to draw."
+  },
+  "blocks": [
+    {
+      "type": "bars",
+      "id": "forest",
+      "n": 0,
+      "early": false,
+      "tests": []
+    },
+    {
+      "type": "heatmap",
+      "id": "lagmap",
+      "n": 0,
+      "early": false,
+      "cells": []
+    }
+  ]
+}

@@ -10,7 +10,7 @@ Phase 0 is the repository scaffold and the project rules. The sync core is in th
 
 ## What this repository is not
 
-It is not a medical product. It does not store health data, tokens, calendar data, or personal identifiers. Phase 6 (MCP) must not be started. Phase 7 is open as a proposal in ADR 0011 through ADR 0014. The Android shell draws the line, columns, scatter, and stacked charts in the brief tray. Bars and heatmap stay empty frames. It stays read only and chart only. No health data, hosts, or box paths enter this repository.
+It is not a medical product. It does not store health data, tokens, calendar data, or personal identifiers. Phase 6 (MCP) must not be started. Phase 7 is open as a proposal in ADR 0011 through ADR 0014. The Android shell draws the line, columns, scatter, stacked, forest, and lag map charts in the brief tray. It stays read only and chart only. No health data, hosts, or box paths enter this repository.
 
 ## Phases
 
@@ -21,7 +21,7 @@ It is not a medical product. It does not store health data, tokens, calendar dat
 - Phase 4: Forecasts with measured error against observed values. Status: not started.
 - Phase 5: N-of-1 experiments, one at a time, preregistered. Status: not started.
 - Phase 6: MCP of aggregates and API-driven narrative. Status: do not start.
-- Phase 7: Product app, native Android first, then an iPhone PWA, on AWS. Status: open. Proposed in [ADR 0011](docs/adr/0011-phase-7-platform-and-api-contract.md) through [ADR 0014](docs/adr/0014-phase-7-cost-model-and-guardrails.md). The visual contract is [design/](design/README.md) and [ADR 0015](docs/adr/0015-visual-contract-and-design-system.md). The Android shell draws the line, columns, scatter, and stacked charts in the brief tray. Bars and heatmap stay empty frames. Screenshot goldens are [ADR 0016](docs/adr/0016-android-screenshot-tests.md). It stays read only and chart only. No health data, hosts, or box paths enter this repository.
+- Phase 7: Product app, native Android first, then an iPhone PWA, on AWS. Status: open. Proposed in [ADR 0011](docs/adr/0011-phase-7-platform-and-api-contract.md) through [ADR 0014](docs/adr/0014-phase-7-cost-model-and-guardrails.md). The visual contract is [design/](design/README.md) and [ADR 0015](docs/adr/0015-visual-contract-and-design-system.md). The Android shell draws the line, columns, scatter, stacked, forest, and lag map charts in the brief tray. Screenshot goldens are [ADR 0016](docs/adr/0016-android-screenshot-tests.md). It stays read only and chart only. No health data, hosts, or box paths enter this repository.
 
 ## Layout
 

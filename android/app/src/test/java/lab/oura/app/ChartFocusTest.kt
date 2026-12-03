@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
@@ -15,10 +16,16 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import lab.oura.app.chart.ChartBody
 import lab.oura.app.chart.ColumnsFootprint
+import lab.oura.app.chart.LagInput
+import lab.oura.app.chart.LagVariant
+import lab.oura.app.chart.lagBodyHeight
+import lab.oura.app.chart.layoutLagMap
 import lab.oura.app.snapshot.Snapshot
 import lab.oura.app.snapshot.parseSnapshot
+import lab.oura.app.ui.ChartTileFrame
 import lab.oura.app.ui.OuraTheme
 import lab.oura.app.ui.trayDp
+import lab.oura.design.OuraLabSpace
 import lab.oura.design.OuraLabSizeClass
 import java.io.File
 import org.junit.Rule
@@ -163,6 +170,85 @@ class ChartFocusTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = "w900dp-h700dp-mdpi")
+    fun focusedForestAndLagMap() {
+        var request by mutableStateOf<Shot?>(null)
+        compose.setContent {
+            val shot = request ?: return@setContent
+            OuraTheme(dark = shot.dark, typeBase = shot.typeBase, reducedMotion = true) {
+                if (shot.framed) {
+                    val pad = (OuraLabSpace.TilePadding.value * 2).toInt()
+                    ChartTileFrame(
+                        shot.block,
+                        Modifier.width((shot.box.first + pad).trayDp()).testTag("chart"),
+                        stacked = false,
+                        selected = false,
+                        headerChip = true,
+                    ) {
+                        ChartBody(
+                            shot.block,
+                            Modifier.fillMaxWidth().height(shot.box.second.trayDp()),
+                            hero = false,
+                            sparkline = false,
+                            footprint = shot.footprint,
+                        )
+                    }
+                } else {
+                    Box(
+                        Modifier.testTag("chart").width(shot.box.first.trayDp()).height(shot.box.second.trayDp()),
+                    ) {
+                        ChartBody(shot.block, Modifier.fillMaxSize(), hero = false, sparkline = false, footprint = shot.footprint)
+                    }
+                }
+            }
+        }
+        val normal = load("normal_day.json")
+        val early = load("early_signal.json")
+        val empty = load("chart_forest_empty.json")
+        val one = load("chart_forest_one.json")
+        val rich = load("chart_lag_matrix.json").blocks.first()
+        val matrixHeight = lagBodyHeight(
+            layoutLagMap(
+                rich.cells.map { LagInput(it.predictor, it.outcome, it.lag, it.n, it.rho, it.early) },
+                616f,
+                800f,
+                LagVariant.MATRIX,
+                fontSize = 12f,
+                labelLine = 18f,
+            ),
+        ).toInt()
+        val sizes = listOf(
+            "phone" to (112 to 54),
+            "portrait" to (112 to 71),
+            "wide" to (280 to 90),
+            "large" to (280 to 272),
+            "matrix" to (616 to matrixHeight),
+        )
+        listOf(false, true).forEach { dark ->
+            val theme = if (dark) "dark" else "light"
+            sizes.forEach { (size, box) ->
+                val footprint = when (size) {
+                    "phone", "portrait" -> ColumnsFootprint.ONE_BY_ONE
+                    "matrix" -> ColumnsFootprint.DETAIL
+                    else -> ColumnsFootprint.WIDE
+                }
+                val base = baseFor(if (size == "matrix" || size == "large") "portrait" else "phone")
+                val framed = size == "wide" || size == "large" || size == "matrix"
+                val lagNormal = if (size == "large" || size == "matrix") rich else normal.blocks.first { it.type == "heatmap" }
+                val lagEarly = if (size == "large" || size == "matrix") rich.copy(n = 9) else early.blocks.first { it.type == "heatmap" }
+                grab("chart_forest_${size}_normal_$theme", box, dark, base, normal.blocks.first { it.type == "bars" }, false, false, footprint, framed) { request = it }
+                grab("chart_forest_${size}_early_$theme", box, dark, base, early.blocks.first { it.type == "bars" }, false, false, footprint, framed) { request = it }
+                grab("chart_forest_${size}_empty_$theme", box, dark, base, empty.blocks.first { it.type == "bars" }, false, false, footprint, framed) { request = it }
+                grab("chart_lagmap_${size}_normal_$theme", box, dark, base, lagNormal, false, false, footprint, framed) { request = it }
+                grab("chart_lagmap_${size}_early_$theme", box, dark, base, lagEarly, false, false, footprint, framed) { request = it }
+                grab("chart_lagmap_${size}_empty_$theme", box, dark, base, empty.blocks.first { it.type == "heatmap" }, false, false, footprint, framed) { request = it }
+            }
+            grab("chart_forest_one_$theme", 160 to 80, dark, 16f, one.blocks.first(), false, false, ColumnsFootprint.ONE_BY_ONE) { request = it }
+            grab("chart_lagmap_one_$theme", 130 to 71, dark, 16f, load("chart_lag_one.json").blocks.first(), false, false, ColumnsFootprint.ONE_BY_ONE) { request = it }
+        }
+    }
+
     private fun grab(
         name: String,
         box: Pair<Int, Int>,
@@ -172,9 +258,10 @@ class ChartFocusTest {
         hero: Boolean,
         sparkline: Boolean,
         footprint: ColumnsFootprint = ColumnsFootprint.WIDE,
+        framed: Boolean = false,
         assign: (Shot) -> Unit,
     ) {
-        assign(Shot(box, dark, typeBase, block, hero, sparkline, footprint))
+        assign(Shot(box, dark, typeBase, block, hero, sparkline, footprint, framed))
         compose.waitForIdle()
         compose.onNodeWithTag("chart").captureRoboImage("src/test/snapshots/$name.png", options)
     }
@@ -200,4 +287,5 @@ private data class Shot(
     val hero: Boolean,
     val sparkline: Boolean,
     val footprint: ColumnsFootprint = ColumnsFootprint.WIDE,
+    val framed: Boolean = false,
 )

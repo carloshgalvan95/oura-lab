@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -29,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -64,6 +66,11 @@ fun ChartBody(
         block.type == "scatter" -> ScatterChart(block, modifier, hero, footprint)
         block.type == "stacked" && block.n == 0 -> RakedChart(modifier)
         block.type == "stacked" -> StackedChart(block, modifier, footprint)
+        block.type == "bars" && (block.n == 0 || block.tests.isEmpty()) -> RakedChart(modifier)
+        block.type == "bars" -> ForestChart(block, modifier, footprint)
+        block.type == "heatmap" && (block.n == 0 || block.cells.isEmpty() || block.cells.none { it.rho != null }) ->
+            RakedChart(modifier, "No lag readings yet.", sentenceFirst = true)
+        block.type == "heatmap" -> LagMapChart(block, modifier, footprint)
         else -> EmptyBody(modifier)
     }
 }
@@ -346,11 +353,17 @@ private fun DrawScope.squareInnerEnd(column: ColumnMark, zeroY: Float, color: an
     }
 }
 
-internal fun DrawScope.hatch(colors: OuraPalette, gap: Float, width: Float, alpha: Float) {
-    val paint = colors.ink3.copy(alpha = alpha)
+internal fun DrawScope.hatch(
+    colors: OuraPalette,
+    gap: Float,
+    width: Float,
+    alpha: Float,
+    paint: androidx.compose.ui.graphics.Color = colors.ink3,
+) {
+    val ink = paint.copy(alpha = alpha)
     var x = -size.height
     while (x < size.width + size.height) {
-        drawLine(paint, Offset(x, size.height), Offset(x + size.height, 0f), strokeWidth = width)
+        drawLine(ink, Offset(x, size.height), Offset(x + size.height, 0f), strokeWidth = width)
         x += gap
     }
 }
@@ -418,6 +431,33 @@ private fun DrawScope.paint(
 }
 
 @Composable
+internal fun HeaderSignalChip(modifier: Modifier = Modifier) {
+    val colors = LocalOuraPalette.current
+    Row(
+        modifier
+            .border(OuraLabStroke.Hairline, colors.ochre, RoundedCornerShape(OuraLabRadius.Xs))
+            .padding(horizontal = OuraLabSpace.S, vertical = OuraLabSpace.S2xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .testTag("header-swatch")
+                .size(OuraLabSpace.S)
+                .clipToBounds(),
+        ) {
+            Canvas(Modifier.matchParentSize()) {
+                hatch(colors, OuraLabStroke.HatchGap.toPx(), OuraLabStroke.HatchWidth.toPx(), 0.55f, colors.moss)
+            }
+        }
+        Spacer(Modifier.width(OuraLabSpace.Xs))
+        BasicText(
+            "early signal",
+            style = LocalOuraType.current.micro.copy(color = colors.ink2, fontWeight = FontWeight.SemiBold),
+        )
+    }
+}
+
+@Composable
 internal fun EarlyChip() {
     val colors = LocalOuraPalette.current
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -469,8 +509,21 @@ private fun EarlyMini(block: ChartBlock, modifier: Modifier) {
 }
 
 @Composable
-fun RakedChart(modifier: Modifier) {
+fun RakedChart(modifier: Modifier, sentence: String = "Nothing to draw.", sentenceFirst: Boolean = false) {
     val colors = LocalOuraPalette.current
+    if (sentenceFirst) {
+        Column(modifier.padding(OuraLabSpace.S)) {
+            BasicText(sentence, style = LocalOuraType.current.caption.copy(color = colors.ink))
+            Spacer(Modifier.height(OuraLabSpace.S))
+            Box(Modifier.size(OuraLabSpace.S2xl).background(colors.clay, CircleShape))
+            Spacer(Modifier.height(OuraLabSpace.S))
+            repeat(3) {
+                Box(Modifier.fillMaxWidth().height(OuraLabStroke.Hairline).background(colors.hairline))
+                Spacer(Modifier.height(OuraLabSpace.S))
+            }
+        }
+        return
+    }
     Column(modifier.padding(OuraLabSpace.S)) {
         repeat(4) {
             Box(
@@ -488,7 +541,7 @@ fun RakedChart(modifier: Modifier) {
         )
         Spacer(Modifier.height(OuraLabSpace.S))
         BasicText(
-            "Nothing to draw.",
+            sentence,
             style = LocalOuraType.current.caption.copy(color = colors.ink),
         )
     }

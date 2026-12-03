@@ -1,0 +1,822 @@
+{
+  "schema_version": "1",
+  "stale": false,
+  "meta": {
+    "slot": "weekday_morning",
+    "quiet": false
+  },
+  "verdict": {
+    "mode": "hold",
+    "line": "Synthetic index moved with the band."
+  },
+  "blocks": [
+    {
+      "type": "heatmap",
+      "id": "lagmap",
+      "n": 28,
+      "early": true,
+      "cells": [
+        {
+          "predictor": "steps",
+          "outcome": "hrv",
+          "lag": 1,
+          "n": 22,
+          "rho": 0.74,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "steps",
+          "outcome": "hrv",
+          "lag": 2,
+          "n": 16,
+          "rho": -0.11,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "steps",
+          "outcome": "hrv",
+          "lag": 0,
+          "n": 18,
+          "rho": -0.08,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "steps",
+          "outcome": "rhr_min",
+          "lag": 1,
+          "n": 17,
+          "rho": 0.26,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "steps",
+          "outcome": "rhr_min",
+          "lag": 0,
+          "n": 17,
+          "rho": 0.12,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "steps",
+          "outcome": "temp",
+          "lag": 1,
+          "n": 16,
+          "rho": 0.34,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "steps",
+          "outcome": "temp",
+          "lag": 2,
+          "n": 14,
+          "rho": 0.2,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "steps",
+          "outcome": "readiness",
+          "lag": 1,
+          "n": 15,
+          "rho": -0.42,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "steps",
+          "outcome": "lat_min",
+          "lag": 1,
+          "n": 14,
+          "rho": 0.5,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "steps",
+          "outcome": "lat_min",
+          "lag": 2,
+          "n": 12,
+          "rho": 0.3,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "steps",
+          "outcome": "night_h",
+          "lag": 1,
+          "n": 13,
+          "rho": 0.58,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "steps",
+          "outcome": "stress_high_min",
+          "lag": 1,
+          "n": 18,
+          "rho": -0.66,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "steps",
+          "outcome": "stress_high_min",
+          "lag": 2,
+          "n": 16,
+          "rho": -0.4,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "active_min",
+          "outcome": "hrv",
+          "lag": 1,
+          "n": 17,
+          "rho": 0.42,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "active_min",
+          "outcome": "hrv",
+          "lag": 0,
+          "n": 17,
+          "rho": 0.19,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "active_min",
+          "outcome": "rhr_min",
+          "lag": 1,
+          "n": 16,
+          "rho": 0.5,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "active_min",
+          "outcome": "rhr_min",
+          "lag": 2,
+          "n": 14,
+          "rho": 0.3,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "active_min",
+          "outcome": "rhr_min",
+          "lag": 0,
+          "n": 16,
+          "rho": 0.23,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "active_min",
+          "outcome": "temp",
+          "lag": 1,
+          "n": 15,
+          "rho": -0.58,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "active_min",
+          "outcome": "readiness",
+          "lag": 1,
+          "n": 14,
+          "rho": 0.66,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "active_min",
+          "outcome": "readiness",
+          "lag": 2,
+          "n": 12,
+          "rho": 0.4,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "active_min",
+          "outcome": "lat_min",
+          "lag": 1,
+          "n": 13,
+          "rho": 0.18,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "active_min",
+          "outcome": "night_h",
+          "lag": 1,
+          "n": 18,
+          "rho": -0.26,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "active_min",
+          "outcome": "night_h",
+          "lag": 2,
+          "n": 16,
+          "rho": -0.16,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "active_min",
+          "outcome": "stress_high_min",
+          "lag": 1,
+          "n": 17,
+          "rho": 0.34,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "sed_min",
+          "outcome": "hrv",
+          "lag": 1,
+          "n": 16,
+          "rho": 0.66,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "sed_min",
+          "outcome": "hrv",
+          "lag": 2,
+          "n": 14,
+          "rho": 0.4,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "sed_min",
+          "outcome": "hrv",
+          "lag": 0,
+          "n": 16,
+          "rho": 0.3,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "sed_min",
+          "outcome": "rhr_min",
+          "lag": 1,
+          "n": 15,
+          "rho": -0.18,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "sed_min",
+          "outcome": "rhr_min",
+          "lag": 0,
+          "n": 15,
+          "rho": -0.08,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "sed_min",
+          "outcome": "temp",
+          "lag": 1,
+          "n": 14,
+          "rho": 0.26,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "sed_min",
+          "outcome": "temp",
+          "lag": 2,
+          "n": 12,
+          "rho": 0.16,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "sed_min",
+          "outcome": "readiness",
+          "lag": 1,
+          "n": 13,
+          "rho": 0.34,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "sed_min",
+          "outcome": "lat_min",
+          "lag": 1,
+          "n": 18,
+          "rho": -0.42,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "sed_min",
+          "outcome": "lat_min",
+          "lag": 2,
+          "n": 16,
+          "rho": -0.25,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "sed_min",
+          "outcome": "night_h",
+          "lag": 1,
+          "n": 17,
+          "rho": 0.5,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "sed_min",
+          "outcome": "stress_high_min",
+          "lag": 1,
+          "n": 16,
+          "rho": 0.58,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "sed_min",
+          "outcome": "stress_high_min",
+          "lag": 2,
+          "n": 14,
+          "rho": 0.35,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "stress_high_min",
+          "outcome": "hrv",
+          "lag": 1,
+          "n": 15,
+          "rho": -0.34,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "stress_high_min",
+          "outcome": "hrv",
+          "lag": 0,
+          "n": 15,
+          "rho": -0.15,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "stress_high_min",
+          "outcome": "rhr_min",
+          "lag": 1,
+          "n": 14,
+          "rho": 0.42,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "stress_high_min",
+          "outcome": "rhr_min",
+          "lag": 2,
+          "n": 12,
+          "rho": 0.25,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "stress_high_min",
+          "outcome": "rhr_min",
+          "lag": 0,
+          "n": 14,
+          "rho": 0.19,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "stress_high_min",
+          "outcome": "temp",
+          "lag": 1,
+          "n": 8,
+          "rho": null,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "stress_high_min",
+          "outcome": "readiness",
+          "lag": 1,
+          "n": 18,
+          "rho": -0.58,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "stress_high_min",
+          "outcome": "readiness",
+          "lag": 2,
+          "n": 16,
+          "rho": -0.35,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "stress_high_min",
+          "outcome": "lat_min",
+          "lag": 1,
+          "n": 17,
+          "rho": 0.66,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "stress_high_min",
+          "outcome": "night_h",
+          "lag": 1,
+          "n": 16,
+          "rho": 0.18,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "stress_high_min",
+          "outcome": "night_h",
+          "lag": 2,
+          "n": 14,
+          "rho": 0.11,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "stress_high_min",
+          "outcome": "stress_high_min",
+          "lag": 1,
+          "n": 15,
+          "rho": -0.26,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "recovery_high_min",
+          "outcome": "hrv",
+          "lag": 1,
+          "n": 14,
+          "rho": 0.58,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "recovery_high_min",
+          "outcome": "hrv",
+          "lag": 2,
+          "n": 12,
+          "rho": 0.35,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "recovery_high_min",
+          "outcome": "rhr_min",
+          "lag": 1,
+          "n": 13,
+          "rho": 0.66,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "recovery_high_min",
+          "outcome": "temp",
+          "lag": 1,
+          "n": 18,
+          "rho": -0.18,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "recovery_high_min",
+          "outcome": "temp",
+          "lag": 2,
+          "n": 16,
+          "rho": -0.11,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "recovery_high_min",
+          "outcome": "readiness",
+          "lag": 1,
+          "n": 17,
+          "rho": 0.26,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "recovery_high_min",
+          "outcome": "lat_min",
+          "lag": 1,
+          "n": 16,
+          "rho": 0.34,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "recovery_high_min",
+          "outcome": "lat_min",
+          "lag": 2,
+          "n": 14,
+          "rho": 0.2,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "recovery_high_min",
+          "outcome": "night_h",
+          "lag": 1,
+          "n": 15,
+          "rho": -0.42,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "recovery_high_min",
+          "outcome": "stress_high_min",
+          "lag": 1,
+          "n": 14,
+          "rho": 0.5,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "recovery_high_min",
+          "outcome": "stress_high_min",
+          "lag": 2,
+          "n": 12,
+          "rho": 0.3,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "stress_bal",
+          "outcome": "hrv",
+          "lag": 1,
+          "n": 13,
+          "rho": 0.26,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "stress_bal",
+          "outcome": "rhr_min",
+          "lag": 1,
+          "n": 18,
+          "rho": -0.34,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "stress_bal",
+          "outcome": "rhr_min",
+          "lag": 2,
+          "n": 16,
+          "rho": -0.2,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "stress_bal",
+          "outcome": "temp",
+          "lag": 1,
+          "n": 17,
+          "rho": 0.42,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "stress_bal",
+          "outcome": "readiness",
+          "lag": 2,
+          "n": 14,
+          "rho": 0.3,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "stress_bal",
+          "outcome": "lat_min",
+          "lag": 1,
+          "n": 15,
+          "rho": -0.58,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "stress_bal",
+          "outcome": "night_h",
+          "lag": 1,
+          "n": 14,
+          "rho": 0.66,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "stress_bal",
+          "outcome": "night_h",
+          "lag": 2,
+          "n": 12,
+          "rho": 0.4,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "stress_bal",
+          "outcome": "stress_high_min",
+          "lag": 1,
+          "n": 13,
+          "rho": 0.18,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "nap_h",
+          "outcome": "hrv",
+          "lag": 1,
+          "n": 18,
+          "rho": -0.5,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "nap_h",
+          "outcome": "hrv",
+          "lag": 2,
+          "n": 16,
+          "rho": -0.3,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "nap_h",
+          "outcome": "rhr_min",
+          "lag": 1,
+          "n": 17,
+          "rho": 0.58,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "nap_h",
+          "outcome": "temp",
+          "lag": 2,
+          "n": 14,
+          "rho": 0.4,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "nap_h",
+          "outcome": "readiness",
+          "lag": 1,
+          "n": 15,
+          "rho": -0.18,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "nap_h",
+          "outcome": "lat_min",
+          "lag": 1,
+          "n": 14,
+          "rho": 0.26,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "nap_h",
+          "outcome": "lat_min",
+          "lag": 2,
+          "n": 12,
+          "rho": 0.16,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "nap_h",
+          "outcome": "night_h",
+          "lag": 1,
+          "n": 4,
+          "rho": 0.48,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "nap_h",
+          "outcome": "stress_high_min",
+          "lag": 1,
+          "n": 18,
+          "rho": -0.42,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "nap_h",
+          "outcome": "stress_high_min",
+          "lag": 2,
+          "n": 16,
+          "rho": -0.25,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        }
+      ]
+    }
+  ]
+}
