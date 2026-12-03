@@ -124,8 +124,27 @@ fun weeklyMeans(values: List<Float?>): List<Float?> {
 }
 
 /** A detail this part can open. */
-fun detailReady(type: String): Boolean =
-    type == "line" || type == "columns" || type == "scatter" || type == "stacked" || type == "bars"
+fun detailReady(type: String): Boolean = type == "line" || type == "columns" ||
+    type == "scatter" || type == "stacked" || type == "bars" || type == "heatmap"
+
+data class LagSlotView(val word: String, val paired: Boolean, val rho: Float?, val n: Int)
+
+fun strongestLagPair(cells: List<lab.oura.app.snapshot.LagCell>): Pair<String, String>? {
+    val best = cells.filter { it.rho != null }.maxByOrNull { abs(it.rho ?: 0f) } ?: return null
+    return best.predictor to best.outcome
+}
+
+fun lagSlots(
+    cells: List<lab.oura.app.snapshot.LagCell>,
+    predictor: String,
+    outcome: String,
+): List<LagSlotView> {
+    val words = listOf("same day", "next day", "2 days later")
+    return words.mapIndexed { lag, word ->
+        val cell = cells.find { it.predictor == predictor && it.outcome == outcome && it.lag == lag }
+        LagSlotView(word, cell != null, cell?.rho, cell?.n ?: 0)
+    }
+}
 
 /** Phone and cover show 7 nights. Wider details show 28 while each column stays at least size.column-min. */
 fun stackedDetailNights(canvas: DetailCanvas, nights: Int, plotWidth: Float): Int {

@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -100,7 +102,39 @@ private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas, onOpenDetail: (Str
                 ),
             )
         }
-        tiles.forEachIndexed { index, slot ->
+        val trayScroll = rememberScrollState()
+        if (canvas == TrayCanvas.LANDSCAPE) {
+            val extra = (snapshot.blocks.size - 3).coerceAtLeast(0)
+            Box(Modifier.width(466.trayDp()).fillMaxHeight().verticalScroll(trayScroll)) {
+                Box(Modifier.fillMaxWidth().height((704 + extra * 217).trayDp())) {
+                    tiles.forEachIndexed { index, slot ->
+                        if (slot.role == "detail") return@forEachIndexed
+                        placeTrayTile(snapshot, canvas, slot, snapshot.blocks.getOrNull(index), index, selectedId, onOpenDetail) {
+                            selectedId = it
+                        }
+                    }
+                    snapshot.blocks.drop(3).forEachIndexed { index, block ->
+                        val y = 720 + index * 217
+                        placeTrayTile(
+                            snapshot,
+                            canvas,
+                            TraySlot("cell", 24, y, 418, 201),
+                            block,
+                            index + 4,
+                            selectedId,
+                            onOpenDetail,
+                        ) { selectedId = it }
+                    }
+                }
+            }
+            tiles.forEachIndexed { index, slot ->
+                if (slot.role != "detail") return@forEachIndexed
+                placeTrayTile(snapshot, canvas, slot, snapshot.blocks.getOrNull(index), index, selectedId, onOpenDetail) {
+                    selectedId = it
+                }
+            }
+        }
+        if (canvas != TrayCanvas.LANDSCAPE) tiles.forEachIndexed { index, slot ->
             val block = snapshot.blocks.getOrNull(index)
             val frame = Modifier
                 .offset(slot.x.trayDp(), slot.y.trayDp())
@@ -155,6 +189,59 @@ private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas, onOpenDetail: (Str
                 modifier = Modifier.offset(note.x.trayDp(), note.y.trayDp()).width(note.w.trayDp()),
             )
         }
+    }
+}
+
+@Composable
+private fun placeTrayTile(
+    snapshot: Snapshot,
+    canvas: TrayCanvas,
+    slot: TraySlot,
+    block: ChartBlock?,
+    index: Int,
+    selectedId: String,
+    onOpenDetail: (String) -> Unit,
+    onSelect: (String) -> Unit,
+) {
+    val frame = Modifier
+        .offset(slot.x.trayDp(), slot.y.trayDp())
+        .size(slot.w.trayDp(), slot.h.trayDp())
+        .testTag("tile-$index")
+    val open = block?.takeIf { detailReady(it.type) }?.let { ready ->
+        Modifier.pointerInput(ready.id, canvas, selectedId) {
+            detectTapGestures {
+                if (canvas == TrayCanvas.LANDSCAPE) {
+                    if (ready.id != selectedId) onSelect(ready.id)
+                } else {
+                    onOpenDetail(ready.id)
+                }
+            }
+        }
+    } ?: Modifier
+    when {
+        slot.role == "detail" -> {
+            val selected = snapshot.blocks.firstOrNull { it.id == selectedId } ?: snapshot.blocks.first()
+            DetailScreen(
+                block = selected,
+                verdict = snapshot.verdict.line,
+                widthDp = 933,
+                stale = snapshot.stale,
+                onBack = { onSelect(snapshot.blocks.firstOrNull()?.id.orEmpty()) },
+                backLabel = labelFor(snapshot.blocks.firstOrNull()?.id.orEmpty()),
+                modifier = frame,
+            )
+        }
+        canvas == TrayCanvas.PORTRAIT && slot.role == "hero" -> PortraitHero(block, frame.then(open))
+        else -> Tile(
+            block,
+            frame.then(open),
+            selected = canvas == TrayCanvas.LANDSCAPE && block?.id == selectedId,
+            stacked = slot.w <= 160,
+            hero = slot.role == "hero",
+            sparkline = slot.role == "cell",
+            oneByOne = slot.role == "cell",
+            chartTag = "chart-$index",
+        )
     }
 }
 

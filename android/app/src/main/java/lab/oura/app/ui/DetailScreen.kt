@@ -39,6 +39,10 @@ import lab.oura.app.chart.ChartBody
 import lab.oura.app.chart.ColumnsFootprint
 import lab.oura.app.chart.DetailPlot
 import lab.oura.app.chart.groupForest
+import lab.oura.app.chart.LagSlotView
+import lab.oura.app.chart.lagLabel
+import lab.oura.app.chart.lagSlots
+import lab.oura.app.chart.strongestLagPair
 import lab.oura.app.chart.layoutSlope
 import lab.oura.app.chart.stackedDetailNights
 import lab.oura.app.chart.HeaderSignalChip
@@ -77,6 +81,8 @@ fun DetailScreen(
     val empty = detailEmpty(block)
     var range by rememberSaveable(block.id) { mutableStateOf("1 mo") }
     var outcome by rememberSaveable(block.id) { mutableStateOf("All") }
+    val lagOutcomes = block.cells.map { it.outcome }.distinct()
+    val lagPair = strongestLagPair(block.cells)
     val forestGroups = if (block.type == "bars") groupForest(block.tests) else emptyList()
     val forestShown = if (outcome == "All") forestGroups else forestGroups.filter { it.first == outcome }
     val source = detailSeries(block)
@@ -151,6 +157,14 @@ fun DetailScreen(
                 ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) { outcome = it }
             }
         }
+        if (!empty && !metrics.controlInTopBar && block.type == "heatmap" && canvas != DetailCanvas.PORTRAIT && lagOutcomes.isNotEmpty()) {
+            Spacer(Modifier.height(OuraLabSpace.S))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                ControlPill(listOf("All") + lagOutcomes.map { lagLabel(it, true) }, if (outcome == "All") "All" else lagLabel(outcome, true)) { picked ->
+                    outcome = if (picked == "All") "All" else lagOutcomes.first { lagLabel(it, true) == picked }
+                }
+            }
+        }
         if (!empty && !metrics.controlInTopBar && numbered) {
             Spacer(Modifier.height(OuraLabSpace.S))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
@@ -199,7 +213,12 @@ fun DetailScreen(
             } else if (block.type == "line" || block.type == "columns") {
                 DetailPlot(shown, hero, Modifier.fillMaxSize())
             } else {
-                ChartBody(shown, Modifier.fillMaxSize(), hero = false, sparkline = false, footprint = ColumnsFootprint.DETAIL)
+                val chartBlock = if (block.type == "heatmap" && outcome != "All") {
+                    shown.copy(cells = shown.cells.filter { it.outcome == outcome })
+                } else {
+                    shown
+                }
+                ChartBody(chartBlock, Modifier.fillMaxSize(), hero = false, sparkline = false, footprint = ColumnsFootprint.DETAIL)
             }
         }
         if (canvas == DetailCanvas.PORTRAIT) {
@@ -225,6 +244,12 @@ fun DetailScreen(
             val focus = forestShown.first().second.first()
             Spacer(Modifier.height(OuraLabSpace.Gutter))
             ForestFocusTile(focus)
+        }
+        if (!empty && block.type == "heatmap" && lagPair != null) {
+            Spacer(Modifier.height(OuraLabSpace.Gutter))
+            LagPairTile(lagSlots(block.cells, lagPair.first, lagPair.second))
+            Spacer(Modifier.height(OuraLabSpace.Gutter))
+            LagKeyTile()
         }
         if (!empty && block.type == "stacked") {
             Spacer(Modifier.height(OuraLabSpace.Gutter))
@@ -418,6 +443,7 @@ private fun detailNote(hero: Boolean, block: ChartBlock): String = when {
     block.type == "scatter" -> "The line runs through the mean of the points. The band spans the likely weekly slopes."
     block.type == "stacked" -> "Each column is one night split into four bands. The contract has no total, so none is shown."
     block.type == "bars" -> "Associations, not causes. Each dot compares nights with and without a habit; the line is its 80% interval."
+    block.type == "heatmap" -> "Together: both were higher on the same pairs of days. Stone size is strength. Not a cause."
     else -> "Dots are single nights. The line is the 7-night mean."
 }
 
@@ -521,6 +547,52 @@ private fun ForestFocusTile(row: ForestTest) {
         PebbleCount(row.nWith, colors.moss)
         BasicText("Nights without", style = type.micro.copy(color = colors.ink3))
         PebbleCount(row.nWithout, colors.ink3)
+    }
+}
+
+@Composable
+private fun LagPairTile(slots: List<LagSlotView>) {
+    val colors = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(OuraLabRadius.Tile))
+            .background(colors.tile)
+            .border(OuraLabStroke.Hairline, colors.hairline, RoundedCornerShape(OuraLabRadius.Tile))
+            .padding(OuraLabSpace.TilePadding)
+            .testTag("detail-lag-pair"),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            slots.forEach { slot ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    BasicText(slot.word, style = type.micro.copy(color = colors.ink3))
+                    BasicText(
+                        if (!slot.paired) "not paired" else slot.rho?.let { formatMark(it) } ?: "n ${slot.n}",
+                        style = type.label.copy(color = colors.ink),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LagKeyTile() {
+    val colors = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(OuraLabRadius.Tile))
+            .background(colors.tile)
+            .border(OuraLabStroke.Hairline, colors.hairline, RoundedCornerShape(OuraLabRadius.Tile))
+            .padding(OuraLabSpace.TilePadding)
+            .testTag("detail-lag-key"),
+    ) {
+        BasicText("together", style = type.micro.copy(color = colors.moss))
+        BasicText("opposite", style = type.micro.copy(color = colors.clay))
+        BasicText("stronger", style = type.micro.copy(color = colors.ink2))
     }
 }
 

@@ -13,7 +13,9 @@ import lab.oura.app.chart.detailMetrics
 import lab.oura.app.chart.detailPlotHeight
 import lab.oura.app.chart.detailRangeCount
 import lab.oura.app.chart.detailReady
+import lab.oura.app.chart.lagSlots
 import lab.oura.app.chart.orderForest
+import lab.oura.app.snapshot.LagCell
 import lab.oura.app.snapshot.ForestTest
 import lab.oura.app.chart.detailTicks
 import lab.oura.app.chart.stackedDetailNights
@@ -91,7 +93,7 @@ class DetailLayoutTest {
         assertTrue(detailReady("scatter"))
         assertTrue(detailReady("stacked"))
         assertTrue(detailReady("bars"))
-        assertFalse(detailReady("heatmap"))
+        assertTrue(detailReady("heatmap"))
     }
 
     @Test
@@ -127,6 +129,17 @@ class DetailLayoutTest {
         assertTrue(separation(placed, point) >= 8f)
         assertTrue(placed.top >= 32f)
         assertTrue(placed.bottom <= 220f)
+    }
+
+    @Test
+    fun anUnpairedLagStaysBlank() {
+        val cells = listOf(
+            LagCell(predictor = "steps", outcome = "hrv", lag = 0, n = 12, rho = 0.4f),
+            LagCell(predictor = "steps", outcome = "hrv", lag = 2, n = 12, rho = -0.2f),
+        )
+        val slots = lagSlots(cells, "steps", "hrv")
+        assertEquals(listOf(true, false, true), slots.map { it.paired })
+        assertEquals("not paired", if (slots[1].paired) "paired" else "not paired")
     }
 
     @Test
