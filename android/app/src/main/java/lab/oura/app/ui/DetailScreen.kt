@@ -38,6 +38,7 @@ import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
@@ -49,7 +50,9 @@ import lab.oura.app.chart.ChartBody
 import lab.oura.app.chart.calloutLeft
 import lab.oura.app.chart.columnsCallout
 import lab.oura.app.chart.forestCallout
-import lab.oura.app.chart.lagCallout
+import lab.oura.app.chart.lagHitIndex
+import lab.oura.app.chart.lagReadout
+import lab.oura.app.chart.lagReferenceIndex
 import lab.oura.app.chart.lineCallout
 import lab.oura.app.chart.markCenter
 import lab.oura.app.chart.referenceReadoutIndex
@@ -133,7 +136,6 @@ fun DetailScreen(
     var range by rememberSaveable(block.id) { mutableStateOf("1 mo") }
     var outcome by rememberSaveable(block.id) { mutableStateOf("All") }
     val lagOutcomes = block.cells.map { it.outcome }.distinct()
-    val lagPair = strongestLagPair(block.cells)
     val forestGroups = if (block.type == "bars") groupForest(block.tests) else emptyList()
     val forestShown = if (outcome == "All") forestGroups else forestGroups.filter { it.first == outcome }
     val source = detailSeries(block)
@@ -145,6 +147,12 @@ fun DetailScreen(
     val shown = if (block.type == "stacked") stackedBlock(block, stackedNights) else rangedBlock(block, count)
     var readout by remember(block.id, previewReadout, shown.days.size, range) {
         mutableStateOf(if (previewReadout) previewIndex(shown) else null)
+    }
+    val tappedLag = readout?.let { block.cells.getOrNull(it) }
+    val lagPair = if (block.type == "heatmap" && tappedLag != null) {
+        tappedLag.predictor to tappedLag.outcome
+    } else {
+        strongestLagPair(block.cells)
     }
     val last = source.lastOrNull { it != null }
     val held = maxOf(backPreview, gesture)
@@ -182,7 +190,10 @@ fun DetailScreen(
             )
             if (metrics.controlInTopBar && !empty && block.type == "bars" && forestGroups.isNotEmpty()) {
                 Spacer(Modifier.weight(1f))
-                ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) { outcome = it }
+                ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) {
+                    outcome = it
+                    readout = null
+                }
             } else if (metrics.controlInTopBar && !empty && !early && !low && showsRange(block)) {
                 Spacer(Modifier.weight(1f))
                 ControlPill(listOf("1 wk", "1 mo"), range) {
@@ -223,7 +234,10 @@ fun DetailScreen(
         if (!empty && !metrics.controlInTopBar && block.type == "bars" && forestGroups.isNotEmpty()) {
             Spacer(Modifier.height(OuraLabSpace.S))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) { outcome = it }
+                ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) {
+                    outcome = it
+                    readout = null
+                }
             }
         }
         if (!empty && !metrics.controlInTopBar && block.type == "heatmap" && canvas != DetailCanvas.PORTRAIT && lagOutcomes.isNotEmpty()) {
@@ -231,6 +245,7 @@ fun DetailScreen(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 ControlPill(listOf("All") + lagOutcomes.map { lagLabel(it, true) }, if (outcome == "All") "All" else lagLabel(outcome, true)) { picked ->
                     outcome = if (picked == "All") "All" else lagOutcomes.first { lagLabel(it, true) == picked }
+                    readout = null
                 }
             }
         }
@@ -244,7 +259,10 @@ fun DetailScreen(
                     }
                 }
                 if (block.type == "bars" && forestGroups.isNotEmpty()) {
-                    ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) { outcome = it }
+                    ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) {
+                    outcome = it
+                    readout = null
+                }
                 } else if (!early && !low && showsRange(block)) {
                     ControlPill(listOf("1 wk", "1 mo"), range) {
                         range = it
@@ -284,14 +302,42 @@ fun DetailScreen(
                 .border(OuraLabStroke.Hairline, colors.hairline, RoundedCornerShape(OuraLabRadius.Tile))
                 .padding(OuraLabSpace.TilePadding)
                 .testTag("detail-chart")
-                .pointerInput(block.id, shown) {
+                .pointerInput(block.id, shown, outcome) {
                     detectTapGestures { offset ->
-                        readout = snapToIndex(offset.x, seriesCount(shown), 0f, size.width.toFloat())
+                        readout = if (block.type == "heatmap") {
+                            lagReadoutAt(
+                                shown,
+                                outcome,
+                                offset.x,
+                                offset.y,
+                                size.width.toFloat(),
+                                size.height.toFloat(),
+                                readout != null,
+                                type.micro.fontSize.value,
+                                type.micro.lineHeight.value,
+                            )
+                        } else {
+                            snapToIndex(offset.x, seriesCount(shown), 0f, size.width.toFloat())
+                        }
                     }
                 }
-                .pointerInput(block.id) {
+                .pointerInput(block.id, shown, outcome) {
                     detectHorizontalDragGestures { change, _ ->
-                        readout = snapToIndex(change.position.x, seriesCount(shown), 0f, size.width.toFloat())
+                        readout = if (block.type == "heatmap") {
+                            lagReadoutAt(
+                                shown,
+                                outcome,
+                                change.position.x,
+                                change.position.y,
+                                size.width.toFloat(),
+                                size.height.toFloat(),
+                                readout != null,
+                                type.micro.fontSize.value,
+                                type.micro.lineHeight.value,
+                            )
+                        } else {
+                            snapToIndex(change.position.x, seriesCount(shown), 0f, size.width.toFloat())
+                        }
                     }
                 },
         ) {
@@ -403,6 +449,41 @@ private fun CalloutChip(
     )
 }
 
+private fun Density.lagReadoutAt(
+    block: ChartBlock,
+    outcome: String,
+    xPx: Float,
+    yPx: Float,
+    widthPx: Float,
+    heightPx: Float,
+    lane: Boolean,
+    fontSize: Float,
+    labelLine: Float,
+): Int? {
+    val lanePx = if (lane) OuraLabSpace.S3xl.toPx() else 0f
+    val x = xPx / density
+    val y = (yPx - lanePx) / density
+    if (y < 0f) return null
+    val drawn = if (outcome == "All") block.cells else block.cells.filter { it.outcome == outcome }
+    val width = widthPx / density
+    val height = (heightPx - lanePx) / density
+    val variant = if (width >= 480f) LagVariant.MATRIX else LagVariant.FULL_STRIP
+    val model = layoutLagMap(
+        cells = drawn.map { LagInput(it.predictor, it.outcome, it.lag, it.n, it.rho, it.early) },
+        width = width,
+        height = height,
+        variant = variant,
+        fontSize = fontSize,
+        labelLine = labelLine,
+        well = OuraLabSpace.S2xl.value,
+        gap = OuraLabSpace.Xs.value,
+        pebble = OuraLabStroke.Pebble.value,
+        inset = OuraLabSpace.S2xs.value,
+        floorDiameter = OuraLabSpace.S.value,
+    )
+    return lagHitIndex(block.cells, model.wells, x, y)
+}
+
 private fun seriesCount(block: ChartBlock): Int = when (block.type) {
     "scatter" -> block.kg.size
     "stacked" -> block.series.firstOrNull()?.values?.size ?: 0
@@ -417,6 +498,7 @@ private fun previewIndex(block: ChartBlock): Int = when (block.type) {
     "bars" -> groupForest(block.tests).flatMap { it.second }
         .indexOfFirst { it.exposure == "habit-a" && it.outcome == "index" }
         .let { if (it < 0) 0 else it }
+    "heatmap" -> lagReferenceIndex(block.cells)
     else -> referenceReadoutIndex(block.type, seriesCount(block))
 }
 
@@ -432,9 +514,7 @@ private fun calloutFor(block: ChartBlock, index: Int): String? {
         "bars" -> groupForest(block.tests).flatMap { it.second }.getOrNull(index)?.let {
             forestCallout(it.g, it.ciLow, it.ciHigh, it.nWith, it.nWithout)
         }
-        "heatmap" -> block.cells.find { it.predictor == "steps" && it.outcome == "hrv" && it.lag == 1 }?.rho?.let {
-            lagCallout("next day", it, block.cells.first { cell -> cell.predictor == "steps" && cell.outcome == "hrv" && cell.lag == 1 }.n)
-        }
+        "heatmap" -> block.cells.getOrNull(index)?.let { lagReadout(it) }
         else -> {
             val mean = rollingMean(block.index).getOrNull(index)
             lineCallout(day, block.index.getOrNull(index), mean)
