@@ -275,6 +275,45 @@
             "alpha": 0.55
           }
         },
+        "early-region": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.3843,
+              0.3647,
+              0.3333
+            ],
+            "hex": "#625d55",
+            "alpha": 0.28
+          }
+        },
+        "raw-point": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.3843,
+              0.3647,
+              0.3333
+            ],
+            "hex": "#625d55",
+            "alpha": 0.55
+          }
+        },
+        "weekend-hatch": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.3843,
+              0.3647,
+              0.3333
+            ],
+            "hex": "#625d55",
+            "alpha": 0.6
+          }
+        },
         "band": {
           "$type": "color",
           "$value": {
@@ -601,6 +640,45 @@
             ],
             "hex": "#9dae92",
             "alpha": 0.55
+          }
+        },
+        "early-region": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.6039,
+              0.5804,
+              0.5333
+            ],
+            "hex": "#9a9488",
+            "alpha": 0.28
+          }
+        },
+        "raw-point": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.6039,
+              0.5804,
+              0.5333
+            ],
+            "hex": "#9a9488",
+            "alpha": 0.55
+          }
+        },
+        "weekend-hatch": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.6039,
+              0.5804,
+              0.5333
+            ],
+            "hex": "#9a9488",
+            "alpha": 0.6
           }
         },
         "band": {
@@ -1928,6 +2006,22 @@
           }
         }
       }
+    },
+    "plot-aspect": {
+      "detail": {
+        "compact": {
+          "$type": "number",
+          "$value": 1.8
+        },
+        "medium": {
+          "$type": "number",
+          "$value": 2.2
+        },
+        "expanded": {
+          "$type": "number",
+          "$value": 2.0
+        }
+      }
     }
   },
   "radius": {
@@ -2091,6 +2185,19 @@
       "$type": "dimension",
       "$value": {
         "value": 4,
+        "unit": "px"
+      }
+    },
+    "selected": {
+      "$type": "dimension",
+      "$value": "{stroke.data-secondary}"
+    }
+  },
+  "size": {
+    "column-min": {
+      "$type": "dimension",
+      "$value": {
+        "value": 10,
         "unit": "px"
       }
     }

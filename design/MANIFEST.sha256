@@ -101,4 +101,4 @@ b49fedb6f3a2ff9b43e13351888641505dc8e5f300941e597eecbc3f52ba357b  fonts/Schibste
 0ed3da947a52b7122b0c41e9786180f73581f0759d7466e350d6d7de2ddbaed2  fonts/ShipporiMincho-Medium-latin.ttf
 b16cb46da883fa4d2588c841fc2cb7fdde06d20b45eddc87812981b46221ad47  fonts/ShipporiMincho-Regular-latin.ttf
 9f23bbe18fdba60abcb96e20798275a1595fe36e801b87d6b65d16b40fe19a46  fonts/ShipporiMincho-SemiBold-latin.ttf
-309d3ba547c0640423ee1e9c0820d52324e4dff6efc0f0b40f11cd3e38bfafaf  ../android/app/src/main/java/lab/oura/design/OuraLabTokens.kt
+7e13fd1b2952d082947c589c7b559b12a8179a2a84960d310ef0ced21efed582  ../android/app/src/main/java/lab/oura/design/OuraLabTokens.kt

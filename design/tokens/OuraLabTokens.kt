@@ -42,6 +42,12 @@ object OuraLabLightColors {
     val Scrim = Color(0xFF2B2A27).copy(alpha = 0.36f)
     val Band = Moss.copy(alpha = 0.18f)
     val BaseBand = Ink.copy(alpha = 0.05f)
+    val EarlyRegion = Ink3.copy(alpha = 0.28f)
+    val RawPoint = Ink3.copy(alpha = 0.55f)
+    val WeekendHatch = Ink3.copy(alpha = 0.6f)
+    val Push = Moss
+    val Hold = Indigo
+    val Recover = Clay
 }
 
 object OuraLabDarkColors {
@@ -65,6 +71,12 @@ object OuraLabDarkColors {
     val Scrim = Color(0xFF000000).copy(alpha = 0.4f)
     val Band = Moss.copy(alpha = 0.18f)
     val BaseBand = Ink.copy(alpha = 0.07f)
+    val EarlyRegion = Ink3.copy(alpha = 0.28f)
+    val RawPoint = Ink3.copy(alpha = 0.55f)
+    val WeekendHatch = Ink3.copy(alpha = 0.6f)
+    val Push = Moss
+    val Hold = Indigo
+    val Recover = Clay
 }
 
 object OuraLabFonts {
@@ -162,6 +174,17 @@ object OuraLabStroke {
     val HatchGap = 4.dp
     val HatchWidth = 1.dp
     val Pebble = 4.dp
+    val Selected = DataSecondary
+}
+
+object OuraLabSize {
+    val ColumnMin = 10.dp
+}
+
+object OuraLabPlotAspect {
+    const val DetailCompact = 1.8f
+    const val DetailMedium = 2.2f
+    const val DetailExpanded = 2.0f
 }
 
 object OuraLabMotion {

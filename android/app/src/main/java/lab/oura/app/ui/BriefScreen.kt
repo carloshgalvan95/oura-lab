@@ -185,7 +185,7 @@ internal fun ChartTileFrame(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalOuraPalette.current
-    val stroke = if (selected) OuraLabStroke.DataSecondary else OuraLabStroke.Hairline
+    val stroke = if (selected) OuraLabStroke.Selected else OuraLabStroke.Hairline
     val strokeColor = if (selected) colors.ink else colors.hairline
     Column(
         modifier
