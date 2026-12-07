@@ -28,6 +28,9 @@ from oura_lab.stats import spearman
 
 _PERMUTATIONS = 1500
 _BOOTSTRAPS = 500
+FOREST_CI_LEVEL = 0.90
+FOREST_CI_LOW_FRACTION = (1.0 - FOREST_CI_LEVEL) / 2.0
+FOREST_CI_HIGH_FRACTION = 1.0 - (1.0 - FOREST_CI_LEVEL) / 2.0
 _SEED = 11
 _LAG_SEED = 7
 _LAG_PERMUTATIONS = 1000
@@ -443,7 +446,10 @@ def _bootstrap(
         if effect is not None:
             samples.append(effect)
     samples.sort()
-    return _percentile(samples, 0.05), _percentile(samples, 0.95)
+    return (
+        _percentile(samples, FOREST_CI_LOW_FRACTION),
+        _percentile(samples, FOREST_CI_HIGH_FRACTION),
+    )
 
 
 def _lag_draft(

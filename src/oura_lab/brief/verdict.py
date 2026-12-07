@@ -19,8 +19,8 @@ from oura_lab.validate import VERDICT_LINE_MAX, VerdictMode
 
 MetricName = Literal["hrv", "rhr_min", "temp", "readiness"]
 
-_RECOVER_AT = 0.75
-_PUSH_AT = -0.5
+RECOVER_AT = 0.75
+PUSH_AT = -0.5
 _DRIVER_Z = 1.0
 _DEBT_AT = 0.75
 _SIGNS: dict[MetricName, float] = {
@@ -85,9 +85,9 @@ def decide_verdict(
         regime, and no strong finding.
     """
     adverse = any(item.adv for item in last_anomalies)
-    if fatigue >= _RECOVER_AT or adverse:
+    if fatigue >= RECOVER_AT or adverse:
         mode: VerdictMode = "recover"
-    elif fatigue <= _PUSH_AT:
+    elif fatigue <= PUSH_AT:
         mode = "push"
     else:
         mode = "hold"
