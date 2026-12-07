@@ -196,7 +196,7 @@ private fun DrawScope.drawDetailPlot(
             }
         }
         if (!low) {
-            val mean = if (ewma.size == values.size && ewma.any { it != null }) ewma else rollingMean(values)
+            val mean = if (drawsEwma(values, ewma)) ewma else rollingMean(values)
             val dash = if (early) PathEffect.dashPathEffect(floatArrayOf(OuraLabStroke.DashOn.toPx(), OuraLabStroke.DashOff.toPx())) else null
             var previous: Offset? = null
             mean.forEachIndexed { index, value ->

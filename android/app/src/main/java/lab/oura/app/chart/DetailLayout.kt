@@ -4,12 +4,13 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import lab.oura.app.snapshot.ChartBlock
 import lab.oura.design.OuraLabPlotAspect
 import lab.oura.design.OuraLabSize
 import lab.oura.design.OuraLabSpace
 import lab.oura.design.OuraLabStroke
 
-/** Hold band from docs/chart_spec.md. Above the top is recover, below the bottom is push. */
+/** Hold band from docs/chart_spec.md. At or above the top is recover, at or below the bottom is push. */
 const val ZONE_HOLD_LOW = -0.5f
 const val ZONE_HOLD_HIGH = 0.75f
 
@@ -508,6 +509,24 @@ fun markCenter(index: Int, count: Int, left: Float, right: Float): Float {
 private fun signedMark(value: Float): String {
     val text = formatMark(value)
     return if (value > 0f && !text.startsWith("+")) "+$text" else text
+}
+
+/** True when the detail line is the server series, the same test the chart uses. */
+fun drawsEwma(index: List<Float?>, ewma: List<Float?>): Boolean =
+    ewma.size == index.size && ewma.any { it != null }
+
+/** Italic note under a detail. The line sentence matches the series that is drawn. */
+fun detailNote(hero: Boolean, block: ChartBlock): String = when {
+    hero -> "Zones are fixed bands of the index: at or above 0.75 recover, at or below -0.5 push."
+    block.type == "columns" -> "Above zero: more recovery minutes than stress minutes that day."
+    block.type == "scatter" && block.anchorDay != null && block.anchorKg != null ->
+        "The line runs through the anchor. The band spans the likely weekly slopes."
+    block.type == "scatter" -> "The line runs through the mean of the points. The band spans the likely weekly slopes."
+    block.type == "stacked" -> "Each column is one night split into four bands. The contract has no total, so none is shown."
+    block.type == "bars" -> "Associations, not causes. Each dot compares nights with and without a habit; the line is its 80% interval."
+    block.type == "heatmap" -> "Together: both were higher on the same pairs of days. Stone size is strength. Not a cause."
+    drawsEwma(block.index, block.ewma) -> "Dots are single nights. The line is a smoothed average."
+    else -> "Dots are single nights. The line is the 7-night mean."
 }
 
 fun lineCallout(day: String, value: Float?, mean: Float?, smoothed: Boolean = false): String {

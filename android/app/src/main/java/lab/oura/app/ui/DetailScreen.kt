@@ -98,6 +98,8 @@ import lab.oura.app.chart.stackedDetailNights
 import lab.oura.app.chart.HeaderSignalChip
 import lab.oura.app.chart.RakedChart
 import lab.oura.app.chart.countZones
+import lab.oura.app.chart.detailNote
+import lab.oura.app.chart.drawsEwma
 import lab.oura.app.chart.detailCanvas
 import lab.oura.app.chart.detailMetrics
 import lab.oura.app.chart.detailPlotHeight
@@ -609,7 +611,7 @@ private fun calloutFor(block: ChartBlock, index: Int): String? {
         }
         "heatmap" -> block.cells.getOrNull(index)?.let { lagReadout(it) }
         else -> {
-            val smoothed = block.ewma.size == block.index.size && block.ewma.any { it != null }
+            val smoothed = drawsEwma(block.index, block.ewma)
             val mean = if (smoothed) block.ewma.getOrNull(index) else rollingMean(block.index).getOrNull(index)
             lineCallout(day, block.index.getOrNull(index), mean, smoothed)
         }
@@ -911,19 +913,6 @@ private fun emptySentence(block: ChartBlock): String = when (block.type) {
     "bars" -> "No associations yet. Each habit needs nights with and without it."
     "heatmap" -> "No lag readings yet."
     else -> "No readings yet. The chart starts after the first night."
-}
-
-private fun detailNote(hero: Boolean, block: ChartBlock): String = when {
-    hero -> "Zones are fixed bands of the index: above 0.75 recover, below -0.5 push."
-    block.type == "columns" -> "Above zero: more recovery minutes than stress minutes that day."
-    block.type == "scatter" && block.anchorDay != null && block.anchorKg != null ->
-        "The line runs through the anchor. The band spans the likely weekly slopes."
-    block.type == "scatter" -> "The line runs through the mean of the points. The band spans the likely weekly slopes."
-    block.type == "stacked" -> "Each column is one night split into four bands. The contract has no total, so none is shown."
-    block.type == "bars" -> "Associations, not causes. Each dot compares nights with and without a habit; the line is its 80% interval."
-    block.type == "heatmap" -> "Together: both were higher on the same pairs of days. Stone size is strength. Not a cause."
-    block.ewma.isNotEmpty() -> "Dots are single nights. The line is smoothed."
-    else -> "Dots are single nights. The line is the 7-night mean."
 }
 
 @Composable

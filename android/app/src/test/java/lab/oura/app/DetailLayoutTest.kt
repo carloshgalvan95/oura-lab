@@ -15,6 +15,8 @@ import lab.oura.app.chart.placeZoneWord
 import lab.oura.app.chart.separation
 import lab.oura.app.chart.countZones
 import lab.oura.app.chart.detailCanvas
+import lab.oura.app.chart.detailNote
+import lab.oura.app.chart.drawsEwma
 import lab.oura.app.chart.detailLabelGap
 import lab.oura.app.chart.TileOrigin
 import lab.oura.app.chart.bloomClip
@@ -174,6 +176,28 @@ class DetailLayoutTest {
         val early = parseSnapshot(File("../../tests/fixtures/api/detail_derived_early.json").readText())
         val earlyLine = early.blocks.first { it.id == "series" }
         assertEquals(null, lab.oura.app.chart.baseBand(earlyLine.baseLow, earlyLine.baseHigh))
+    }
+
+    @Test
+    fun footnoteMatchesTheDrawnLine() {
+        val smoothed = "Dots are single nights. The line is a smoothed average."
+        val weekly = "Dots are single nights. The line is the 7-night mean."
+        val zones = "Zones are fixed bands of the index: at or above 0.75 recover, at or below -0.5 push."
+        listOf("detail_derived.json", "detail_long_90.json").forEach { name ->
+            val snapshot = parseSnapshot(File("../../tests/fixtures/api/$name").readText())
+            val series = snapshot.blocks.first { it.id == "series" }
+            assertFalse(drawsEwma(series.index, series.ewma))
+            assertEquals(weekly, detailNote(false, series))
+            val hero = snapshot.blocks.first { it.id == "fatigue" }
+            assertTrue(drawsEwma(hero.index, hero.ewma))
+            assertEquals(zones, detailNote(true, hero))
+            assertEquals(smoothed, detailNote(false, hero.copy(id = "series")))
+        }
+        val plain = parseSnapshot(File("../../tests/fixtures/api/normal_day.json").readText())
+            .blocks.first { it.id == "fatigue" }
+        assertFalse(drawsEwma(plain.index, plain.ewma))
+        assertEquals(weekly, detailNote(false, plain.copy(id = "series")))
+        assertEquals(zones, detailNote(true, plain))
     }
 
     @Test
