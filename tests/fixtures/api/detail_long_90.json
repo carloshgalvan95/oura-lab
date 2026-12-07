@@ -296,8 +296,8 @@
         -0.1579
       ],
       "regime": {
-        "dir": "down",
-        "i": 89
+        "dir": "up",
+        "i": 47
       },
       "hold_low": -0.5,
       "hold_high": 0.75,

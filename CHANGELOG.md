@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Fixture `regime` comes from `cusum_shift` on the present values. When that returns nothing, the key is omitted.
 - `oura-lab context` accepts tag codes up to 32 characters, stores a UUID-shaped code as a short `custom-` alias, stores a tag that does not fit as `unnamed`, and can rename codes from `tag_labels.json`. It prints the unnamed count and not the tag value.
 - The canvas template uses the host kit props: `Section` takes `heading`, `Page` requires `title`, and theme tokens are objects. CI still does not compile the template.
 - An incremental sync covers today plus the previous N days. The default of 3 is 4 calendar days.

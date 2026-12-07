@@ -21,9 +21,10 @@ For a line block with at least 14 present values in its window: the center is th
 
 The fatigue hero draws the hold band from `hold_low` and `hold_high`. The fixtures that carry a base band put it on a second, non-hero line block. The fixture floor is 0.05. That is the caller's floor, not a new universal constant.
 
-Two fixture choices are stand-ins, because the fixtures are not brief-engine output:
+Fixture `regime` calls `cusum_shift` on the present values of the line. `dir` and `i` are that result, and `i` is the day index of the onset. When `cusum_shift` returns nothing, the key is omitted.
 
-- `regime` uses the first and last present values. `dir` is `up` when the last value is at least the first, and `down` otherwise. `i` is the last present index. This is not the engine CUSUM. The snapshot shape is `{dir, i}`.
+One fixture choice remains a stand-in, because these files are not brief-engine output:
+
 - `stress_min` and `recovery_min` split a 100 minute pool around the balance value, 50 plus or minus 40 times the balance clipped to -1 and 1. A missing balance stays missing in both arrays.
 
 Weekday index 0 is Monday. `ci_level` is 0.90 on a forest block and 0.80 on a weight block. The percentile constants in the engine are named, and the numeric engine output does not change.

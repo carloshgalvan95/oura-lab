@@ -111,7 +111,7 @@
       ],
       "regime": {
         "dir": "down",
-        "i": 27
+        "i": 11
       },
       "hold_low": -0.5,
       "hold_high": 0.75,

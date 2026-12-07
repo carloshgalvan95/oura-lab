@@ -16,7 +16,6 @@ from oura_lab.brief.derived import (
     aligned_ewma,
     base_band,
     cumulative_sum,
-    endpoint_regime,
     series_modes,
     stacked_total,
     theil_sen_anchor,
@@ -24,6 +23,7 @@ from oura_lab.brief.derived import (
     window_dates,
 )
 from oura_lab.brief.effects import FOREST_CI_LEVEL
+from oura_lab.brief.indices import cusum_shift
 from oura_lab.brief.verdict import PUSH_AT, RECOVER_AT
 from oura_lab.brief.weight import WEIGHT_CI_LEVEL
 from oura_lab.validate import DEFAULT_APP_METRICS
@@ -384,6 +384,17 @@ def _minutes(balance: list[float | None]) -> tuple[list[float | None], list[floa
     return stress, recovery
 
 
+def _regime(values: list[float | None]) -> dict[str, object] | None:
+    """Map ``cusum_shift`` onto the day index. A missing night stays out of the series."""
+    present_at = [index for index, item in enumerate(values) if item is not None]
+    present = [float(values[index]) for index in present_at]
+    shift = cusum_shift(present)
+    if shift is None:
+        return None
+    direction, onset = shift
+    return {"dir": direction, "i": present_at[onset]}
+
+
 def _habit_label(exposure: str) -> str:
     letter = exposure.removeprefix("habit-")
     return f"Habit {letter.upper()}"
@@ -416,7 +427,9 @@ def _derived_blocks(
     line["unit"] = "index"
     line["caption"] = f"n {count} nights in this window."
     line["ewma"] = _nums(aligned_ewma(typed_index))
-    line["regime"] = endpoint_regime(typed_index)
+    regime = _regime(typed_index)
+    if regime is not None:
+        line["regime"] = regime
     line["hold_low"] = PUSH_AT
     line["hold_high"] = RECOVER_AT
     adverse = [False] * len(typed_index)

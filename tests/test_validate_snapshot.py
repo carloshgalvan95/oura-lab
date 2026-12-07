@@ -7,6 +7,7 @@ from pathlib import Path
 
 from tests.generate_api_fixtures import fixtures
 
+from oura_lab.brief.indices import cusum_shift
 from oura_lab.validate import Rules, validate_snapshot
 
 FIXTURES = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "api"
@@ -35,6 +36,31 @@ def test_committed_snapshots_pass() -> None:
             continue
         result = validate_snapshot(payload)
         assert result.ok, (name, [issue.message for issue in result.issues])
+
+
+def test_fixture_regime_matches_cusum() -> None:
+    """The fatigue regime is cusum_shift on the present values, or the key is absent."""
+    names = {
+        "detail_derived.json",
+        "detail_derived_early.json",
+        "detail_long_90.json",
+        "detail_sparse.json",
+    }
+    for name, payload in fixtures().items():
+        if name not in names:
+            continue
+        assert isinstance(payload, dict)
+        fatigue = _block(payload, "fatigue")
+        index = fatigue["index"]
+        assert isinstance(index, list)
+        present_at = [position for position, item in enumerate(index) if item is not None]
+        present = [float(index[position]) for position in present_at]
+        shift = cusum_shift(present)
+        if shift is None:
+            assert "regime" not in fatigue
+            continue
+        direction, onset = shift
+        assert fatigue["regime"] == {"dir": direction, "i": present_at[onset]}
 
 
 def test_old_forest_with_n_below_14_stays_valid() -> None:

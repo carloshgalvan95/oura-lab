@@ -32,7 +32,7 @@ These keys are optional inside schema version 1. A client ignores a key it does 
 
 `ewma` is aligned with `days`. `aligned_ewma` computes it. A missing night stays missing. Absent, the client does not draw a smoothed line.
 
-`regime` is `{dir, i}` or null. `dir` is `up` or `down`, and `i` is an index into `days`. The contract carries it. The design does not draw it. The fixtures use the first and last present values, not the engine CUSUM.
+`regime` is `{dir, i}` or null. `dir` is `up` or `down`, and `i` is an index into `days`. The contract carries it. The design does not draw it. Fixtures call `cusum_shift` on the present values and use that onset as `i`. When `cusum_shift` returns nothing, the key is omitted.
 
 `hold_low`, `hold_high`, and `modes` describe the hold band and one zone per night. `modes` entries are `push`, `hold`, `recover`, or null. `day_mode` uses the same edges as the verdict: recover at or above 0.75, or an adverse night, and push at or below -0.5. Absent, the client keeps the fixed hold band it already draws.
 
