@@ -359,6 +359,7 @@ private fun LandscapePane(
             backLabel = labelFor(hero?.id.orEmpty()),
             modifier = modifier,
             pane = true,
+            generatedAt = snapshot.generatedAt,
         )
     } else {
         val rise = with(androidx.compose.ui.platform.LocalDensity.current) { OuraLabSpace.Xs.roundToPx() }
@@ -380,6 +381,7 @@ private fun LandscapePane(
                 onBack = onBack,
                 backLabel = labelFor(hero?.id.orEmpty()),
                 pane = true,
+                generatedAt = snapshot.generatedAt,
             )
         }
     }

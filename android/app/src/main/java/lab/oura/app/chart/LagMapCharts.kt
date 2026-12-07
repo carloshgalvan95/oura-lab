@@ -46,6 +46,7 @@ fun LagMapChart(block: ChartBlock, modifier: Modifier, footprint: ColumnsFootpri
                 pebble = OuraLabStroke.Pebble.value,
                 inset = OuraLabSpace.S2xs.value,
                 floorDiameter = OuraLabSpace.S.value,
+                names = block.labels,
             )
             Canvas(Modifier.fillMaxSize()) {
                 drawLagMap(model, colors, measurer, type.micro, block.n)

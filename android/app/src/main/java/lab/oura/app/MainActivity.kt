@@ -94,6 +94,7 @@ private fun BriefHost() {
                     onBack = { nav.popBackStack() },
                     backLabel = "Today",
                     origin = origin,
+                    generatedAt = snapshot.generatedAt,
                 )
             }
         }
