@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Optional detail keys on the v1 snapshot, four synthetic fixtures, and `validate_snapshot`. ADR 0017 records the base band. The forest interval in the contract is 90 percent and the weight slope interval is 80 percent. The shell does not draw the new keys yet.
 - An early tile that already shows the header chip does not draw a second chip inside the chart. On a short line tile, date labels that would sit on the series are dropped.
 - A lag tap reads the tapped cell, and the across-lags tile follows that pair. Phone, cover, and portrait open by clipping from the tapped tile. The landscape pane mists. Early tiles above 1x1 use the header chip. A 1x1 cell does not.
 - A detail opens with no callout. A tap or drag snaps to a night and draws one dense-glass line in the 32 dp lane. Phone and cover use the ink-bloom and bloom-close timings. The back gesture scales the detail to 0.9 over the scrim. JVM goldens do not show the blur.
