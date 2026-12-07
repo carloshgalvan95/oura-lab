@@ -58,7 +58,7 @@ Each series may carry `label` and `unit`. `total` is aligned with `days`. `stack
 
 ### Heatmap
 
-`labels` maps a series id to a display string. `window_days` is the integer length of the window. A label key is still a JSON key, so an id that matches an Oura app field name is not used as a label key. The id stays on the cell. Absent, the client keeps the current names.
+`labels` maps a series id to a display string. `window_days` is the integer length of the window. Absent, the client keeps the current names.
 
 ## One block
 

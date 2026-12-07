@@ -656,6 +656,7 @@
         }
       ],
       "labels": {
+        "steps": "steps",
         "hrv": "hrv",
         "bed_min": "bed min",
         "lat_min": "lat min",

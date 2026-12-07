@@ -29,7 +29,7 @@ One fixture choice remains a stand-in, because these files are not brief-engine 
 
 Weekday index 0 is Monday. `ci_level` is 0.90 on a forest block and 0.80 on a weight block. The percentile constants in the engine are named, and the numeric engine output does not change.
 
-`validate_snapshot` checks the new keys. The rule that `n` below 14 requires `early` applies only to a block that carries a new key. `chart_forest_one.json` has `n` 10 and `early` false, and it stays valid. A heatmap label key is a JSON key, so a series id that matches an Oura app field name is not used as a label key. The id stays on the cell.
+`validate_snapshot` checks the new keys. The rule that `n` below 14 requires `early` applies only to a block that carries a new key. `chart_forest_one.json` has `n` 10 and `early` false, and it stays valid.
 
 ## Consequences
 

@@ -319,7 +319,7 @@ def validate_snapshot(
     issues: list[Issue] = []
     if not isinstance(document, dict) or not _string_keyed(document):
         return ValidationResult((Issue("snapshot must be a JSON object"),))
-    _walk_keys(document, metrics, issues)
+    _walk_snapshot_keys(document, metrics, issues)
     _check_generated_at(document.get("generated_at"), issues)
     _check_ranges(document.get("ranges"), issues)
     blocks = document.get("blocks")
@@ -536,6 +536,52 @@ def _walk_keys(value: object, metrics: frozenset[str], issues: list[Issue]) -> N
     elif isinstance(value, list):
         for item in value:
             _walk_keys(item, metrics, issues)
+
+
+def _walk_snapshot_keys(value: object, metrics: frozenset[str], issues: list[Issue]) -> None:
+    """Walk a snapshot. Keys inside a heatmap ``labels`` object are series ids."""
+    if isinstance(value, list):
+        for item in value:
+            _walk_snapshot_keys(item, metrics, issues)
+        return
+    if not isinstance(value, dict):
+        return
+    labels = _heatmap_label_map(value)
+    for key, item in value.items():
+        if not isinstance(key, str):
+            issues.append(Issue("brief keys must be strings"))
+        else:
+            folded = key.casefold()
+            if folded in _TABLE_KEYS:
+                issues.append(Issue(f"table-like key '{key}' is not allowed"))
+            elif folded in metrics:
+                issues.append(Issue(f"key '{key}' duplicates an Oura app field"))
+        if labels is not None and key == "labels" and item is labels:
+            _walk_heatmap_labels(item, metrics, issues)
+        else:
+            _walk_snapshot_keys(item, metrics, issues)
+
+
+def _heatmap_label_map(value: dict[object, object]) -> dict[object, object] | None:
+    if value.get("type") != "heatmap":
+        return None
+    labels = value.get("labels")
+    if isinstance(labels, dict):
+        return labels
+    return None
+
+
+def _walk_heatmap_labels(
+    labels: dict[object, object],
+    metrics: frozenset[str],
+    issues: list[Issue],
+) -> None:
+    for key, item in labels.items():
+        if not isinstance(key, str):
+            issues.append(Issue("brief keys must be strings"))
+        elif key.casefold() in _TABLE_KEYS:
+            issues.append(Issue(f"table-like key '{key}' is not allowed"))
+        _walk_snapshot_keys(item, metrics, issues)
 
 
 def _check_language(document: object, rules: Rules, issues: list[Issue]) -> None:

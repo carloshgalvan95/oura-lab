@@ -63,6 +63,21 @@ def test_fixture_regime_matches_cusum() -> None:
         assert fatigue["regime"] == {"dir": direction, "i": present_at[onset]}
 
 
+def test_heatmap_label_keeps_its_series_id() -> None:
+    """A heatmap label id is accepted. The same name on a block key is not."""
+    labeled = _derived()
+    heatmap = _block(labeled, "lagmap")
+    labels = heatmap.get("labels")
+    assert isinstance(labels, dict)
+    labels["steps"] = "steps"
+    assert validate_snapshot(labeled).ok
+
+    blocked = _derived()
+    _block(blocked, "fatigue")["steps"] = 1
+    blocked_result = validate_snapshot(blocked)
+    assert any("steps" in issue.message for issue in blocked_result.issues)
+
+
 def test_old_forest_with_n_below_14_stays_valid() -> None:
     """chart_forest_one has n 10 and early false, and it has no new key."""
     payload = fixtures()["chart_forest_one.json"]
