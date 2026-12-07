@@ -100,7 +100,9 @@ import lab.oura.app.chart.RakedChart
 import lab.oura.app.chart.countZones
 import lab.oura.app.chart.cumulativeCrossesZero
 import lab.oura.app.chart.cumulativeFigure
+import lab.oura.app.chart.detailHeading
 import lab.oura.app.chart.detailNote
+import lab.oura.app.chart.showsBlockCaption
 import lab.oura.app.chart.drawsEwma
 import lab.oura.app.chart.forestExposureLabel
 import lab.oura.app.chart.forestOutcomeLabel
@@ -295,11 +297,12 @@ fun DetailScreen(
             maxLines = 1,
         )
         Spacer(Modifier.height(OuraLabSpace.Xs))
-        val title = block.title.ifBlank { if (hero) verdict else labelFor(block.id) }
+        val title = detailHeading(hero, verdict, block.title, labelFor(block.id))
+        val showCaption = showsBlockCaption(hero, block.caption, block.n)
         val titleStyle = (if (hero) type.titleSection else type.titleScreen).copy(color = colors.ink)
         if (early && !empty) {
             BasicText(title, style = titleStyle, modifier = Modifier.fillMaxWidth())
-            if (block.caption.isNotBlank()) {
+            if (showCaption) {
                 BasicText(block.caption, style = type.caption.copy(color = colors.ink2), maxLines = 1)
             }
             Spacer(Modifier.height(OuraLabSpace.Xs))
@@ -316,7 +319,7 @@ fun DetailScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     BasicText(title, style = titleStyle, maxLines = 2)
-                    if (block.caption.isNotBlank()) {
+                    if (showCaption) {
                         BasicText(block.caption, style = type.caption.copy(color = colors.ink2), maxLines = 1)
                     }
                 }

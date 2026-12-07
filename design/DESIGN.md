@@ -300,7 +300,7 @@ Every tile opens a detail for its metric. The hero, line, columns, scatter, stac
 
 | Detail | Main chart | Side tiles |
 |---|---|---|
-| Hero | Verdict as title; hold band (-0.5 to 0.75) in `data.base-band`, zone words in the right margin. The note says at or above 0.75 recover and at or below -0.5 push. | Nights by zone (three lanes), nights |
+| Hero | Verdict as title, even when the block carries a title. A caption that only repeats n is not shown. Hold band (-0.5 to 0.75) in `data.base-band`, zone words in the right margin. The note says at or above 0.75 recover and at or below -0.5 push. | Nights by zone (three lanes), nights |
 | Line | Raw nights in `data.raw-point`, smoothed line when `ewma` is present, otherwise the 7-night mean. The note names the series that is drawn. A base band in `data.base-band` when the snapshot carries one. | Nights. "Where last night sits" when at least 5 nights are present. |
 | Columns | Moss above zero, clay below, weekend hatch. The scale is signed minutes, with a zero line. | Nights. Running total shows the last cumulative value in signed minutes, and a zero line only when the curve crosses zero. By weekday when the range is the window those keys were computed for. |
 | Scatter | Points, a trend through the anchor when the snapshot carries one, otherwise through the mean. A slope fan in `data.band`. | Weekly slope as an interval, readings |

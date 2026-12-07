@@ -619,6 +619,22 @@ fun orderSeries(series: List<lab.oura.app.snapshot.StackedSeries>, ramp: List<St
 fun seriesDisplayName(series: lab.oura.app.snapshot.StackedSeries): String =
     series.label.ifBlank { series.name }
 
+/** The hero title is the verdict. Other details use the block title, then the tile name. */
+fun detailHeading(hero: Boolean, verdict: String, blockTitle: String, fallback: String): String =
+    if (hero) verdict else blockTitle.ifBlank { fallback }
+
+/** A caption that only repeats n is not drawn on the hero. Other captions stay. */
+fun showsBlockCaption(hero: Boolean, caption: String, n: Int): Boolean {
+    if (caption.isBlank()) return false
+    if (!hero) return true
+    return !captionRepeatsCount(caption, n)
+}
+
+fun captionRepeatsCount(caption: String, n: Int): Boolean {
+    val numbers = Regex("""\d+""").findAll(caption).map { it.value }.toList()
+    return numbers.isNotEmpty() && numbers.all { it == n.toString() }
+}
+
 data class BandShare(val label: String, val percent: Int)
 
 /** Share of each band against total. Omitted when total is missing or fewer than 5 nights are present. */

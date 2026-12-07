@@ -15,7 +15,10 @@ import lab.oura.app.chart.placeZoneWord
 import lab.oura.app.chart.separation
 import lab.oura.app.chart.countZones
 import lab.oura.app.chart.detailCanvas
+import lab.oura.app.chart.captionRepeatsCount
+import lab.oura.app.chart.detailHeading
 import lab.oura.app.chart.detailNote
+import lab.oura.app.chart.showsBlockCaption
 import lab.oura.app.chart.drawsEwma
 import lab.oura.app.chart.cumulativeFigure
 import lab.oura.app.chart.forestCallout
@@ -210,6 +213,22 @@ class DetailLayoutTest {
         assertFalse(drawsEwma(plain.index, plain.ewma))
         assertEquals(weekly, detailNote(false, plain.copy(id = "series")))
         assertEquals(zones, detailNote(true, plain))
+    }
+
+    @Test
+    fun heroTitleStaysTheVerdict() {
+        val derived = parseSnapshot(File("../../tests/fixtures/api/detail_derived.json").readText())
+        val hero = derived.blocks.first { it.id == "fatigue" }
+        assertTrue(hero.title.isNotBlank())
+        assertEquals(
+            derived.verdict.line,
+            detailHeading(true, derived.verdict.line, hero.title, "Recovery"),
+        )
+        assertTrue(captionRepeatsCount(hero.caption, hero.n))
+        assertFalse(showsBlockCaption(true, hero.caption, hero.n))
+        val series = derived.blocks.first { it.id == "series" }
+        assertEquals("Series", detailHeading(false, derived.verdict.line, series.title, "series"))
+        assertTrue(showsBlockCaption(false, "n 28 nights in this window.", 28))
     }
 
     @Test

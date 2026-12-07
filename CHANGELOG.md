@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The hero detail title stays the verdict. A caption that only repeats n is not shown on the hero.
 - The line footnote says the line is a smoothed average when `ewma` is drawn, and the 7-night mean when that mean is drawn. The hero note says at or above 0.75 and at or below -0.5.
 - Fixture `stress_min`, `recovery_min`, and `balance` come from `stress_balance`. Balance is recovery minutes minus stress minutes.
 - Fixture `regime` comes from `cusum_shift` on the present values. When that returns nothing, the key is omitted.
