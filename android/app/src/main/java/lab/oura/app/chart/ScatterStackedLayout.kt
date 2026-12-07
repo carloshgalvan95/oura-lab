@@ -83,6 +83,8 @@ fun layoutScatter(
     todayIso: String? = null,
     slopeLabel: String? = null,
     showValue: Boolean = true,
+    anchorIndex: Int? = null,
+    anchorKg: Float? = null,
 ): ScatterLayout {
     val present = values.mapIndexedNotNull { index, value -> value?.let { index to it } }
     val early = earlyFlag || (n in 1 until CALIBRATION_NIGHTS)
@@ -111,7 +113,18 @@ fun layoutScatter(
     }
     val meanX = present.map { it.first.toFloat() }.average().toFloat()
     val meanY = present.map { it.second }.average().toFloat()
-    fun yAt(index: Float, weekly: Float): Float = meanY + (index - meanX) * (weekly / 7f)
+    val anchorAt = anchorIndex
+    val anchorValue = anchorKg
+    val originX: Float
+    val originY: Float
+    if (anchorAt != null && anchorValue != null && anchorAt in 0 until count) {
+        originX = anchorAt.toFloat()
+        originY = anchorValue
+    } else {
+        originX = meanX
+        originY = meanY
+    }
+    fun yAt(index: Float, weekly: Float): Float = originY + (index - originX) * (weekly / 7f)
     val domain0 = 0f
     val domain1 = (count - 1).toFloat()
     var lo = present.minOf { it.second }

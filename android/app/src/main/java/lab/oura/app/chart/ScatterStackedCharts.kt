@@ -88,6 +88,10 @@ fun ScatterChart(
                     todayIso = LocalDate.now().toString(),
                     slopeLabel = if (footprint == ColumnsFootprint.DETAIL) slopeText else null,
                     showValue = footprint != ColumnsFootprint.DETAIL,
+                    anchorIndex = block.anchorDay?.let { day ->
+                        block.days.indexOf(day).takeIf { it >= 0 && block.anchorKg != null }
+                    },
+                    anchorKg = block.anchorKg,
                 )
                 Canvas(Modifier.fillMaxSize()) {
                     drawScatter(model, colors, measurer, label, note, hero, early)

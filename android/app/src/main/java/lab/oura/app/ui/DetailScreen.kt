@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +48,9 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipPath
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +59,7 @@ import lab.oura.app.chart.DetailCanvas
 import lab.oura.app.chart.ChartBody
 import lab.oura.app.chart.calloutLeft
 import lab.oura.app.chart.columnsCallout
+import lab.oura.app.chart.columnsMinuteCallout
 import lab.oura.app.chart.forestCallout
 import lab.oura.app.chart.TileOrigin
 import lab.oura.app.chart.bloomClip
@@ -98,6 +103,11 @@ import lab.oura.app.chart.detailMetrics
 import lab.oura.app.chart.detailPlotHeight
 import lab.oura.app.chart.detailRangeCount
 import lab.oura.app.chart.formatMark
+import lab.oura.app.chart.lastNightPlace
+import lab.oura.app.chart.plotDomain
+import lab.oura.app.chart.rangeChoices
+import lab.oura.app.chart.showsDerivedWindow
+import lab.oura.app.chart.weekdayStyle
 import lab.oura.app.chart.zoneName
 import lab.oura.app.snapshot.ChartBlock
 import lab.oura.app.snapshot.ForestTest
@@ -122,6 +132,7 @@ fun DetailScreen(
     backPreview: Float = 0f,
     pane: Boolean = false,
     origin: TileOrigin? = null,
+    initialRange: String = "1 mo",
 ) {
     val haze = rememberHazeState()
     val reduced = LocalReducedMotion.current
@@ -161,7 +172,7 @@ fun DetailScreen(
     val early = block.early || (block.n in 1 until CALIBRATION_NIGHTS)
     val low = block.n in 1 until 5
     val empty = detailEmpty(block)
-    var range by rememberSaveable(block.id) { mutableStateOf("1 mo") }
+    var range by rememberSaveable(block.id, initialRange) { mutableStateOf(initialRange) }
     var outcome by rememberSaveable(block.id) { mutableStateOf("All") }
     val lagOutcomes = block.cells.map { it.outcome }.distinct()
     val forestGroups = if (block.type == "bars") groupForest(block.tests) else emptyList()
@@ -253,7 +264,7 @@ fun DetailScreen(
                 }
             } else if (metrics.controlInTopBar && !empty && !early && !low && showsRange(block)) {
                 Spacer(Modifier.weight(1f))
-                ControlPill(listOf("1 wk", "1 mo"), range) {
+                ControlPill(rangeChoices(source.size), range) {
                     range = it
                     readout = null
                 }
@@ -321,7 +332,7 @@ fun DetailScreen(
                     readout = null
                 }
                 } else if (!early && !low && showsRange(block)) {
-                    ControlPill(listOf("1 wk", "1 mo"), range) {
+                    ControlPill(rangeChoices(source.size), range) {
                         range = it
                         readout = null
                     }
@@ -443,7 +454,23 @@ fun DetailScreen(
         }
         if (!empty && !low && hero) {
             Spacer(Modifier.height(OuraLabSpace.Gutter))
-            ZoneTile(shown.index)
+            ZoneTile(shown.index, shown.modes)
+        }
+        val onWindow = !empty && !low && showsDerivedWindow(seriesCount(shown), seriesCount(block))
+        if (!empty && !low && !hero && block.type == "line") {
+            val place = lastNightPlace(shown.index)
+            if (place != null) {
+                Spacer(Modifier.height(OuraLabSpace.Gutter))
+                LastNightTile(place)
+            }
+        }
+        if (onWindow && block.type == "columns" && block.cumulative.isNotEmpty()) {
+            Spacer(Modifier.height(OuraLabSpace.Gutter))
+            RunningTotalTile(block.cumulative)
+        }
+        if (onWindow && block.type == "columns" && block.weekdayMean.size == 7 && block.weekdayN.size == 7) {
+            Spacer(Modifier.height(OuraLabSpace.Gutter))
+            WeekdayTile(block.weekdayMean, block.weekdayN)
         }
         if (!empty && block.type == "scatter" && !low && block.weeklySlope != null && block.slopeLow != null && block.slopeHigh != null) {
             Spacer(Modifier.height(OuraLabSpace.Gutter))
@@ -562,7 +589,16 @@ private fun previewIndex(block: ChartBlock): Int = when (block.type) {
 private fun calloutFor(block: ChartBlock, index: Int): String? {
     val day = shortDay(block.days.getOrNull(index))
     return when (block.type) {
-        "columns" -> columnsCallout(day, block.balance.getOrNull(index))
+        "columns" -> if (block.stressMin.isNotEmpty() || block.recoveryMin.isNotEmpty()) {
+            columnsMinuteCallout(
+                day,
+                block.balance.getOrNull(index),
+                block.stressMin.getOrNull(index),
+                block.recoveryMin.getOrNull(index),
+            )
+        } else {
+            columnsCallout(day, block.balance.getOrNull(index))
+        }
         "scatter" -> block.kg.getOrNull(index)?.let { scatterCallout(shortDay(block.days.getOrNull(index)), it) }
         "stacked" -> stackedCallout(
             day,
@@ -573,8 +609,9 @@ private fun calloutFor(block: ChartBlock, index: Int): String? {
         }
         "heatmap" -> block.cells.getOrNull(index)?.let { lagReadout(it) }
         else -> {
-            val mean = rollingMean(block.index).getOrNull(index)
-            lineCallout(day, block.index.getOrNull(index), mean)
+            val smoothed = block.ewma.size == block.index.size && block.ewma.any { it != null }
+            val mean = if (smoothed) block.ewma.getOrNull(index) else rollingMean(block.index).getOrNull(index)
+            lineCallout(day, block.index.getOrNull(index), mean, smoothed)
         }
     }
 }
@@ -644,10 +681,118 @@ private fun NightsTile(values: List<Float?>) {
 }
 
 @Composable
-private fun ZoneTile(values: List<Float?>) {
+private fun LastNightTile(place: lab.oura.app.chart.NightPlace) {
     val colors = LocalOuraPalette.current
     val type = LocalOuraType.current
-    val counts = countZones(values)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(OuraLabRadius.Tile))
+            .background(colors.tile)
+            .border(OuraLabStroke.Hairline, colors.hairline, RoundedCornerShape(OuraLabRadius.Tile))
+            .padding(OuraLabSpace.TilePadding)
+            .testTag("detail-last-night"),
+    ) {
+        BasicText("Where last night sits", style = type.label.copy(color = colors.ink2))
+        Spacer(Modifier.height(OuraLabSpace.S))
+        BasicText(
+            "low ${formatMark(place.low)} · last ${formatMark(place.last)} · high ${formatMark(place.high)}",
+            style = type.caption.copy(color = colors.ink),
+        )
+    }
+}
+
+@Composable
+private fun RunningTotalTile(values: List<Float?>) {
+    val colors = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val domain = plotDomain(values, includeZero = true)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(OuraLabRadius.Tile))
+            .background(colors.tile)
+            .border(OuraLabStroke.Hairline, colors.hairline, RoundedCornerShape(OuraLabRadius.Tile))
+            .padding(OuraLabSpace.TilePadding)
+            .testTag("detail-running-total"),
+    ) {
+        BasicText("Running total", style = type.label.copy(color = colors.ink2))
+        Spacer(Modifier.height(OuraLabSpace.S))
+        Canvas(Modifier.fillMaxWidth().height(OuraLabSpace.S3xl * 2)) {
+            val present = values.mapIndexedNotNull { index, value -> value?.let { index to it } }
+            if (present.isEmpty()) return@Canvas
+            val span = (domain.second - domain.first).coerceAtLeast(0.2f)
+            fun yOf(value: Float) = size.height - (value - domain.first) / span * size.height
+            fun xOf(index: Int) = size.width * index / (values.size - 1).coerceAtLeast(1)
+            val zero = yOf(0f)
+            drawLine(colors.stone, Offset(0f, zero), Offset(size.width, zero), OuraLabStroke.Hairline.toPx())
+            var previous: Offset? = null
+            present.forEach { (index, value) ->
+                val point = Offset(xOf(index), yOf(value))
+                previous?.let { drawLine(colors.moss, it, point, OuraLabStroke.DataPrimary.toPx()) }
+                previous = point
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeekdayTile(means: List<Float?>, counts: List<Int>) {
+    val colors = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val letters = listOf("M", "T", "W", "T", "F", "S", "S")
+    val domain = plotDomain(means, includeZero = true)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(OuraLabRadius.Tile))
+            .background(colors.tile)
+            .border(OuraLabStroke.Hairline, colors.hairline, RoundedCornerShape(OuraLabRadius.Tile))
+            .padding(OuraLabSpace.TilePadding)
+            .testTag("detail-weekday"),
+    ) {
+        BasicText("By weekday", style = type.label.copy(color = colors.ink2))
+        Spacer(Modifier.height(OuraLabSpace.S))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            means.forEachIndexed { index, mean ->
+                val count = counts.getOrNull(index) ?: 0
+                val style = weekdayStyle(index, count)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Canvas(Modifier.width(OuraLabSpace.M).height(OuraLabSpace.S3xl)) {
+                        val span = (domain.second - domain.first).coerceAtLeast(0.2f)
+                        val value = mean ?: 0f
+                        val y = size.height - (value - domain.first) / span * size.height
+                        val top = minOf(y, size.height)
+                        val bottom = maxOf(y, size.height)
+                        val height = (bottom - top).coerceAtLeast(1f)
+                        val dash = PathEffect.dashPathEffect(floatArrayOf(4f, 3f))
+                        if (style == "hollow" || mean == null) {
+                            drawRect(
+                                colors.stone,
+                                Offset(0f, top),
+                                Size(size.width, height),
+                                style = Stroke(OuraLabStroke.Hairline.toPx(), pathEffect = dash),
+                            )
+                        } else {
+                            drawRect(if (value >= 0f) colors.moss else colors.clay, Offset(0f, top), Size(size.width, height))
+                            if (style == "hatched") {
+                                drawLine(colors.stone, Offset(0f, top), Offset(size.width, top + height), OuraLabStroke.Hairline.toPx())
+                            }
+                        }
+                    }
+                    BasicText(letters[index], style = type.micro.copy(color = colors.ink3))
+                    BasicText(count.toString(), style = type.micro.copy(color = colors.ink2))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ZoneTile(values: List<Float?>, modes: List<String?> = emptyList()) {
+    val colors = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val counts = countZones(values, modes)
     Column(
         Modifier
             .fillMaxWidth()
@@ -691,13 +836,18 @@ private fun detailKicker(block: ChartBlock, hero: Boolean, range: String, early:
     }
     if (folded) return "$kind · weekly means"
     if (early || block.type == "bars" || block.type == "heatmap") return kind
-    val window = if (range == "1 wk") "last 7 days" else "last 28 days"
+    val window = when (range) {
+        "1 wk" -> "last 7 days"
+        "3 mo" -> "last 90 days"
+        else -> "last 28 days"
+    }
     return "$kind · $window"
 }
 
 private fun numeralCaption(hero: Boolean, block: ChartBlock, last: Float): String {
     if (hero) return "index today, ${zoneName(last)} zone"
     if (block.type == "scatter") return "kg, last reading"
+    if (block.type == "columns" && block.stressMin.isNotEmpty()) return "min, last night"
     return "last night"
 }
 
@@ -736,8 +886,21 @@ private fun rangedBlock(block: ChartBlock, count: Int): ChartBlock {
     val days = block.days.takeLast(count)
     return when (block.type) {
         "scatter" -> block.copy(n = count.coerceAtMost(block.kg.size), days = days, kg = block.kg.takeLast(count))
-        "columns" -> block.copy(n = count, days = days, balance = block.balance.takeLast(count))
-        else -> block.copy(n = count, days = days, index = block.index.takeLast(count))
+        "columns" -> block.copy(
+            n = count,
+            days = days,
+            balance = block.balance.takeLast(count),
+            stressMin = block.stressMin.takeLast(count),
+            recoveryMin = block.recoveryMin.takeLast(count),
+            cumulative = block.cumulative.takeLast(count),
+        )
+        else -> block.copy(
+            n = count,
+            days = days,
+            index = block.index.takeLast(count),
+            ewma = block.ewma.takeLast(count),
+            modes = block.modes.takeLast(count),
+        )
     }
 }
 
@@ -753,10 +916,13 @@ private fun emptySentence(block: ChartBlock): String = when (block.type) {
 private fun detailNote(hero: Boolean, block: ChartBlock): String = when {
     hero -> "Zones are fixed bands of the index: above 0.75 recover, below -0.5 push."
     block.type == "columns" -> "Above zero: more recovery minutes than stress minutes that day."
+    block.type == "scatter" && block.anchorDay != null && block.anchorKg != null ->
+        "The line runs through the anchor. The band spans the likely weekly slopes."
     block.type == "scatter" -> "The line runs through the mean of the points. The band spans the likely weekly slopes."
     block.type == "stacked" -> "Each column is one night split into four bands. The contract has no total, so none is shown."
     block.type == "bars" -> "Associations, not causes. Each dot compares nights with and without a habit; the line is its 80% interval."
     block.type == "heatmap" -> "Together: both were higher on the same pairs of days. Stone size is strength. Not a cause."
+    block.ewma.isNotEmpty() -> "Dots are single nights. The line is smoothed."
     else -> "Dots are single nights. The line is the 7-night mean."
 }
 
