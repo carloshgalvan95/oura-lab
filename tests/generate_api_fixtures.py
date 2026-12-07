@@ -23,7 +23,9 @@ from oura_lab.brief.derived import (
     window_dates,
 )
 from oura_lab.brief.effects import FOREST_CI_LEVEL
+from oura_lab.brief.frame import DayRow
 from oura_lab.brief.indices import cusum_shift
+from oura_lab.brief.sleep import StressBalance, stress_balance
 from oura_lab.brief.verdict import PUSH_AT, RECOVER_AT
 from oura_lab.brief.weight import WEIGHT_CI_LEVEL
 
@@ -364,29 +366,127 @@ def _nums(values: list[float | None]) -> list[float | None]:
     return [_num(item) for item in values]
 
 
-def _minutes(balance: list[float | None]) -> tuple[list[float | None], list[float | None]]:
-    """Split a 100 minute pool around the balance value.
+def _stress_pair(count: int) -> tuple[list[float | None], list[float | None]]:
+    """Seeded stress and recovery minutes. Both are non-negative."""
+    rng = random.Random(SEED + 170 + count)
+    stress: list[float | None] = [round(rng.uniform(1.0, 180.0), 1) for _ in range(count)]
+    recovery: list[float | None] = [round(rng.uniform(1.0, 240.0), 1) for _ in range(count)]
+    return stress, recovery
 
-    The API fixtures are not written by the brief engine, so these minutes
-    are a deterministic stand-in for the engine fields.
+
+def _mask_stress_gaps(
+    stress: list[float | None],
+    recovery: list[float | None],
+    days: list[str],
+    *,
+    null_at: int | None,
+    blank_monday: bool,
+) -> None:
+    """Drop the nights the fixture already marks missing."""
+    if null_at is not None:
+        stress[null_at] = None
+        recovery[null_at] = None
+    if blank_monday:
+        for position, day in enumerate(days):
+            if date.fromisoformat(day).weekday() == 0:
+                stress[position] = None
+                recovery[position] = None
+
+
+def _frame_stress(
+    stress_high: float | None,
+    recovery: float | None,
+) -> tuple[float | None, float | None, float | None, bool]:
+    """Match the frame: a present stress minute makes the day usable.
+
+    Balance is recovery minus stress, in minutes. There is no extra scale.
     """
+    stress_ok = stress_high is not None
+    if not stress_ok or stress_high is None:
+        return None, None, None, False
+    if recovery is None:
+        return stress_high, None, None, True
+    return stress_high, recovery, recovery - stress_high, True
+
+
+def _stress_rows(
+    days: list[str],
+    stress: list[float | None],
+    recovery: list[float | None],
+) -> list[DayRow]:
+    rows: list[DayRow] = []
+    for day_text, high, restored in zip(days, stress, recovery, strict=True):
+        kept_high, kept_recovery, balance, stress_ok = _frame_stress(high, restored)
+        rows.append(
+            DayRow(
+                day=date.fromisoformat(day_text),
+                night_h=None,
+                bedtime_start=None,
+                bedtime_end=None,
+                lat_min=None,
+                hrv=None,
+                rhr_min=None,
+                deep_h=None,
+                rem_h=None,
+                light_h=None,
+                awake_h=None,
+                naps=(),
+                nap_h=0.0,
+                total_h=None,
+                target_h=0.0,
+                readiness=None,
+                temp=None,
+                steps=None,
+                active_min=None,
+                sed_min=None,
+                stress_high_min=kept_high,
+                recovery_high_min=kept_recovery,
+                stress_bal=balance,
+                stress_ok=stress_ok,
+                bed_min=None,
+                wake_min=None,
+                valid=False,
+                complete=True,
+                corrected=False,
+            )
+        )
+    return rows
+
+
+def _align_stress(
+    days: list[str],
+    measured: StressBalance,
+) -> tuple[list[float | None], list[float | None], list[float | None]]:
+    """Place the usable days back on the fixture window. A skipped day stays missing."""
+    by_day = {
+        day: (measured.stress_min[index], measured.recovery_min[index], measured.balance[index])
+        for index, day in enumerate(measured.days)
+    }
     stress: list[float | None] = []
     recovery: list[float | None] = []
-    for value in balance:
-        if value is None:
+    balance: list[float | None] = []
+    for day_text in days:
+        found = by_day.get(date.fromisoformat(day_text))
+        if found is None:
             stress.append(None)
             recovery.append(None)
+            balance.append(None)
             continue
-        share = max(-1.0, min(1.0, float(value)))
-        recovery.append(round(50.0 + 40.0 * share, 1))
-        stress.append(round(50.0 - 40.0 * share, 1))
-    return stress, recovery
+        stress.append(found[0])
+        recovery.append(found[1])
+        balance.append(found[2])
+    return stress, recovery, balance
 
 
 def _regime(values: list[float | None]) -> dict[str, object] | None:
     """Map ``cusum_shift`` onto the day index. A missing night stays out of the series."""
-    present_at = [index for index, item in enumerate(values) if item is not None]
-    present = [float(values[index]) for index in present_at]
+    present_at: list[int] = []
+    present: list[float] = []
+    for index, item in enumerate(values):
+        if item is None:
+            continue
+        present_at.append(index)
+        present.append(float(item))
     shift = cusum_shift(present)
     if shift is None:
         return None
@@ -476,18 +576,19 @@ def _derived_blocks(
     blocks[2] = scatter
 
     columns = dict(blocks[3])
-    balance = [float(item) for item in columns["balance"] if isinstance(item, float)]
-    typed_balance: list[float | None] = list(balance)
-    if null_at is not None:
-        typed_balance[null_at] = None
-    if blank_monday:
-        for position, day in enumerate(days):
-            if date.fromisoformat(day).weekday() == 0:
-                typed_balance[position] = None
-    columns["balance"] = typed_balance
-    stress, recovery = _minutes(typed_balance)
-    columns["stress_min"] = stress
-    columns["recovery_min"] = recovery
+    stress_high, recovery_high = _stress_pair(count)
+    _mask_stress_gaps(
+        stress_high,
+        recovery_high,
+        days,
+        null_at=null_at,
+        blank_monday=blank_monday,
+    )
+    measured = stress_balance(_stress_rows(days, stress_high, recovery_high))
+    stress, recovery, typed_balance = _align_stress(days, measured)
+    columns["balance"] = _nums(typed_balance)
+    columns["stress_min"] = _nums(stress)
+    columns["recovery_min"] = _nums(recovery)
     columns["cumulative"] = _nums(cumulative_sum(typed_balance))
     means, counts = weekday_mean_and_n(days, typed_balance)
     columns["weekday_mean"] = _nums(means)

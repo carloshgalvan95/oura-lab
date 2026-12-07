@@ -63,6 +63,41 @@ def test_fixture_regime_matches_cusum() -> None:
         assert fatigue["regime"] == {"dir": direction, "i": present_at[onset]}
 
 
+def test_fixture_balance_is_recovery_minus_stress() -> None:
+    """Present nights store balance as recovery minus stress. A gap clears all three."""
+    names = {
+        "detail_derived.json",
+        "detail_derived_early.json",
+        "detail_long_90.json",
+        "detail_sparse.json",
+    }
+    for name, payload in fixtures().items():
+        if name not in names:
+            continue
+        assert isinstance(payload, dict)
+        block = _block(payload, "stress_balance")
+        stress = block["stress_min"]
+        recovery = block["recovery_min"]
+        balance = block["balance"]
+        assert isinstance(stress, list)
+        assert isinstance(recovery, list)
+        assert isinstance(balance, list)
+        assert len(stress) == len(recovery) == len(balance)
+        for high, restored, net in zip(stress, recovery, balance, strict=True):
+            if high is None:
+                assert restored is None
+                assert net is None
+                continue
+            assert isinstance(high, int | float)
+            assert float(high) >= 0.0
+            if restored is None:
+                assert net is None
+                continue
+            assert isinstance(restored, int | float)
+            assert float(restored) >= 0.0
+            assert net == round(float(restored) - float(high), 4)
+
+
 def test_heatmap_label_keeps_its_series_id() -> None:
     """A heatmap label id is accepted. The same name on a block key is not."""
     labeled = _derived()

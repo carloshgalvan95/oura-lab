@@ -38,7 +38,7 @@ These keys are optional inside schema version 1. A client ignores a key it does 
 
 ### Columns
 
-`stress_min`, `recovery_min`, and `cumulative` are aligned with `days`. Each entry is a number or null. `cumulative_sum` computes the running total. A missing night keeps the previous total, and leading missing nights stay null. The fixtures are not written by the brief engine, so their minute arrays split a 100 minute pool around the balance value. A later producer should use the real minute series.
+`stress_min`, `recovery_min`, and `cumulative` are aligned with `days`. Each entry is a number or null. `cumulative_sum` computes the running total. A missing night keeps the previous total, and leading missing nights stay null. Fixtures take the three series from `stress_balance`. Balance is recovery minutes minus stress minutes, and a missing night stays missing in all three.
 
 `weekday_mean` has 7 numbers or null. `weekday_n` has 7 integers. Index 0 is Monday and index 6 is Sunday, the same numbering as the engine. `weekday_mean_and_n` computes them from the block's `days`. A client shows the weekday and running-total tiles only for the window those keys were computed for. A null mean means that weekday had no present values.
 

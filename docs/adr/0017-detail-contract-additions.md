@@ -23,9 +23,7 @@ The fatigue hero draws the hold band from `hold_low` and `hold_high`. The fixtur
 
 Fixture `regime` calls `cusum_shift` on the present values of the line. `dir` and `i` are that result, and `i` is the day index of the onset. When `cusum_shift` returns nothing, the key is omitted.
 
-One fixture choice remains a stand-in, because these files are not brief-engine output:
-
-- `stress_min` and `recovery_min` split a 100 minute pool around the balance value, 50 plus or minus 40 times the balance clipped to -1 and 1. A missing balance stays missing in both arrays.
+Fixture stress minutes are two seeded series, `stress_high_min` and `recovery_high_min`, both non-negative. A night the fixture already marks missing is missing in both series. `stress_ok` is true when `stress_high_min` is present. Balance is recovery minus stress, in minutes, with no extra scale. Those rows pass through `stress_balance`. The block keeps one entry per day in the window, and a day that function leaves out stays missing.
 
 Weekday index 0 is Monday. `ci_level` is 0.90 on a forest block and 0.80 on a weight block. The percentile constants in the engine are named, and the numeric engine output does not change.
 
