@@ -292,7 +292,7 @@ Every tile opens a detail for its metric. The hero, line, columns, scatter, stac
 - Inner landscape 933: the right pane. The tray stays; the tapped tile takes `stroke.selected` in `ink`; the pane is a column of tiles. Back returns the pane to the hero detail.
 
 **Large chart, in addition to the tile:**
-- Range pill `1 wk`, `1 mo` (default). `3 mo` is hidden until the snapshot carries 60 days or more.
+- Range pill `1 wk`, `1 mo` (default). `3 mo` is shown when the block in hand has 60 days or more, and hidden otherwise.
 - Date ticks: 3 on compact, 5 on medium and on the landscape pane. The last tick is a word. A middle tick within `space.s` of a neighbour is dropped.
 - A 32 dp callout lane (`space.3xl`) above the plot. The screen opens with no callout. A tap or a horizontal drag snaps to a night and writes one line into the lane: dense glass, a hairline in `glass.border`, radius `radius.m`, semibold ink. A line or scatter point takes an ink ring. A column takes an ink outline. The callout stays until the next tap or a range change. A missing night says "no reading". A weekly fold has no per-night readout. Scatter snaps only to a present point.
 - Plot aspect by class: 1.8 compact, 2.2 medium, 2.0 expanded (`layout.plot-aspect.detail.*`).
@@ -301,9 +301,9 @@ Every tile opens a detail for its metric. The hero, line, columns, scatter, stac
 | Detail | Main chart | Side tiles |
 |---|---|---|
 | Hero | Verdict as title; hold band (-0.5 to 0.75) in `data.base-band`, zone words in the right margin | Nights by zone (three lanes), nights |
-| Line | Raw nights in `data.raw-point`, 7-night mean, today stone, end label | Nights. "Where last night sits" waits for the contract. |
-| Columns | Moss above, clay below, weekend hatch, direct words "recovery" and "stress" | Nights. Running total and by weekday wait for the contract. |
-| Scatter | Points, a trend through their mean, a slope fan in `data.band` | Weekly slope as an interval, readings |
+| Line | Raw nights in `data.raw-point`, smoothed line when `ewma` is present, otherwise the 7-night mean. A base band in `data.base-band` when the snapshot carries one. | Nights. "Where last night sits" when at least 5 nights are present. |
+| Columns | Moss above zero, clay below, weekend hatch. The scale is signed minutes, with a zero line. | Nights. Running total and by weekday when the range is the window those keys were computed for. |
+| Scatter | Points, a trend through the anchor when the snapshot carries one, otherwise through the mean. A slope fan in `data.band`. | Weekly slope as an interval, readings |
 | Stacked | Nightly tonal stacks with direct labels. No total | Each band on its own, nights. Range share is not computed on the device. |
 | Forest | Every test grouped by outcome, n per row, an outcome pill | The tapped row large, nights with and nights without |
 | Lag map | A strip on compact and in the landscape pane. A matrix on inner portrait | The tapped pair across lags, the key |

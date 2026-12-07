@@ -33,6 +33,6 @@ Weekday index 0 is Monday. `ci_level` is 0.90 on a forest block and 0.80 on a we
 
 - The 16 existing fixture files stay byte for byte identical. Four new synthetic files carry the keys.
 - The base band rule does not move after this approval.
-- Drawing the keys is a later change. This decision does not change Android source or a golden.
+- The detail draws the trend keys when a snapshot carries them. It does not call the blocks endpoint.
 - A client shows the weekday summary and the running total only for the window the keys were computed for.
 - The contract does not relax a finding because an app already shows a similar number.

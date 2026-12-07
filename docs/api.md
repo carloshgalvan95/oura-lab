@@ -18,7 +18,7 @@ Only the latest snapshot and the app session. Android keeps the snapshot in app-
 
 ## Optional detail keys
 
-These keys are optional inside schema version 1. A client ignores a key it does not know. When a key is absent, the client keeps the drawing it already had and does not invent the value. The Android shell does not draw these keys yet, and it does not call the network.
+These keys are optional inside schema version 1. A client ignores a key it does not know. When a key is absent, the client keeps the drawing it already had and does not invent the value. The detail draws the trend keys when they are present: the smoothed line, the hold band, the base band, the running total, the weekday summary, and the scatter anchor. It does not call the network.
 
 `generated_at` is an ISO 8601 timestamp with a numeric offset. The producer sets it. A client can use it later to say how old a stale snapshot is. Without it, that text stays the existing stale label.
 
