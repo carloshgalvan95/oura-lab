@@ -26,6 +26,7 @@ from oura_lab.brief.derived import (
 from oura_lab.brief.effects import FOREST_CI_LEVEL
 from oura_lab.brief.verdict import PUSH_AT, RECOVER_AT
 from oura_lab.brief.weight import WEIGHT_CI_LEVEL
+from oura_lab.validate import DEFAULT_APP_METRICS
 
 SEED = 20261201
 FIXTURE_BASE_FLOOR = 0.05
@@ -506,6 +507,8 @@ def _derived_blocks(
         for key in ("predictor", "outcome"):
             identifier = cell[key]
             assert isinstance(identifier, str)
+            if identifier.casefold() in DEFAULT_APP_METRICS:
+                continue
             labels[identifier] = identifier.replace("_", " ")
     if with_labels:
         heatmap["labels"] = labels
