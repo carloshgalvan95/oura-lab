@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,7 +52,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import lab.oura.app.chart.CALIBRATION_NIGHTS
@@ -107,6 +111,7 @@ import lab.oura.app.chart.drawsEwma
 import lab.oura.app.chart.forestExposureLabel
 import lab.oura.app.chart.forestOutcomeLabel
 import lab.oura.app.chart.freshnessLabel
+import lab.oura.app.chart.layoutRangeShare
 import lab.oura.app.chart.lagDisplay
 import lab.oura.app.chart.orderSeries
 import lab.oura.app.chart.percentLevel
@@ -975,6 +980,9 @@ private fun emptySentence(block: ChartBlock): String = when (block.type) {
 private fun RangeShareTile(shares: List<lab.oura.app.chart.BandShare>) {
     val colors = LocalOuraPalette.current
     val type = LocalOuraType.current
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val label = type.micro.copy(color = colors.ink)
     Column(
         Modifier
             .fillMaxWidth()
@@ -986,10 +994,40 @@ private fun RangeShareTile(shares: List<lab.oura.app.chart.BandShare>) {
     ) {
         BasicText("Range share", style = type.label.copy(color = colors.ink2))
         Spacer(Modifier.height(OuraLabSpace.S))
-        shares.forEach { share ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                BasicText(share.label, style = type.caption.copy(color = colors.ink))
-                BasicText("${share.percent}%", style = type.caption.copy(color = colors.ink2))
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val texts = shares.map { "${it.label} ${it.percent}%" }
+            val textWidths = texts.map { measurer.measure(it, label).size.width / density.density }
+            val segments = layoutRangeShare(shares, maxWidth.value, textWidths)
+            val inks = listOf(colors.ink, colors.stone, colors.sand)
+            Column {
+                Canvas(Modifier.fillMaxWidth().height(OuraLabSpace.L)) {
+                    segments.forEachIndexed { index, segment ->
+                        val left = segment.left * this.density
+                        val span = segment.width * this.density
+                        if (index == segments.lastIndex) {
+                            drawRect(colors.tile, Offset(left, 0f), Size(span, size.height))
+                            drawRect(
+                                colors.ink,
+                                Offset(left, 0f),
+                                Size(span, size.height),
+                                style = Stroke(OuraLabStroke.Hairline.toPx()),
+                            )
+                        } else {
+                            drawRect(inks[index % inks.size], Offset(left, 0f), Size(span, size.height))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(OuraLabSpace.Xs))
+                Box(Modifier.fillMaxWidth().height(OuraLabSpace.Xl)) {
+                    segments.forEach { segment ->
+                        BasicText(
+                            segment.text,
+                            style = label,
+                            maxLines = 1,
+                            modifier = Modifier.offset(x = segment.textLeft.dp),
+                        )
+                    }
+                }
             }
         }
     }

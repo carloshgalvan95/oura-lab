@@ -9,6 +9,8 @@ import lab.oura.app.chart.lineCallout
 import lab.oura.app.chart.referenceReadoutIndex
 import lab.oura.app.chart.scatterReadoutIndex
 import lab.oura.app.chart.snapToIndex
+import lab.oura.app.chart.BandShare
+import lab.oura.app.chart.layoutRangeShare
 import lab.oura.app.chart.layoutSlope
 import lab.oura.app.chart.nudgeClear
 import lab.oura.app.chart.placeZoneWord
@@ -213,6 +215,31 @@ class DetailLayoutTest {
         assertFalse(drawsEwma(plain.index, plain.ewma))
         assertEquals(weekly, detailNote(false, plain.copy(id = "series")))
         assertEquals(zones, detailNote(true, plain))
+    }
+
+    @Test
+    fun rangeShareBarFollowsThePercents() {
+        val shares = listOf(
+            BandShare("Band A", 18),
+            BandShare("Band B", 22),
+            BandShare("Band C", 28),
+            BandShare("Band D", 32),
+        )
+        val textWidths = listOf(48f, 48f, 56f, 56f)
+        val layout = layoutRangeShare(shares, 200f, textWidths)
+        assertEquals(listOf("Band A", "Band B", "Band C", "Band D"), layout.map { it.label })
+        assertEquals(listOf("Band A 18%", "Band B 22%", "Band C 28%", "Band D 32%"), layout.map { it.text })
+        assertEquals(36f, layout[0].width, 0.01f)
+        assertEquals(44f, layout[1].width, 0.01f)
+        assertEquals(56f, layout[2].width, 0.01f)
+        assertEquals(64f, layout[3].width, 0.01f)
+        assertEquals(200f, layout.sumOf { it.width.toDouble() }.toFloat(), 0.01f)
+        layout.forEachIndexed { index, segment ->
+            assertTrue(segment.textLeft >= 0f)
+            assertTrue(segment.textLeft + textWidths[index] <= 200.1f)
+        }
+        assertEquals(0f, layout[0].left, 0.01f)
+        assertEquals(layout[0].left + layout[0].width, layout[1].left, 0.01f)
     }
 
     @Test

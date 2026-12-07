@@ -637,6 +637,50 @@ fun captionRepeatsCount(caption: String, n: Int): Boolean {
 
 data class BandShare(val label: String, val percent: Int)
 
+data class RangeShareSegment(
+    val label: String,
+    val percent: Int,
+    val left: Float,
+    val width: Float,
+    val text: String,
+    val textLeft: Float,
+)
+
+/** One horizontal bar. Segment widths follow the percents and sum to the bar width. */
+fun layoutRangeShare(
+    shares: List<BandShare>,
+    width: Float,
+    textWidths: List<Float>,
+): List<RangeShareSegment> {
+    if (shares.isEmpty() || width <= 0f) return emptyList()
+    var used = 0f
+    val spans = shares.mapIndexed { index, share ->
+        val span = if (index == shares.lastIndex) width - used else width * share.percent / 100f
+        used += span
+        span
+    }
+    val gap = 4f
+    var cursor = 0f
+    val marks = mutableListOf<RangeShareSegment>()
+    shares.forEachIndexed { index, share ->
+        val span = spans[index]
+        val text = "${share.label} ${share.percent}%"
+        val textWidth = textWidths.getOrElse(index) { 0f }
+        var textLeft = cursor + (span - textWidth) / 2f
+        val previous = marks.lastOrNull()
+        if (previous != null) {
+            val previousWidth = textWidths.getOrElse(marks.lastIndex) { 0f }
+            val floor = previous.textLeft + previousWidth + gap
+            if (textLeft < floor) textLeft = floor
+        }
+        val maxLeft = (width - textWidth).coerceAtLeast(0f)
+        textLeft = textLeft.coerceIn(0f, maxLeft)
+        marks.add(RangeShareSegment(share.label, share.percent, cursor, span, text, textLeft))
+        cursor += span
+    }
+    return marks
+}
+
 /** Share of each band against total. Omitted when total is missing or fewer than 5 nights are present. */
 fun rangeShares(
     series: List<lab.oura.app.snapshot.StackedSeries>,
