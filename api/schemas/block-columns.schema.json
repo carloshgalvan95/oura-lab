@@ -2,7 +2,31 @@
   "allOf": [{"$ref": "block-common.schema.json"}],
   "type": "object",
   "properties": {
-    "type": {"const": "columns"}
+    "type": {"const": "columns"},
+    "stress_min": {
+      "type": "array",
+      "items": {"type": ["number", "null"]}
+    },
+    "recovery_min": {
+      "type": "array",
+      "items": {"type": ["number", "null"]}
+    },
+    "cumulative": {
+      "type": "array",
+      "items": {"type": ["number", "null"]}
+    },
+    "weekday_mean": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": {"type": ["number", "null"]}
+    },
+    "weekday_n": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": {"type": "integer", "minimum": 0}
+    }
   },
   "required": ["type"],
   "unevaluatedProperties": true

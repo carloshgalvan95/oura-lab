@@ -238,7 +238,7 @@ Specimen: `charts/chart_language.png`, light and dark. Library: `tools/charts.py
 - A well with no rho may show "n 6" in micro `ink-3`, but only in the matrix.
 
 **Uncertainty:**
-- An interval is a 1.5 stroke with a dot estimate. 80% intervals are stated in the caption.
+- An interval is a 1.5 stroke with a dot estimate. The forest interval is 90 percent. The weight slope interval is 80 percent. The caption states the level the contract carries.
 - A nightly estimate is ink at 28% opacity, with a moss 7-night mean on top.
 
 **Early signal (provisional):**

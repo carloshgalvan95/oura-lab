@@ -19,6 +19,7 @@ import os
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Literal, TypeGuard, cast
 
@@ -259,6 +260,81 @@ def validate_document(
     return ValidationResult(tuple(issues))
 
 
+_NEW_BLOCK_KEYS = frozenset(
+    {
+        "title",
+        "unit",
+        "caption",
+        "base_low",
+        "base_high",
+        "ewma",
+        "regime",
+        "hold_low",
+        "hold_high",
+        "modes",
+        "stress_min",
+        "recovery_min",
+        "cumulative",
+        "weekday_mean",
+        "weekday_n",
+        "anchor_day",
+        "anchor_kg",
+        "ci_level",
+        "total",
+        "ramp_order",
+        "window_start",
+        "window_end",
+        "labels",
+        "window_days",
+    }
+)
+_ALIGNED_KEYS = frozenset({"ewma", "modes", "stress_min", "recovery_min", "cumulative", "total"})
+_ZONE_NAMES = frozenset({"push", "hold", "recover"})
+
+
+def validate_snapshot(
+    document: object,
+    *,
+    rules: Rules | None = None,
+    app_metrics: CollectionNames | None = None,
+) -> ValidationResult:
+    """Validate one chart snapshot.
+
+    Blocks that carry a new detail key must have ``n`` of at least 1, and
+    ``early`` must be true when that ``n`` is below 14. Older fixtures that
+    do not carry those keys are not held to that early rule.
+
+    Args:
+        document: A JSON snapshot.
+        rules: Patterns to apply. Defaults to the private file when set,
+            otherwise the neutral rules.
+        app_metrics: Keys that duplicate the Oura app. Defaults to
+            ``DEFAULT_APP_METRICS``.
+
+    Returns:
+        Every rule failure. ``ok`` is True when there are none.
+    """
+    active = load_rules() if rules is None else rules
+    metrics = _metric_set(app_metrics)
+    issues: list[Issue] = []
+    if not isinstance(document, dict) or not _string_keyed(document):
+        return ValidationResult((Issue("snapshot must be a JSON object"),))
+    _walk_snapshot_keys(document, metrics, issues)
+    _check_generated_at(document.get("generated_at"), issues)
+    _check_ranges(document.get("ranges"), issues)
+    blocks = document.get("blocks")
+    if isinstance(blocks, list):
+        for index, block in enumerate(blocks):
+            if not isinstance(block, dict) or not _string_keyed(block):
+                issues.append(Issue(f"block {index} must be an object"))
+                continue
+            label = block.get("id")
+            name = label if isinstance(label, str) and label.strip() else str(index)
+            _check_snapshot_block(block, name, issues)
+            _check_snapshot_words(block, name, active, issues)
+    return ValidationResult(tuple(issues))
+
+
 def parse_brief(
     document: object,
     *,
@@ -460,6 +536,52 @@ def _walk_keys(value: object, metrics: frozenset[str], issues: list[Issue]) -> N
     elif isinstance(value, list):
         for item in value:
             _walk_keys(item, metrics, issues)
+
+
+def _walk_snapshot_keys(value: object, metrics: frozenset[str], issues: list[Issue]) -> None:
+    """Walk a snapshot. Keys inside a heatmap ``labels`` object are series ids."""
+    if isinstance(value, list):
+        for item in value:
+            _walk_snapshot_keys(item, metrics, issues)
+        return
+    if not isinstance(value, dict):
+        return
+    labels = _heatmap_label_map(value)
+    for key, item in value.items():
+        if not isinstance(key, str):
+            issues.append(Issue("brief keys must be strings"))
+        else:
+            folded = key.casefold()
+            if folded in _TABLE_KEYS:
+                issues.append(Issue(f"table-like key '{key}' is not allowed"))
+            elif folded in metrics:
+                issues.append(Issue(f"key '{key}' duplicates an Oura app field"))
+        if labels is not None and key == "labels" and item is labels:
+            _walk_heatmap_labels(item, metrics, issues)
+        else:
+            _walk_snapshot_keys(item, metrics, issues)
+
+
+def _heatmap_label_map(value: dict[object, object]) -> dict[object, object] | None:
+    if value.get("type") != "heatmap":
+        return None
+    labels = value.get("labels")
+    if isinstance(labels, dict):
+        return labels
+    return None
+
+
+def _walk_heatmap_labels(
+    labels: dict[object, object],
+    metrics: frozenset[str],
+    issues: list[Issue],
+) -> None:
+    for key, item in labels.items():
+        if not isinstance(key, str):
+            issues.append(Issue("brief keys must be strings"))
+        elif key.casefold() in _TABLE_KEYS:
+            issues.append(Issue(f"table-like key '{key}' is not allowed"))
+        _walk_snapshot_keys(item, metrics, issues)
 
 
 def _check_language(document: object, rules: Rules, issues: list[Issue]) -> None:
@@ -864,6 +986,202 @@ def _finite_number(value: object) -> TypeGuard[int | float]:
     if isinstance(value, bool) or not isinstance(value, int | float):
         return False
     return math.isfinite(float(value))
+
+
+def _check_generated_at(value: object, issues: list[Issue]) -> None:
+    if value is None:
+        return
+    if not isinstance(value, str):
+        issues.append(Issue("generated_at must be a string"))
+        return
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        issues.append(Issue("generated_at must be ISO 8601 with an offset"))
+        return
+    if parsed.tzinfo is None or parsed.tzinfo.utcoffset(parsed) is None:
+        issues.append(Issue("generated_at must be ISO 8601 with an offset"))
+
+
+def _check_ranges(value: object, issues: list[Issue]) -> None:
+    if value is None:
+        return
+    mapping = _mapping(value)
+    if mapping is None:
+        issues.append(Issue("ranges must be an object"))
+        return
+    for key, item in mapping.items():
+        if not isinstance(item, list) or not item:
+            issues.append(Issue(f"ranges for '{key}' must be an ascending list"))
+            continue
+        numbers: list[int] = []
+        ok = True
+        for entry in item:
+            whole = _whole_number(entry)
+            if whole is None or whole < 1:
+                ok = False
+                break
+            numbers.append(whole)
+        if not ok or numbers != sorted(set(numbers)):
+            issues.append(Issue(f"ranges for '{key}' must be an ascending list"))
+
+
+def _check_snapshot_block(block: Mapping[str, object], name: str, issues: list[Issue]) -> None:
+    if not _NEW_BLOCK_KEYS.intersection(block):
+        return
+    count = _whole_number(block.get("n"))
+    if count is None or count < 1:
+        issues.append(Issue(f"block '{name}' needs an integer n of at least 1"))
+    elif count < EARLY_BELOW and block.get("early") is not True:
+        issues.append(
+            Issue(f"block '{name}' has n {count}, which is below 14, so early must be true")
+        )
+    days = block.get("days")
+    day_count = len(days) if isinstance(days, list) else None
+    for key in sorted(_ALIGNED_KEYS.intersection(block)):
+        series = block[key]
+        if day_count is None or not isinstance(series, list) or len(series) != day_count:
+            issues.append(Issue(f"block '{name}' {key} must align with days"))
+    for key in ("weekday_mean", "weekday_n"):
+        if key not in block:
+            continue
+        series = block[key]
+        if not isinstance(series, list) or len(series) != 7:
+            issues.append(Issue(f"block '{name}' {key} must have 7 entries"))
+    _check_base_band(block, name, issues)
+    _check_modes(block, name, issues)
+    _check_ramp_order(block, name, issues)
+    _check_ci_level(block, name, issues)
+
+
+def _check_base_band(block: Mapping[str, object], name: str, issues: list[Issue]) -> None:
+    has_low = "base_low" in block
+    has_high = "base_high" in block
+    if has_low != has_high:
+        issues.append(Issue(f"block '{name}' needs both base_low and base_high"))
+        return
+    if not has_low:
+        return
+    low = block.get("base_low")
+    high = block.get("base_high")
+    if not _finite_number(low) or not _finite_number(high) or float(low) >= float(high):
+        issues.append(Issue(f"block '{name}' needs base_low below base_high"))
+    present = _present_count(block.get("index"))
+    if present < EARLY_BELOW:
+        issues.append(Issue(f"block '{name}' base band needs 14 present values"))
+
+
+def _check_modes(block: Mapping[str, object], name: str, issues: list[Issue]) -> None:
+    if "modes" not in block:
+        return
+    modes = block["modes"]
+    if not isinstance(modes, list):
+        issues.append(Issue(f"block '{name}' modes must be a list"))
+        return
+    for mode in modes:
+        if mode is not None and mode not in _ZONE_NAMES:
+            issues.append(Issue(f"block '{name}' has a mode outside push, hold, recover"))
+            return
+
+
+def _check_ramp_order(block: Mapping[str, object], name: str, issues: list[Issue]) -> None:
+    if "ramp_order" not in block:
+        return
+    order = block["ramp_order"]
+    series = block.get("series")
+    if not isinstance(order, list) or not isinstance(series, list):
+        issues.append(Issue(f"block '{name}' ramp_order must permute the series names"))
+        return
+    names: list[str] = []
+    for item in series:
+        if isinstance(item, dict) and isinstance(item.get("name"), str):
+            names.append(item["name"])
+    if sorted(str(item) for item in order) != sorted(names) or len(order) != len(names):
+        issues.append(Issue(f"block '{name}' ramp_order must permute the series names"))
+
+
+def _check_ci_level(block: Mapping[str, object], name: str, issues: list[Issue]) -> None:
+    if "ci_level" not in block:
+        return
+    level = block["ci_level"]
+    if not _finite_number(level) or not 0.0 < float(level) < 1.0:
+        issues.append(Issue(f"block '{name}' ci_level must be between 0 and 1"))
+
+
+def _present_count(value: object) -> int:
+    if not isinstance(value, list):
+        return 0
+    return sum(1 for item in value if item is not None)
+
+
+def _check_snapshot_words(
+    block: Mapping[str, object],
+    name: str,
+    rules: Rules,
+    issues: list[Issue],
+) -> None:
+    texts = _snapshot_texts(block)
+    if texts:
+        _check_language(texts, rules, issues)
+    caption = block.get("caption")
+    if isinstance(caption, str):
+        _check_caption_numbers(caption, block, name, issues)
+
+
+def _snapshot_texts(block: Mapping[str, object]) -> list[str]:
+    texts: list[str] = []
+    for key in ("title", "unit", "caption"):
+        value = block.get(key)
+        if isinstance(value, str):
+            texts.append(value)
+    labels = block.get("labels")
+    if isinstance(labels, dict):
+        for value in labels.values():
+            if isinstance(value, str):
+                texts.append(value)
+    for key in ("tests", "series"):
+        rows = block.get(key)
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            for field in ("exposure_label", "outcome_label", "label", "unit"):
+                value = row.get(field)
+                if isinstance(value, str):
+                    texts.append(value)
+    return texts
+
+
+def _check_caption_numbers(
+    caption: str,
+    block: Mapping[str, object],
+    name: str,
+    issues: list[Issue],
+) -> None:
+    found: list[float] = []
+    _snapshot_numbers(block, found)
+    for match in _NUMBER.findall(caption):
+        number = float(match)
+        if not any(abs(number - item) <= NUMBER_TOLERANCE for item in found):
+            issues.append(Issue(f"block '{name}' caption number {number} is not in the block"))
+
+
+def _snapshot_numbers(value: object, found: list[float]) -> None:
+    if isinstance(value, bool):
+        return
+    if isinstance(value, int | float) and math.isfinite(float(value)):
+        found.append(float(value))
+        return
+    if isinstance(value, list):
+        for item in value:
+            _snapshot_numbers(item, found)
+        return
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key == "caption":
+                continue
+            _snapshot_numbers(item, found)
 
 
 def _whole_number(value: object) -> int | None:

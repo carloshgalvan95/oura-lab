@@ -1,0 +1,519 @@
+{
+  "schema_version": "1",
+  "stale": false,
+  "generated_at": "2024-06-09T08:00:00+00:00",
+  "meta": {
+    "slot": "weekday_morning",
+    "quiet": false
+  },
+  "verdict": {
+    "mode": "hold",
+    "line": "Synthetic index moved with the band."
+  },
+  "blocks": [
+    {
+      "type": "line",
+      "id": "fatigue",
+      "n": 9,
+      "early": true,
+      "days": [
+        "2024-06-01",
+        "2024-06-02",
+        "2024-06-03",
+        "2024-06-04",
+        "2024-06-05",
+        "2024-06-06",
+        "2024-06-07",
+        "2024-06-08",
+        "2024-06-09"
+      ],
+      "index": [
+        0.66,
+        -0.4,
+        -0.06,
+        0.37,
+        -0.17,
+        -0.43,
+        0.6,
+        0.09,
+        -0.74
+      ],
+      "title": "Index",
+      "unit": "index",
+      "caption": "n 9 nights in this window.",
+      "ewma": [
+        0.66,
+        0.236,
+        0.1176,
+        0.2186,
+        0.0631,
+        -0.1341,
+        0.1595,
+        0.1317,
+        -0.217
+      ],
+      "hold_low": -0.5,
+      "hold_high": 0.75,
+      "modes": [
+        "recover",
+        "hold",
+        "hold",
+        "hold",
+        "hold",
+        "hold",
+        "hold",
+        "hold",
+        "push"
+      ]
+    },
+    {
+      "type": "line",
+      "id": "series",
+      "n": 9,
+      "early": true,
+      "days": [
+        "2024-06-01",
+        "2024-06-02",
+        "2024-06-03",
+        "2024-06-04",
+        "2024-06-05",
+        "2024-06-06",
+        "2024-06-07",
+        "2024-06-08",
+        "2024-06-09"
+      ],
+      "index": [
+        -0.83,
+        -0.83,
+        -0.02,
+        -0.78,
+        -0.47,
+        -0.53,
+        -0.51,
+        0.48,
+        0.14
+      ],
+      "title": "Series",
+      "unit": "index"
+    },
+    {
+      "type": "scatter",
+      "id": "weight",
+      "n": 9,
+      "early": true,
+      "days": [
+        "2024-06-01",
+        "2024-06-02",
+        "2024-06-03",
+        "2024-06-04",
+        "2024-06-05",
+        "2024-06-06",
+        "2024-06-07",
+        "2024-06-08",
+        "2024-06-09"
+      ],
+      "kg": [
+        1.12,
+        1.09,
+        1.07,
+        1.05,
+        null,
+        1.18,
+        1.16,
+        1.09,
+        1.18
+      ],
+      "weekly_slope": 0.028,
+      "slope_low": 0.0,
+      "slope_high": 0.05,
+      "anchor_day": "2024-06-09",
+      "anchor_kg": 1.1569,
+      "ci_level": 0.8,
+      "title": "Weight",
+      "unit": "kg"
+    },
+    {
+      "type": "columns",
+      "id": "stress_balance",
+      "n": 9,
+      "early": true,
+      "days": [
+        "2024-06-01",
+        "2024-06-02",
+        "2024-06-03",
+        "2024-06-04",
+        "2024-06-05",
+        "2024-06-06",
+        "2024-06-07",
+        "2024-06-08",
+        "2024-06-09"
+      ],
+      "balance": [
+        -24.3,
+        23.3,
+        -86.7,
+        31.7,
+        -138.1,
+        -72.7,
+        -98.6,
+        -130.5,
+        -40.6
+      ],
+      "stress_min": [
+        98.2,
+        178.1,
+        106.2,
+        170.0,
+        158.1,
+        96.7,
+        150.9,
+        144.5,
+        71.7
+      ],
+      "recovery_min": [
+        73.9,
+        201.4,
+        19.5,
+        201.7,
+        20.0,
+        24.0,
+        52.3,
+        14.0,
+        31.1
+      ],
+      "cumulative": [
+        -24.3,
+        -1.0,
+        -87.7,
+        -56.0,
+        -194.1,
+        -266.8,
+        -365.4,
+        -495.9,
+        -536.5
+      ],
+      "weekday_mean": [
+        -86.7,
+        31.7,
+        -138.1,
+        -72.7,
+        -98.6,
+        -77.4,
+        -8.65
+      ],
+      "weekday_n": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2
+      ],
+      "title": "Balance",
+      "unit": "balance"
+    },
+    {
+      "type": "bars",
+      "id": "forest",
+      "n": 9,
+      "early": true,
+      "tests": [
+        {
+          "exposure": "habit-a",
+          "outcome": "index",
+          "n_with": 12,
+          "n_without": 16,
+          "n": 28,
+          "g": 0.42,
+          "ci_low": 0.1,
+          "ci_high": 0.7,
+          "p": 0.04,
+          "q": 0.08,
+          "early": false,
+          "exposure_label": "Habit A",
+          "outcome_label": "Index"
+        },
+        {
+          "exposure": "habit-b",
+          "outcome": "index",
+          "n_with": 8,
+          "n_without": 10,
+          "n": 18,
+          "g": -0.35,
+          "ci_low": -0.8,
+          "ci_high": 0.05,
+          "p": 0.2,
+          "q": 0.3,
+          "early": false,
+          "exposure_label": "Habit B",
+          "outcome_label": "Index"
+        },
+        {
+          "exposure": "habit-c",
+          "outcome": "index",
+          "n_with": 6,
+          "n_without": 7,
+          "n": 13,
+          "g": 0.9,
+          "ci_low": 0.2,
+          "ci_high": 1.6,
+          "p": 0.1,
+          "q": 0.2,
+          "early": true,
+          "exposure_label": "Habit C",
+          "outcome_label": "Index"
+        },
+        {
+          "exposure": "habit-d",
+          "outcome": "index",
+          "n_with": 2,
+          "n_without": 2,
+          "n": 4,
+          "g": -0.15,
+          "ci_low": -1.2,
+          "ci_high": 0.9,
+          "p": 0.5,
+          "q": 0.6,
+          "early": true,
+          "exposure_label": "Habit D",
+          "outcome_label": "Index"
+        },
+        {
+          "exposure": "habit-e",
+          "outcome": "index",
+          "n_with": 14,
+          "n_without": 14,
+          "n": 28,
+          "g": 0.05,
+          "ci_low": -0.05,
+          "ci_high": 0.15,
+          "p": 0.4,
+          "q": 0.5,
+          "early": false,
+          "exposure_label": "Habit E",
+          "outcome_label": "Index"
+        },
+        {
+          "exposure": "habit-f",
+          "outcome": "index",
+          "n_with": 9,
+          "n_without": 11,
+          "n": 20,
+          "g": 0.55,
+          "ci_low": 0.2,
+          "ci_high": 0.9,
+          "p": 0.02,
+          "q": 0.05,
+          "early": false,
+          "exposure_label": "Habit F",
+          "outcome_label": "Index"
+        }
+      ],
+      "ci_level": 0.9,
+      "window_start": "2024-06-01",
+      "window_end": "2024-06-09",
+      "title": "Associations"
+    },
+    {
+      "type": "heatmap",
+      "id": "lagmap",
+      "n": 9,
+      "early": true,
+      "cells": [
+        {
+          "predictor": "steps",
+          "outcome": "hrv",
+          "lag": 0,
+          "n": 18,
+          "rho": 0.42,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "steps",
+          "outcome": "hrv",
+          "lag": 1,
+          "n": 16,
+          "rho": 0.61,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "steps",
+          "outcome": "hrv",
+          "lag": 2,
+          "n": 14,
+          "rho": 0.22,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "bed_min",
+          "outcome": "lat_min",
+          "lag": 0,
+          "n": 12,
+          "rho": -0.38,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        },
+        {
+          "predictor": "bed_min",
+          "outcome": "lat_min",
+          "lag": 2,
+          "n": 11,
+          "rho": -0.2,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "nap_h",
+          "outcome": "night_h",
+          "lag": 1,
+          "n": 9,
+          "rho": 0.15,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "nap_h",
+          "outcome": "night_h",
+          "lag": 2,
+          "n": 4,
+          "rho": 0.55,
+          "p": 0.2,
+          "q": 0.4,
+          "early": true
+        },
+        {
+          "predictor": "stress_bal",
+          "outcome": "hrv",
+          "lag": 1,
+          "n": 8,
+          "rho": null,
+          "p": 0.2,
+          "q": 0.4,
+          "early": false
+        }
+      ],
+      "labels": {
+        "steps": "steps",
+        "hrv": "hrv",
+        "bed_min": "bed min",
+        "lat_min": "lat min",
+        "nap_h": "nap h",
+        "night_h": "night h",
+        "stress_bal": "stress bal"
+      },
+      "window_days": 9,
+      "title": "Lags"
+    },
+    {
+      "type": "stacked",
+      "id": "bands",
+      "n": 9,
+      "early": true,
+      "days": [
+        "2024-06-01",
+        "2024-06-02",
+        "2024-06-03",
+        "2024-06-04",
+        "2024-06-05",
+        "2024-06-06",
+        "2024-06-07",
+        "2024-06-08",
+        "2024-06-09"
+      ],
+      "series": [
+        {
+          "name": "band-a",
+          "values": [
+            0.21,
+            0.2,
+            0.15,
+            0.16,
+            0.19,
+            0.18,
+            0.15,
+            0.23,
+            null
+          ],
+          "label": "Band A",
+          "unit": "share"
+        },
+        {
+          "name": "band-b",
+          "values": [
+            0.23,
+            0.23,
+            0.28,
+            0.3,
+            0.29,
+            0.24,
+            0.29,
+            null,
+            0.27
+          ],
+          "label": "Band B",
+          "unit": "share"
+        },
+        {
+          "name": "band-c",
+          "values": [
+            0.28,
+            0.28,
+            0.28,
+            0.27,
+            0.27,
+            0.29,
+            null,
+            0.33,
+            0.34
+          ],
+          "label": "Band C",
+          "unit": "share"
+        },
+        {
+          "name": "band-d",
+          "values": [
+            0.35,
+            0.3,
+            0.31,
+            0.36,
+            0.4,
+            null,
+            0.39,
+            0.33,
+            0.34
+          ],
+          "label": "Band D",
+          "unit": "share"
+        }
+      ],
+      "total": [
+        1.07,
+        1.01,
+        1.02,
+        1.09,
+        1.15,
+        0.71,
+        0.83,
+        0.89,
+        0.95
+      ],
+      "ramp_order": [
+        "band-a",
+        "band-b",
+        "band-c",
+        "band-d"
+      ],
+      "title": "Bands"
+    }
+  ]
+}

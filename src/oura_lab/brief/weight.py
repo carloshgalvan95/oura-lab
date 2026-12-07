@@ -26,6 +26,9 @@ from oura_lab.stats import theil_sen
 _MIN_FIT = 3
 _BOOTSTRAPS = 400
 _SEED = 11
+WEIGHT_CI_LEVEL = 0.80
+WEIGHT_CI_LOW_FRACTION = (1.0 - WEIGHT_CI_LEVEL) / 2.0
+WEIGHT_CI_HIGH_FRACTION = 1.0 - (1.0 - WEIGHT_CI_LEVEL) / 2.0
 _LOG_KEYS = frozenset({"day", "kg"})
 
 
@@ -187,7 +190,10 @@ def _bootstrap(xs: Sequence[float], ys: Sequence[float]) -> tuple[float | None, 
     if not slopes:
         return None, None
     slopes.sort()
-    return _percentile(slopes, 0.10), _percentile(slopes, 0.90)
+    return (
+        _percentile(slopes, WEIGHT_CI_LOW_FRACTION),
+        _percentile(slopes, WEIGHT_CI_HIGH_FRACTION),
+    )
 
 
 def _fetch_profile(connection: duckdb.DuckDBPyConnection) -> list[dict[str, object]] | None:
