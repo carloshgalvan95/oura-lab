@@ -46,6 +46,11 @@ fun DetailPlot(block: ChartBlock, hero: Boolean, modifier: Modifier = Modifier, 
                 micro = type.micro,
                 label = type.label,
                 selected = selected,
+                ewma = block.ewma,
+                holdLow = block.holdLow,
+                holdHigh = block.holdHigh,
+                baseLow = block.baseLow,
+                baseHigh = block.baseHigh,
             )
         }
     }
@@ -63,6 +68,11 @@ private fun DrawScope.drawDetailPlot(
     micro: TextStyle,
     label: TextStyle,
     selected: Int? = null,
+    ewma: List<Float?> = emptyList(),
+    holdLow: Float? = null,
+    holdHigh: Float? = null,
+    baseLow: Float? = null,
+    baseHigh: Float? = null,
 ) {
     val lane = OuraLabSpace.S3xl.toPx()
     val axis = OuraLabSpace.Xl.toPx()
@@ -73,8 +83,16 @@ private fun DrawScope.drawDetailPlot(
     if (plotBottom <= plotTop) return
     val present = values.filterNotNull()
     if (present.isEmpty()) return
-    val lo = min(present.min(), if (hero) ZONE_HOLD_LOW else min(present.min(), 0f))
-    val hi = max(present.max(), if (hero) ZONE_HOLD_HIGH else max(present.max(), 0f))
+    val hold = holdBand(holdLow, holdHigh)
+    val band = if (hero) hold else baseBand(baseLow, baseHigh)
+    val edges = when {
+        hero -> listOf(hold.first, hold.second)
+        band != null -> listOf(band.first, band.second)
+        else -> emptyList()
+    }
+    val domain = plotDomain(values, includeZero = !hero, edges = edges)
+    val lo = domain.first
+    val hi = domain.second
     fun yOf(value: Float): Float {
         val span = max(hi - lo, 0.2f)
         return plotBottom - (value - lo) / span * (plotBottom - plotTop)
@@ -95,9 +113,9 @@ private fun DrawScope.drawDetailPlot(
         lastX + lastMeasured.size.width,
         todayTop + lastMeasured.size.height,
     )
-    if (hero) {
-        val bandTop = yOf(ZONE_HOLD_HIGH)
-        val bandBottom = yOf(ZONE_HOLD_LOW)
+    if (band != null) {
+        val bandTop = yOf(band.second)
+        val bandBottom = yOf(band.first)
         drawRect(
             colors.baseBand,
             Offset(plotLeft, min(bandTop, bandBottom)),
@@ -106,6 +124,10 @@ private fun DrawScope.drawDetailPlot(
         val dots = PathEffect.dashPathEffect(floatArrayOf(OuraLabStroke.RefDashOn.toPx(), OuraLabStroke.RefDashOff.toPx()))
         drawLine(colors.stone, Offset(plotLeft, bandTop), Offset(plotRight, bandTop), OuraLabStroke.Hairline.toPx(), pathEffect = dots)
         drawLine(colors.stone, Offset(plotLeft, bandBottom), Offset(plotRight, bandBottom), OuraLabStroke.Hairline.toPx(), pathEffect = dots)
+    }
+    if (hero) {
+        val bandTop = yOf(hold.second)
+        val bandBottom = yOf(hold.first)
         val quiet = micro.copy(color = colors.ink3)
         val occupied = mutableListOf(todayBox)
         fun zoneWord(text: String, anchorY: Float) {
@@ -123,9 +145,9 @@ private fun DrawScope.drawDetailPlot(
             occupied.add(box)
             drawText(measured, topLeft = Offset(box.left, box.top))
         }
-        zoneWord("recover", yOf(ZONE_HOLD_HIGH + 0.2f))
+        zoneWord("recover", yOf(hold.second + 0.2f))
         zoneWord("hold", (bandTop + bandBottom) / 2f)
-        zoneWord("push", yOf(ZONE_HOLD_LOW - 0.2f))
+        zoneWord("push", yOf(hold.first - 0.2f))
     }
     if (columns) {
         val zero = yOf(0f)
@@ -174,7 +196,7 @@ private fun DrawScope.drawDetailPlot(
             }
         }
         if (!low) {
-            val mean = rollingMean(values)
+            val mean = if (drawsEwma(values, ewma)) ewma else rollingMean(values)
             val dash = if (early) PathEffect.dashPathEffect(floatArrayOf(OuraLabStroke.DashOn.toPx(), OuraLabStroke.DashOff.toPx())) else null
             var previous: Offset? = null
             mean.forEachIndexed { index, value ->

@@ -15,6 +15,8 @@ data class Snapshot(
     val meta: SnapshotMeta = SnapshotMeta(),
     val verdict: SnapshotVerdict = SnapshotVerdict(),
     val blocks: List<ChartBlock> = emptyList(),
+    @SerialName("generated_at") val generatedAt: String? = null,
+    val ranges: Map<String, List<Int>> = emptyMap(),
 )
 
 @Serializable
@@ -63,6 +65,12 @@ data class LagCell(
 )
 
 @Serializable
+data class RegimeMark(
+    val dir: String = "",
+    val i: Int = 0,
+)
+
+@Serializable
 data class ChartBlock(
     val type: String = "",
     val id: String = "",
@@ -78,6 +86,20 @@ data class ChartBlock(
     val series: List<StackedSeries> = emptyList(),
     val tests: List<ForestTest> = emptyList(),
     val cells: List<LagCell> = emptyList(),
+    val ewma: List<Float?> = emptyList(),
+    val regime: RegimeMark? = null,
+    @SerialName("hold_low") val holdLow: Float? = null,
+    @SerialName("hold_high") val holdHigh: Float? = null,
+    val modes: List<String?> = emptyList(),
+    @SerialName("base_low") val baseLow: Float? = null,
+    @SerialName("base_high") val baseHigh: Float? = null,
+    @SerialName("stress_min") val stressMin: List<Float?> = emptyList(),
+    @SerialName("recovery_min") val recoveryMin: List<Float?> = emptyList(),
+    val cumulative: List<Float?> = emptyList(),
+    @SerialName("weekday_mean") val weekdayMean: List<Float?> = emptyList(),
+    @SerialName("weekday_n") val weekdayN: List<Int> = emptyList(),
+    @SerialName("anchor_day") val anchorDay: String? = null,
+    @SerialName("anchor_kg") val anchorKg: Float? = null,
 )
 
 @Serializable

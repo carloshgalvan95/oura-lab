@@ -15,6 +15,8 @@ import lab.oura.app.chart.placeZoneWord
 import lab.oura.app.chart.separation
 import lab.oura.app.chart.countZones
 import lab.oura.app.chart.detailCanvas
+import lab.oura.app.chart.detailNote
+import lab.oura.app.chart.drawsEwma
 import lab.oura.app.chart.detailLabelGap
 import lab.oura.app.chart.TileOrigin
 import lab.oura.app.chart.bloomClip
@@ -49,6 +51,8 @@ import lab.oura.app.chart.stackedDetailNights
 import lab.oura.app.chart.stackedNeedsWeeklyFold
 import lab.oura.app.chart.weeklyMeans
 import lab.oura.app.chart.zoneName
+import lab.oura.app.snapshot.parseSnapshot
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -105,12 +109,110 @@ class DetailLayoutTest {
     @Test
     fun zonesUseTheDocumentedBand() {
         assertEquals("push", zoneName(-0.6f))
+        assertEquals("push", zoneName(-0.5f))
+        assertEquals("hold", zoneName(-0.49f))
         assertEquals("hold", zoneName(0f))
+        assertEquals("hold", zoneName(0.74f))
+        assertEquals("recover", zoneName(0.75f))
         assertEquals("recover", zoneName(0.8f))
         val counts = countZones(listOf(-0.6f, 0f, 0.8f, null))
         assertEquals(1, counts.push)
         assertEquals(1, counts.hold)
         assertEquals(1, counts.recover)
+        val fromModes = countZones(listOf(0f, 0f, 0f), listOf("push", "hold", null))
+        assertEquals(1, fromModes.push)
+        assertEquals(1, fromModes.hold)
+        assertEquals(0, fromModes.recover)
+    }
+
+    @Test
+    fun threeMonthPillNeedsSixtyDays() {
+        assertEquals(listOf("1 wk", "1 mo"), lab.oura.app.chart.rangeChoices(28))
+        assertEquals(listOf("1 wk", "1 mo", "3 mo"), lab.oura.app.chart.rangeChoices(90))
+        assertEquals(7, detailRangeCount("1 wk", 90))
+        assertEquals(28, detailRangeCount("1 mo", 90))
+        assertEquals(90, detailRangeCount("3 mo", 90))
+    }
+
+    @Test
+    fun trendTilesFollowTheServerKeys() {
+        assertEquals(-0.4f to 0.6f, lab.oura.app.chart.holdBand(-0.4f, 0.6f))
+        assertEquals(-0.5f to 0.75f, lab.oura.app.chart.holdBand(null, 0.6f))
+        assertEquals(-0.2f to 0.4f, lab.oura.app.chart.baseBand(-0.2f, 0.4f))
+        assertEquals(null, lab.oura.app.chart.baseBand(null, 0.4f))
+        val place = lab.oura.app.chart.lastNightPlace(listOf(1f, null, -2f, 0.5f, 0.25f, 3f))
+        assertEquals(-2f, place!!.low)
+        assertEquals(3f, place.high)
+        assertEquals(3f, place.last)
+        assertEquals(null, lab.oura.app.chart.lastNightPlace(listOf(1f, 2f, 3f, 4f)))
+        assertTrue(lab.oura.app.chart.showsDerivedWindow(28, 28))
+        assertFalse(lab.oura.app.chart.showsDerivedWindow(7, 28))
+        assertEquals("hollow", lab.oura.app.chart.weekdayStyle(0, 1))
+        assertEquals("hatched", lab.oura.app.chart.weekdayStyle(5, 4))
+        assertEquals("filled", lab.oura.app.chart.weekdayStyle(0, 4))
+        assertEquals(12f, lab.oura.app.chart.scatterAnchorY(4f, 4f, 12f, 0.7f))
+        assertEquals(12.1f, lab.oura.app.chart.scatterAnchorY(5f, 4f, 12f, 0.7f), 0.001f)
+    }
+
+    @Test
+    fun derivedFixtureKeepsTheServerSeries() {
+        val snapshot = parseSnapshot(File("../../tests/fixtures/api/detail_derived.json").readText())
+        val hero = snapshot.blocks.first { it.id == "fatigue" }
+        assertEquals(hero.days.size, hero.ewma.size)
+        assertEquals(hero.days.size, hero.modes.size)
+        assertTrue(hero.holdLow != null && hero.holdHigh != null && hero.holdLow < hero.holdHigh)
+        val series = snapshot.blocks.first { it.id == "series" }
+        val band = lab.oura.app.chart.baseBand(series.baseLow, series.baseHigh)
+        assertTrue(band != null && band.first < band.second)
+        val columns = snapshot.blocks.first { it.id == "stress_balance" }
+        assertEquals(74.1f, columns.stressMin.first()!!, 0.05f)
+        assertEquals(96.7f, columns.recoveryMin.first()!!, 0.05f)
+        assertEquals(22.6f, columns.balance.first()!!, 0.05f)
+        assertEquals(null, columns.balance[3])
+        assertEquals(7, columns.weekdayMean.size)
+        assertEquals(7, columns.weekdayN.size)
+        val weight = snapshot.blocks.first { it.id == "weight" }
+        assertTrue(weight.anchorDay != null && weight.anchorKg != null)
+        val early = parseSnapshot(File("../../tests/fixtures/api/detail_derived_early.json").readText())
+        val earlyLine = early.blocks.first { it.id == "series" }
+        assertEquals(null, lab.oura.app.chart.baseBand(earlyLine.baseLow, earlyLine.baseHigh))
+    }
+
+    @Test
+    fun footnoteMatchesTheDrawnLine() {
+        val smoothed = "Dots are single nights. The line is a smoothed average."
+        val weekly = "Dots are single nights. The line is the 7-night mean."
+        val zones = "Zones are fixed bands of the index: at or above 0.75 recover, at or below -0.5 push."
+        listOf("detail_derived.json", "detail_long_90.json").forEach { name ->
+            val snapshot = parseSnapshot(File("../../tests/fixtures/api/$name").readText())
+            val series = snapshot.blocks.first { it.id == "series" }
+            assertFalse(drawsEwma(series.index, series.ewma))
+            assertEquals(weekly, detailNote(false, series))
+            val hero = snapshot.blocks.first { it.id == "fatigue" }
+            assertTrue(drawsEwma(hero.index, hero.ewma))
+            assertEquals(zones, detailNote(true, hero))
+            assertEquals(smoothed, detailNote(false, hero.copy(id = "series")))
+        }
+        val plain = parseSnapshot(File("../../tests/fixtures/api/normal_day.json").readText())
+            .blocks.first { it.id == "fatigue" }
+        assertFalse(drawsEwma(plain.index, plain.ewma))
+        assertEquals(weekly, detailNote(false, plain.copy(id = "series")))
+        assertEquals(zones, detailNote(true, plain))
+    }
+
+    @Test
+    fun balanceUsesMinuteScale() {
+        val domain = lab.oura.app.chart.plotDomain(listOf(22.6f, -40f, 74.1f, null), includeZero = true)
+        assertEquals(-40f, domain.first)
+        assertEquals(74.1f, domain.second)
+        assertTrue(domain.first < 0f && domain.second > 22.6f)
+        assertTrue(domain.second != 100f)
+        val callout = lab.oura.app.chart.columnsMinuteCallout("Jun 1", 22.6f, 74.1f, 96.7f)
+        assertTrue(callout.contains("22.6 min"))
+        assertTrue(callout.contains("stress 74.1 min"))
+        assertTrue(callout.contains("recovery 96.7 min"))
+        assertFalse(callout.contains("%"))
+        assertFalse(callout.contains("100"))
     }
 
     @Test

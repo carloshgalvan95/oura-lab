@@ -4,12 +4,13 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import lab.oura.app.snapshot.ChartBlock
 import lab.oura.design.OuraLabPlotAspect
 import lab.oura.design.OuraLabSize
 import lab.oura.design.OuraLabSpace
 import lab.oura.design.OuraLabStroke
 
-/** Hold band from docs/chart_spec.md. Above the top is recover, below the bottom is push. */
+/** Hold band from docs/chart_spec.md. At or above the top is recover, at or below the bottom is push. */
 const val ZONE_HOLD_LOW = -0.5f
 const val ZONE_HOLD_HIGH = 0.75f
 
@@ -52,8 +53,13 @@ fun detailPlotHeight(bodyWidth: Float, aspect: Float): Float {
 
 fun detailRangeCount(range: String, available: Int): Int = when (range) {
     "1 wk" -> min(7, available)
+    "3 mo" -> min(90, available)
     else -> min(28, available)
 }
+
+/** `3 mo` is shown only when the block in hand has 60 or more days. */
+fun rangeChoices(dayCount: Int): List<String> =
+    if (dayCount >= 60) listOf("1 wk", "1 mo", "3 mo") else listOf("1 wk", "1 mo")
 
 /** Columns fold into weekly means when a night would be thinner than space.xs. */
 fun columnsNeedWeeklyFold(nights: Int, plotWidth: Float): Boolean {
@@ -68,17 +74,27 @@ fun stackedNeedsWeeklyFold(nights: Int, plotWidth: Float): Boolean {
 }
 
 fun zoneName(value: Float): String = when {
-    value > ZONE_HOLD_HIGH -> "recover"
-    value < ZONE_HOLD_LOW -> "push"
+    value >= ZONE_HOLD_HIGH -> "recover"
+    value <= ZONE_HOLD_LOW -> "push"
     else -> "hold"
 }
 
 data class ZoneCounts(val recover: Int, val hold: Int, val push: Int)
 
-fun countZones(values: List<Float?>): ZoneCounts {
+fun countZones(values: List<Float?>, modes: List<String?> = emptyList()): ZoneCounts {
     var recover = 0
     var hold = 0
     var push = 0
+    if (modes.size == values.size && modes.isNotEmpty()) {
+        modes.forEach { mode ->
+            when (mode) {
+                "recover" -> recover += 1
+                "push" -> push += 1
+                "hold" -> hold += 1
+            }
+        }
+        return ZoneCounts(recover, hold, push)
+    }
     values.forEach { value ->
         if (value == null) return@forEach
         when (zoneName(value)) {
@@ -89,6 +105,55 @@ fun countZones(values: List<Float?>): ZoneCounts {
     }
     return ZoneCounts(recover, hold, push)
 }
+
+/** Server hold edges when both are present and ordered. Otherwise the fixed band. */
+fun holdBand(low: Float?, high: Float?): Pair<Float, Float> {
+    if (low != null && high != null && low < high) return low to high
+    return ZONE_HOLD_LOW to ZONE_HOLD_HIGH
+}
+
+/** Non-hero base band. Absent, or unordered, draws nothing. */
+fun baseBand(low: Float?, high: Float?): Pair<Float, Float>? {
+    if (low == null || high == null || low >= high) return null
+    return low to high
+}
+
+data class NightPlace(val low: Float, val high: Float, val last: Float)
+
+/** Lowest, highest, and last present night. Hidden below 5 present nights. */
+fun lastNightPlace(values: List<Float?>): NightPlace? {
+    val present = values.filterNotNull()
+    if (present.size < 5) return null
+    return NightPlace(present.min(), present.max(), present.last())
+}
+
+/** Derived tiles use the window the keys were computed for, and stay hidden on a shorter range. */
+fun showsDerivedWindow(shown: Int, window: Int): Boolean = window > 0 && shown == window
+
+/** Index 0 is Monday. A count below 2 is hollow. Saturday and Sunday are hatched. */
+fun weekdayStyle(index: Int, count: Int): String = when {
+    count < 2 -> "hollow"
+    index >= 5 -> "hatched"
+    else -> "filled"
+}
+
+/**
+ * Signed scale around zero. The top is the largest present value, never a fixed 100.
+ */
+fun plotDomain(values: List<Float?>, includeZero: Boolean, edges: List<Float> = emptyList()): Pair<Float, Float> {
+    val present = values.filterNotNull() + edges
+    var lo = present.minOrNull() ?: 0f
+    var hi = present.maxOrNull() ?: 0f
+    if (includeZero) {
+        lo = min(lo, 0f)
+        hi = max(hi, 0f)
+    }
+    return lo to hi
+}
+
+/** Weekly slope through one point. At the anchor index the result is the anchor value. */
+fun scatterAnchorY(index: Float, anchorIndex: Float, anchorKg: Float, weeklySlope: Float): Float =
+    anchorKg + (index - anchorIndex) * (weeklySlope / 7f)
 
 data class DetailTick(val index: Int, val label: String, val x: Float)
 
@@ -446,10 +511,38 @@ private fun signedMark(value: Float): String {
     return if (value > 0f && !text.startsWith("+")) "+$text" else text
 }
 
-fun lineCallout(day: String, value: Float?, mean: Float?): String {
+/** True when the detail line is the server series, the same test the chart uses. */
+fun drawsEwma(index: List<Float?>, ewma: List<Float?>): Boolean =
+    ewma.size == index.size && ewma.any { it != null }
+
+/** Italic note under a detail. The line sentence matches the series that is drawn. */
+fun detailNote(hero: Boolean, block: ChartBlock): String = when {
+    hero -> "Zones are fixed bands of the index: at or above 0.75 recover, at or below -0.5 push."
+    block.type == "columns" -> "Above zero: more recovery minutes than stress minutes that day."
+    block.type == "scatter" && block.anchorDay != null && block.anchorKg != null ->
+        "The line runs through the anchor. The band spans the likely weekly slopes."
+    block.type == "scatter" -> "The line runs through the mean of the points. The band spans the likely weekly slopes."
+    block.type == "stacked" -> "Each column is one night split into four bands. The contract has no total, so none is shown."
+    block.type == "bars" -> "Associations, not causes. Each dot compares nights with and without a habit; the line is its 80% interval."
+    block.type == "heatmap" -> "Together: both were higher on the same pairs of days. Stone size is strength. Not a cause."
+    drawsEwma(block.index, block.ewma) -> "Dots are single nights. The line is a smoothed average."
+    else -> "Dots are single nights. The line is the 7-night mean."
+}
+
+fun lineCallout(day: String, value: Float?, mean: Float?, smoothed: Boolean = false): String {
     if (value == null) return "$day · no reading"
-    val meanText = mean?.let { " · 7-night mean ${signedMark(it)}" }.orEmpty()
+    val word = if (smoothed) "smoothed" else "7-night mean"
+    val meanText = mean?.let { " · $word ${signedMark(it)}" }.orEmpty()
     return "$day · ${signedMark(value)}$meanText"
+}
+
+/** Balance is a signed minute difference. Stress and recovery are minute counts. */
+fun columnsMinuteCallout(day: String, balance: Float?, stress: Float?, recovery: Float?): String {
+    if (balance == null && stress == null && recovery == null) return "$day · no reading"
+    val net = balance?.let { " · ${signedMark(it)} min" }.orEmpty()
+    val stressText = stress?.let { " · stress ${formatMark(it)} min" }.orEmpty()
+    val recoveryText = recovery?.let { " · recovery ${formatMark(it)} min" }.orEmpty()
+    return "$day$net$stressText$recoveryText"
 }
 
 fun columnsCallout(day: String, value: Float?): String {

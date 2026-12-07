@@ -59,6 +59,7 @@ class DetailScreenshotTest {
                         backLabel = shot.back,
                         previewReadout = shot.preview,
                         backPreview = shot.backPreview,
+                        initialRange = shot.range,
                     )
                 }
             }
@@ -136,6 +137,7 @@ class DetailScreenshotTest {
                         backLabel = "Today",
                         previewReadout = shot.preview,
                         backPreview = shot.backPreview,
+                        initialRange = shot.range,
                     )
                 }
             }
@@ -196,6 +198,7 @@ class DetailScreenshotTest {
                         backLabel = "Today",
                         previewReadout = shot.preview,
                         backPreview = shot.backPreview,
+                        initialRange = shot.range,
                     )
                 }
             }
@@ -226,6 +229,63 @@ class DetailScreenshotTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = "w1000dp-h1200dp-mdpi")
+    fun derived() {
+        var request by mutableStateOf<DetailShot?>(null)
+        compose.setContent {
+            val shot = request ?: return@setContent
+            val size = OuraLabSizeClass.fromWidth(shot.size.widthDp.toFloat())
+            OuraTheme(dark = shot.dark, typeBase = size.typeBase, reducedMotion = true) {
+                Box(
+                    Modifier.testTag("detail-shot").width(shot.size.width.trayDp()).height(shot.size.height.trayDp()),
+                ) {
+                    DetailScreen(
+                        block = shot.block,
+                        verdict = shot.verdict,
+                        widthDp = shot.size.widthDp,
+                        stale = false,
+                        onBack = {},
+                        backLabel = "Today",
+                        previewReadout = false,
+                        initialRange = shot.range,
+                    )
+                }
+            }
+        }
+        val sizes = listOf(
+            DetailSize("phone", 393, 852, 393),
+            DetailSize("cover", 475, 751, 475),
+            DetailSize("portrait", 704, 933, 704),
+            DetailSize("landscape", 419, 616, 933),
+        )
+        val fixtures = listOf(
+            Triple("detail_derived", "detail_derived.json", "1 mo"),
+            Triple("detail_early", "detail_derived_early.json", "1 mo"),
+            Triple("detail_long", "detail_long_90.json", "3 mo"),
+            Triple("detail_sparse", "detail_sparse.json", "1 mo"),
+        )
+        fixtures.forEach { (prefix, file, range) ->
+            val snapshot = load(file)
+            val blocks = listOf(
+                "hero" to snapshot.blocks.first { it.id == "fatigue" },
+                "line" to snapshot.blocks.first { it.id == "series" },
+                "columns" to snapshot.blocks.first { it.id == "stress_balance" },
+                "scatter" to snapshot.blocks.first { it.id == "weight" },
+            )
+            blocks.forEach { (kind, block) ->
+                sizes.forEach { size ->
+                    listOf(false, true).forEach { dark ->
+                        val theme = if (dark) "dark" else "light"
+                        request = DetailShot(block, snapshot.verdict.line, size, dark, false, "Today", range = range)
+                        compose.waitForIdle()
+                        capture("${prefix}_${kind}_${size.name}_$theme")
+                    }
+                }
+            }
+        }
+    }
+
     private fun capture(name: String) {
         compose.onNodeWithTag("detail-shot").captureRoboImage(
             "src/test/snapshots/$name.png",
@@ -248,4 +308,5 @@ private data class DetailShot(
     val back: String,
     val preview: Boolean = false,
     val backPreview: Float = 0f,
+    val range: String = "1 mo",
 )
