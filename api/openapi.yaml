@@ -143,6 +143,63 @@ paths:
               example:
                 schema_version: "1"
                 error: unauthorized
+  /v1/blocks/{id}:
+    get:
+      operationId: getBlock
+      summary: One chart block for the caller, optionally over more days.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Block id from the snapshot. Not a user id.
+          schema:
+            type: string
+        - name: days
+          in: query
+          required: false
+          description: How many days the arrays should cover. The fetch is later work.
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: The same block shape, with longer arrays when days asks for them.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/chart-block.schema.json
+              example:
+                type: line
+                id: fatigue
+                n: 28
+                early: false
+        "401":
+          description: The bearer token is missing or rejected.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/error.schema.json
+              example:
+                schema_version: "1"
+                error: unauthorized
+        "403":
+          description: The caller has not consented.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/error.schema.json
+              example:
+                schema_version: "1"
+                error: no_consent
+        "404":
+          description: The block id is not in the snapshot.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/error.schema.json
+              example:
+                schema_version: "1"
+                error: not_found
   /v1/me/disconnect:
     post:
       operationId: disconnectMe

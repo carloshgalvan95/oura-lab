@@ -3,6 +3,14 @@
   "type": "object",
   "properties": {
     "type": {"const": "stacked"},
+    "total": {
+      "type": "array",
+      "items": {"type": ["number", "null"]}
+    },
+    "ramp_order": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
     "series": {
       "type": "array",
       "items": {
@@ -10,6 +18,8 @@
         "required": ["name", "values"],
         "properties": {
           "name": {"type": "string"},
+          "label": {"type": "string"},
+          "unit": {"type": "string"},
           "values": {
             "type": "array",
             "items": {"type": ["number", "null"]}

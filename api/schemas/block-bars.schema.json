@@ -2,7 +2,21 @@
   "allOf": [{"$ref": "block-common.schema.json"}],
   "type": "object",
   "properties": {
-    "type": {"const": "bars"}
+    "type": {"const": "bars"},
+    "ci_level": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+    "window_start": {"type": "string"},
+    "window_end": {"type": "string"},
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "exposure_label": {"type": "string"},
+          "outcome_label": {"type": "string"}
+        },
+        "unevaluatedProperties": true
+      }
+    }
   },
   "required": ["type"],
   "unevaluatedProperties": true

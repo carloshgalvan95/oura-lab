@@ -4,6 +4,14 @@
   "properties": {
     "schema_version": {"const": "1"},
     "stale": {"type": "boolean"},
+    "generated_at": {"type": "string"},
+    "ranges": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {"type": "integer", "minimum": 1}
+      }
+    },
     "meta": {
       "type": "object",
       "required": ["slot", "quiet"],

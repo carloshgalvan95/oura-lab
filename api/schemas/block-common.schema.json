@@ -5,7 +5,10 @@
     "id": {"type": "string", "minLength": 1},
     "n": {"type": "integer", "minimum": 0},
     "early": {"type": "boolean"},
-    "days": {"type": "array", "items": {"type": "string"}}
+    "days": {"type": "array", "items": {"type": "string"}},
+    "title": {"type": "string"},
+    "unit": {"type": "string"},
+    "caption": {"type": "string"}
   },
   "propertyNames": {
     "not": {

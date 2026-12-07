@@ -110,6 +110,7 @@ def test_openapi_examples_and_shape() -> None:
         "/v1/oura/connect",
         "/v1/me/data",
         "/v1/me/disconnect",
+        "/v1/blocks/{id}",
     }
     assert set(paths) == expected
     blob = json.dumps(document).casefold()
@@ -125,12 +126,15 @@ def test_openapi_examples_and_shape() -> None:
         "./schemas/connect.schema.json": _validator("connect.schema.json"),
         "./schemas/ack.schema.json": _validator("ack.schema.json"),
         "./schemas/error.schema.json": _validator("error.schema.json"),
+        "./schemas/chart-block.schema.json": _validator("chart-block.schema.json"),
     }
     for path_item in paths.values():
         for operation in path_item.values():
             if not isinstance(operation, dict):
                 continue
-            assert "parameters" not in operation
+            for param in operation.get("parameters", []):
+                assert isinstance(param, dict)
+                assert str(param.get("name", "")).casefold() not in USER_ID_NAMES
             for response in operation["responses"].values():
                 content = response["content"]["application/json"]
                 validator = by_ref[content["schema"]["$ref"]]
@@ -155,6 +159,39 @@ def test_validator_rejects_table_and_app_metric_keys() -> None:
     metric_result = validate_document(planted_metric)
     assert not metric_result.ok
     assert any("Oura app field" in issue.message for issue in metric_result.issues)
+
+
+def test_new_contract_keys_are_not_denied() -> None:
+    """Optional detail keys are not on the block deny list."""
+    common = json.loads((SCHEMAS / "block-common.schema.json").read_text(encoding="utf-8"))
+    denied = set(common["propertyNames"]["not"]["enum"])
+    added = {
+        "title",
+        "unit",
+        "caption",
+        "base_low",
+        "base_high",
+        "ewma",
+        "regime",
+        "hold_low",
+        "hold_high",
+        "modes",
+        "stress_min",
+        "recovery_min",
+        "cumulative",
+        "weekday_mean",
+        "weekday_n",
+        "anchor_day",
+        "anchor_kg",
+        "ci_level",
+        "total",
+        "ramp_order",
+        "window_start",
+        "window_end",
+        "labels",
+        "window_days",
+    }
+    assert added.isdisjoint(denied)
 
 
 def test_fixtures_avoid_hygiene_needles() -> None:

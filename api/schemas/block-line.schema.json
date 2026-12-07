@@ -2,7 +2,33 @@
   "allOf": [{"$ref": "block-common.schema.json"}],
   "type": "object",
   "properties": {
-    "type": {"const": "line"}
+    "type": {"const": "line"},
+    "base_low": {"type": "number"},
+    "base_high": {"type": "number"},
+    "ewma": {
+      "type": "array",
+      "items": {"type": ["number", "null"]}
+    },
+    "regime": {
+      "anyOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "required": ["dir", "i"],
+          "properties": {
+            "dir": {"enum": ["up", "down"]},
+            "i": {"type": "integer", "minimum": 0}
+          },
+          "unevaluatedProperties": true
+        }
+      ]
+    },
+    "hold_low": {"type": "number"},
+    "hold_high": {"type": "number"},
+    "modes": {
+      "type": "array",
+      "items": {"type": ["string", "null"], "enum": ["push", "hold", "recover", null]}
+    }
   },
   "required": ["type"],
   "unevaluatedProperties": true

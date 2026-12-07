@@ -2,7 +2,12 @@
   "allOf": [{"$ref": "block-common.schema.json"}],
   "type": "object",
   "properties": {
-    "type": {"const": "heatmap"}
+    "type": {"const": "heatmap"},
+    "labels": {
+      "type": "object",
+      "additionalProperties": {"type": "string"}
+    },
+    "window_days": {"type": "integer", "minimum": 1}
   },
   "required": ["type"],
   "unevaluatedProperties": true

@@ -2,7 +2,10 @@
   "allOf": [{"$ref": "block-common.schema.json"}],
   "type": "object",
   "properties": {
-    "type": {"const": "scatter"}
+    "type": {"const": "scatter"},
+    "anchor_day": {"type": "string"},
+    "anchor_kg": {"type": "number"},
+    "ci_level": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1}
   },
   "required": ["type"],
   "unevaluatedProperties": true
