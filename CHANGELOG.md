@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The detail prints labels, interval levels, window kickers, titles, and captions from the snapshot, and leaves them out when the keys are absent. Range share uses total. A stale timestamp reads as whole hours. Running total shows the last cumulative value in signed minutes.
 - The detail draws the trend tiles when the snapshot carries them: a `3 mo` pill from 60 days, the smoothed hero line, the hold band, nights by zone, a base band, where last night sits, a running total, weekday columns, and a scatter anchor. Column balance is signed minutes.
 - Optional detail keys on the v1 snapshot, four synthetic fixtures, and `validate_snapshot`. ADR 0017 records the base band. The forest interval in the contract is 90 percent and the weight slope interval is 80 percent.
 - An early tile that already shows the header chip does not draw a second chip inside the chart. On a short line tile, date labels that would sit on the series are dropped.
