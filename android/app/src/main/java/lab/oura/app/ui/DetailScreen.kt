@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,7 +52,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import lab.oura.app.chart.CALIBRATION_NIGHTS
@@ -98,8 +102,22 @@ import lab.oura.app.chart.stackedDetailNights
 import lab.oura.app.chart.HeaderSignalChip
 import lab.oura.app.chart.RakedChart
 import lab.oura.app.chart.countZones
+import lab.oura.app.chart.cumulativeCrossesZero
+import lab.oura.app.chart.cumulativeFigure
+import lab.oura.app.chart.detailHeading
 import lab.oura.app.chart.detailNote
+import lab.oura.app.chart.showsBlockCaption
 import lab.oura.app.chart.drawsEwma
+import lab.oura.app.chart.forestExposureLabel
+import lab.oura.app.chart.forestOutcomeLabel
+import lab.oura.app.chart.freshnessLabel
+import lab.oura.app.chart.layoutRangeShare
+import lab.oura.app.chart.lagDisplay
+import lab.oura.app.chart.orderSeries
+import lab.oura.app.chart.percentLevel
+import lab.oura.app.chart.rangeShares
+import lab.oura.app.chart.seriesDisplayName
+import lab.oura.app.chart.windowNightCount
 import lab.oura.app.chart.detailCanvas
 import lab.oura.app.chart.detailMetrics
 import lab.oura.app.chart.detailPlotHeight
@@ -111,6 +129,7 @@ import lab.oura.app.chart.rangeChoices
 import lab.oura.app.chart.showsDerivedWindow
 import lab.oura.app.chart.weekdayStyle
 import lab.oura.app.chart.zoneName
+import java.time.Instant
 import lab.oura.app.snapshot.ChartBlock
 import lab.oura.app.snapshot.ForestTest
 import lab.oura.app.snapshot.StackedSeries
@@ -135,6 +154,8 @@ fun DetailScreen(
     pane: Boolean = false,
     origin: TileOrigin? = null,
     initialRange: String = "1 mo",
+    generatedAt: String? = null,
+    now: Instant = Instant.now(),
 ) {
     val haze = rememberHazeState()
     val reduced = LocalReducedMotion.current
@@ -274,16 +295,21 @@ fun DetailScreen(
         }
         val stackedRange = if (block.type == "stacked" && stackedNights <= 7) "1 wk" else range
         val kicker = detailKicker(block, hero, stackedRange, early, folded)
+        val age = freshnessLabel(stale, generatedAt, now)
         BasicText(
-            if (stale) "$kicker · not updated today" else kicker,
+            if (age != null) "$kicker · $age" else kicker,
             style = type.micro.copy(color = if (stale) colors.ochre else colors.ink3),
             maxLines = 1,
         )
         Spacer(Modifier.height(OuraLabSpace.Xs))
-        val title = if (hero) verdict else labelFor(block.id)
+        val title = detailHeading(hero, verdict, block.title, labelFor(block.id))
+        val showCaption = showsBlockCaption(hero, block.caption, block.n)
         val titleStyle = (if (hero) type.titleSection else type.titleScreen).copy(color = colors.ink)
         if (early && !empty) {
             BasicText(title, style = titleStyle, modifier = Modifier.fillMaxWidth())
+            if (showCaption) {
+                BasicText(block.caption, style = type.caption.copy(color = colors.ink2), maxLines = 1)
+            }
             Spacer(Modifier.height(OuraLabSpace.Xs))
             Row(
                 Modifier.fillMaxWidth(),
@@ -296,7 +322,12 @@ fun DetailScreen(
             }
         } else {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(title, style = titleStyle, maxLines = 2, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    BasicText(title, style = titleStyle, maxLines = 2)
+                    if (showCaption) {
+                        BasicText(block.caption, style = type.caption.copy(color = colors.ink2), maxLines = 1)
+                    }
+                }
                 BasicText("n ${block.n}", style = type.micro.copy(color = colors.ink3))
             }
         }
@@ -313,8 +344,8 @@ fun DetailScreen(
         if (!empty && !metrics.controlInTopBar && block.type == "heatmap" && canvas != DetailCanvas.PORTRAIT && lagOutcomes.isNotEmpty()) {
             Spacer(Modifier.height(OuraLabSpace.S))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                ControlPill(listOf("All") + lagOutcomes.map { lagLabel(it, true) }, if (outcome == "All") "All" else lagLabel(outcome, true)) { picked ->
-                    outcome = if (picked == "All") "All" else lagOutcomes.first { lagLabel(it, true) == picked }
+                ControlPill(listOf("All") + lagOutcomes.map { lagDisplay(it, true, block.labels) }, if (outcome == "All") "All" else lagDisplay(outcome, true, block.labels)) { picked ->
+                    outcome = if (picked == "All") "All" else lagOutcomes.first { lagDisplay(it, true, block.labels) == picked }
                     readout = null
                 }
             }
@@ -351,6 +382,7 @@ fun DetailScreen(
                 width = bodyWidth,
                 height = 640f,
                 variant = variant,
+                names = block.labels,
             )
             lagBodyHeight(model)
         } else {
@@ -476,7 +508,7 @@ fun DetailScreen(
         }
         if (!empty && block.type == "scatter" && !low && block.weeklySlope != null && block.slopeLow != null && block.slopeHigh != null) {
             Spacer(Modifier.height(OuraLabSpace.Gutter))
-            SlopeTile(block.slopeLow, block.slopeHigh, block.weeklySlope)
+            SlopeTile(block.slopeLow, block.slopeHigh, block.weeklySlope, block.ciLevel)
         }
         if (!empty && (block.type == "line" || block.type == "columns")) {
             Spacer(Modifier.height(OuraLabSpace.Gutter))
@@ -498,9 +530,18 @@ fun DetailScreen(
             Spacer(Modifier.height(OuraLabSpace.Gutter))
             LagKeyTile()
         }
+        val shares = if (!empty && !low && block.type == "stacked") {
+            rangeShares(block.series, block.total, block.rampOrder)
+        } else {
+            null
+        }
+        if (shares != null) {
+            Spacer(Modifier.height(OuraLabSpace.Gutter))
+            RangeShareTile(shares)
+        }
         if (!empty && block.type == "stacked") {
             Spacer(Modifier.height(OuraLabSpace.Gutter))
-            BandLinesTile(shown.series)
+            BandLinesTile(orderSeries(shown.series, shown.rampOrder))
             Spacer(Modifier.height(OuraLabSpace.Gutter))
             NightsTile(stackedPresence(shown))
         }
@@ -566,6 +607,7 @@ private fun Density.lagReadoutAt(
         pebble = OuraLabStroke.Pebble.value,
         inset = OuraLabSpace.S2xs.value,
         floorDiameter = OuraLabSpace.S.value,
+        names = block.labels,
     )
     return lagHitIndex(block.cells, model.wells, x, y)
 }
@@ -604,10 +646,10 @@ private fun calloutFor(block: ChartBlock, index: Int): String? {
         "scatter" -> block.kg.getOrNull(index)?.let { scatterCallout(shortDay(block.days.getOrNull(index)), it) }
         "stacked" -> stackedCallout(
             day,
-            block.series.map { it.name to it.values.getOrNull(index) },
+            orderSeries(block.series, block.rampOrder).map { seriesDisplayName(it) to it.values.getOrNull(index) },
         )
         "bars" -> groupForest(block.tests).flatMap { it.second }.getOrNull(index)?.let {
-            forestCallout(it.g, it.ciLow, it.ciHigh, it.nWith, it.nWithout)
+            forestCallout(it.g, it.ciLow, it.ciHigh, it.nWith, it.nWithout, block.ciLevel)
         }
         "heatmap" -> block.cells.getOrNull(index)?.let { lagReadout(it) }
         else -> {
@@ -708,7 +750,6 @@ private fun LastNightTile(place: lab.oura.app.chart.NightPlace) {
 private fun RunningTotalTile(values: List<Float?>) {
     val colors = LocalOuraPalette.current
     val type = LocalOuraType.current
-    val domain = plotDomain(values, includeZero = true)
     Column(
         Modifier
             .fillMaxWidth()
@@ -719,15 +760,24 @@ private fun RunningTotalTile(values: List<Float?>) {
             .testTag("detail-running-total"),
     ) {
         BasicText("Running total", style = type.label.copy(color = colors.ink2))
+        val figure = cumulativeFigure(values)
+        if (figure != null) {
+            Spacer(Modifier.height(OuraLabSpace.Xs))
+            BasicText(figure, style = type.caption.copy(color = colors.ink), modifier = Modifier.testTag("detail-running-figure"))
+        }
         Spacer(Modifier.height(OuraLabSpace.S))
+        val crosses = cumulativeCrossesZero(values)
+        val curveDomain = plotDomain(values, includeZero = crosses)
         Canvas(Modifier.fillMaxWidth().height(OuraLabSpace.S3xl * 2)) {
             val present = values.mapIndexedNotNull { index, value -> value?.let { index to it } }
             if (present.isEmpty()) return@Canvas
-            val span = (domain.second - domain.first).coerceAtLeast(0.2f)
-            fun yOf(value: Float) = size.height - (value - domain.first) / span * size.height
+            val span = (curveDomain.second - curveDomain.first).coerceAtLeast(0.2f)
+            fun yOf(value: Float) = size.height - (value - curveDomain.first) / span * size.height
             fun xOf(index: Int) = size.width * index / (values.size - 1).coerceAtLeast(1)
-            val zero = yOf(0f)
-            drawLine(colors.stone, Offset(0f, zero), Offset(size.width, zero), OuraLabStroke.Hairline.toPx())
+            if (crosses) {
+                val zero = yOf(0f)
+                drawLine(colors.stone, Offset(0f, zero), Offset(size.width, zero), OuraLabStroke.Hairline.toPx())
+            }
             var previous: Offset? = null
             present.forEach { (index, value) ->
                 val point = Offset(xOf(index), yOf(value))
@@ -837,7 +887,15 @@ private fun detailKicker(block: ChartBlock, hero: Boolean, range: String, early:
         else -> "Line"
     }
     if (folded) return "$kind · weekly means"
-    if (early || block.type == "bars" || block.type == "heatmap") return kind
+    if (block.type == "bars") {
+        val nights = windowNightCount(block.windowStart, block.windowEnd)
+        return if (nights != null) "$kind · nights in the last $nights days" else kind
+    }
+    if (block.type == "heatmap") {
+        val days = block.windowDays
+        return if (days != null && days > 0) "$kind · last $days days" else kind
+    }
+    if (early) return kind
     val window = when (range) {
         "1 wk" -> "last 7 days"
         "3 mo" -> "last 90 days"
@@ -847,8 +905,11 @@ private fun detailKicker(block: ChartBlock, hero: Boolean, range: String, early:
 }
 
 private fun numeralCaption(hero: Boolean, block: ChartBlock, last: Float): String {
-    if (hero) return "index today, ${zoneName(last)} zone"
-    if (block.type == "scatter") return "kg, last reading"
+    if (hero) return "${block.unit.ifBlank { "index" }} today, ${zoneName(last)} zone"
+    if (block.type == "scatter") {
+        val name = block.unit.ifBlank { "kg" }
+        return "$name, last reading"
+    }
     if (block.type == "columns" && block.stressMin.isNotEmpty()) return "min, last night"
     return "last night"
 }
@@ -916,7 +977,64 @@ private fun emptySentence(block: ChartBlock): String = when (block.type) {
 }
 
 @Composable
-private fun SlopeTile(low: Float, high: Float, slope: Float?) {
+private fun RangeShareTile(shares: List<lab.oura.app.chart.BandShare>) {
+    val colors = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val label = type.micro.copy(color = colors.ink)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(OuraLabRadius.Tile))
+            .background(colors.tile)
+            .border(OuraLabStroke.Hairline, colors.hairline, RoundedCornerShape(OuraLabRadius.Tile))
+            .padding(OuraLabSpace.TilePadding)
+            .testTag("detail-range-share"),
+    ) {
+        BasicText("Range share", style = type.label.copy(color = colors.ink2))
+        Spacer(Modifier.height(OuraLabSpace.S))
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val texts = shares.map { "${it.label} ${it.percent}%" }
+            val textWidths = texts.map { measurer.measure(it, label).size.width / density.density }
+            val segments = layoutRangeShare(shares, maxWidth.value, textWidths)
+            val inks = listOf(colors.ink, colors.stone, colors.sand)
+            Column {
+                Canvas(Modifier.fillMaxWidth().height(OuraLabSpace.L)) {
+                    segments.forEachIndexed { index, segment ->
+                        val left = segment.left * this.density
+                        val span = segment.width * this.density
+                        if (index == segments.lastIndex) {
+                            drawRect(colors.tile, Offset(left, 0f), Size(span, size.height))
+                            drawRect(
+                                colors.ink,
+                                Offset(left, 0f),
+                                Size(span, size.height),
+                                style = Stroke(OuraLabStroke.Hairline.toPx()),
+                            )
+                        } else {
+                            drawRect(inks[index % inks.size], Offset(left, 0f), Size(span, size.height))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(OuraLabSpace.Xs))
+                Box(Modifier.fillMaxWidth().height(OuraLabSpace.Xl)) {
+                    segments.forEach { segment ->
+                        BasicText(
+                            segment.text,
+                            style = label,
+                            maxLines = 1,
+                            modifier = Modifier.offset(x = segment.textLeft.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SlopeTile(low: Float, high: Float, slope: Float?, level: Float?) {
     val colors = LocalOuraPalette.current
     val type = LocalOuraType.current
     Column(
@@ -930,7 +1048,11 @@ private fun SlopeTile(low: Float, high: Float, slope: Float?) {
     ) {
         BasicText("Weekly slope", style = type.label.copy(color = colors.ink2))
         if (slope != null) {
-            BasicText(formatWeeklySlope(slope), style = type.micro.copy(color = colors.ink))
+            val levelText = percentLevel(level)?.let { "$it interval" }
+            BasicText(
+                listOfNotNull(formatWeeklySlope(slope), levelText).joinToString(" · "),
+                style = type.micro.copy(color = colors.ink),
+            )
         }
         Spacer(Modifier.height(OuraLabSpace.S))
         Canvas(Modifier.fillMaxWidth().height(OuraLabSpace.S4xl)) {
@@ -964,7 +1086,7 @@ private fun ForestBody(groups: List<Pair<String, List<ForestTest>>>, selected: I
     val high = groups.maxOf { pair -> pair.second.maxOf { maxOf(it.ciHigh, it.g) } }.coerceAtLeast(0f)
     Column(Modifier.fillMaxSize()) {
         groups.forEach { (outcome, rows) ->
-            BasicText(outcome, style = type.micro.copy(color = colors.ink3))
+            BasicText(forestOutcomeLabel(rows, outcome), style = type.micro.copy(color = colors.ink3))
             rows.forEach { row ->
                 val on = selected != null && groups.flatMap { it.second }.indexOf(row) == selected
                 Row(
@@ -985,7 +1107,7 @@ private fun ForestBody(groups: List<Pair<String, List<ForestTest>>>, selected: I
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     BasicText(
-                        row.exposure,
+                        forestExposureLabel(row),
                         style = type.label.copy(color = colors.ink2),
                         maxLines = 1,
                         modifier = Modifier.width(OuraLabSpace.S5xl + OuraLabSpace.S),
@@ -1033,7 +1155,7 @@ private fun ForestFocusTile(row: ForestTest) {
             .padding(OuraLabSpace.TilePadding)
             .testTag("detail-forest-focus"),
     ) {
-        BasicText(row.exposure, style = type.label.copy(color = colors.ink2))
+        BasicText(forestExposureLabel(row), style = type.label.copy(color = colors.ink2))
         Spacer(Modifier.height(OuraLabSpace.S))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Canvas(Modifier.weight(1f).height(OuraLabSpace.S3xl)) {

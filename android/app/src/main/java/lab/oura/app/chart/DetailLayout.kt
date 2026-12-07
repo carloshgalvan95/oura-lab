@@ -1,5 +1,10 @@
 package lab.oura.app.chart
 
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -519,11 +524,14 @@ fun drawsEwma(index: List<Float?>, ewma: List<Float?>): Boolean =
 fun detailNote(hero: Boolean, block: ChartBlock): String = when {
     hero -> "Zones are fixed bands of the index: at or above 0.75 recover, at or below -0.5 push."
     block.type == "columns" -> "Above zero: more recovery minutes than stress minutes that day."
-    block.type == "scatter" && block.anchorDay != null && block.anchorKg != null ->
-        "The line runs through the anchor. The band spans the likely weekly slopes."
-    block.type == "scatter" -> "The line runs through the mean of the points. The band spans the likely weekly slopes."
-    block.type == "stacked" -> "Each column is one night split into four bands. The contract has no total, so none is shown."
-    block.type == "bars" -> "Associations, not causes. Each dot compares nights with and without a habit; the line is its 80% interval."
+    block.type == "scatter" -> slopeNote(
+        anchored = block.anchorDay != null && block.anchorKg != null,
+        level = block.ciLevel,
+    )
+    block.type == "stacked" && block.total.isEmpty() ->
+        "Each column is one night split into four bands. The contract has no total, so none is shown."
+    block.type == "stacked" -> "Each column is one night split into four bands."
+    block.type == "bars" -> forestNote(block.ciLevel)
     block.type == "heatmap" -> "Together: both were higher on the same pairs of days. Stone size is strength. Not a cause."
     drawsEwma(block.index, block.ewma) -> "Dots are single nights. The line is a smoothed average."
     else -> "Dots are single nights. The line is the 7-night mean."
@@ -562,8 +570,165 @@ fun stackedCallout(day: String, bands: List<Pair<String, Float?>>): String {
     return "$day · " + parts.joinToString(" · ")
 }
 
-fun forestCallout(g: Float, low: Float, high: Float, nWith: Int, nWithout: Int): String =
-    "${twoDecimals(g)} · 80% ${twoDecimals(low)} to ${twoDecimals(high)} · n $nWith·$nWithout"
+fun forestCallout(
+    g: Float,
+    low: Float,
+    high: Float,
+    nWith: Int,
+    nWithout: Int,
+    level: Float? = null,
+): String {
+    val span = "${twoDecimals(low)} to ${twoDecimals(high)}"
+    val interval = percentLevel(level)?.let { "$it $span" } ?: span
+    return "${twoDecimals(g)} · $interval · n $nWith·$nWithout"
+}
+
+/** A level in (0, 1) prints as a percent. Anything else prints nothing. */
+fun percentLevel(level: Float?): String? {
+    if (level == null || level <= 0f || level >= 1f) return null
+    return "${(level * 100f).roundToInt()}%"
+}
+
+fun forestNote(level: Float?): String {
+    val interval = percentLevel(level)?.let { "the line is its $it interval" } ?: "the line is the interval"
+    return "Associations, not causes. Each dot compares nights with and without a habit; $interval."
+}
+
+fun slopeNote(anchored: Boolean, level: Float?): String {
+    val through = if (anchored) "the anchor" else "the mean of the points"
+    val band = percentLevel(level)?.let { "The band is the $it interval of weekly slopes." }
+        ?: "The band spans the likely weekly slopes."
+    return "The line runs through $through. $band"
+}
+
+fun forestExposureLabel(row: lab.oura.app.snapshot.ForestTest): String =
+    row.exposureLabel.ifBlank { row.exposure }
+
+fun forestOutcomeLabel(rows: List<lab.oura.app.snapshot.ForestTest>, outcome: String): String =
+    rows.firstOrNull()?.outcomeLabel?.ifBlank { outcome } ?: outcome
+
+/** Ramp order is bottom to top. Names that are absent keep their array position after it. */
+fun orderSeries(series: List<lab.oura.app.snapshot.StackedSeries>, ramp: List<String>): List<lab.oura.app.snapshot.StackedSeries> {
+    if (ramp.isEmpty()) return series
+    val byName = series.associateBy { it.name }
+    val ordered = ramp.mapNotNull { byName[it] }
+    val rest = series.filter { it.name !in ramp }
+    return ordered + rest
+}
+
+fun seriesDisplayName(series: lab.oura.app.snapshot.StackedSeries): String =
+    series.label.ifBlank { series.name }
+
+/** The hero title is the verdict. Other details use the block title, then the tile name. */
+fun detailHeading(hero: Boolean, verdict: String, blockTitle: String, fallback: String): String =
+    if (hero) verdict else blockTitle.ifBlank { fallback }
+
+/** A caption that only repeats n is not drawn on the hero. Other captions stay. */
+fun showsBlockCaption(hero: Boolean, caption: String, n: Int): Boolean {
+    if (caption.isBlank()) return false
+    if (!hero) return true
+    return !captionRepeatsCount(caption, n)
+}
+
+fun captionRepeatsCount(caption: String, n: Int): Boolean {
+    val numbers = Regex("""\d+""").findAll(caption).map { it.value }.toList()
+    return numbers.isNotEmpty() && numbers.all { it == n.toString() }
+}
+
+data class BandShare(val label: String, val percent: Int)
+
+data class RangeShareSegment(
+    val label: String,
+    val percent: Int,
+    val left: Float,
+    val width: Float,
+    val text: String,
+    val textLeft: Float,
+)
+
+/** One horizontal bar. Segment widths follow the percents and sum to the bar width. */
+fun layoutRangeShare(
+    shares: List<BandShare>,
+    width: Float,
+    textWidths: List<Float>,
+): List<RangeShareSegment> {
+    if (shares.isEmpty() || width <= 0f) return emptyList()
+    var used = 0f
+    val spans = shares.mapIndexed { index, share ->
+        val span = if (index == shares.lastIndex) width - used else width * share.percent / 100f
+        used += span
+        span
+    }
+    val gap = 4f
+    var cursor = 0f
+    val marks = mutableListOf<RangeShareSegment>()
+    shares.forEachIndexed { index, share ->
+        val span = spans[index]
+        val text = "${share.label} ${share.percent}%"
+        val textWidth = textWidths.getOrElse(index) { 0f }
+        var textLeft = cursor + (span - textWidth) / 2f
+        val previous = marks.lastOrNull()
+        if (previous != null) {
+            val previousWidth = textWidths.getOrElse(marks.lastIndex) { 0f }
+            val floor = previous.textLeft + previousWidth + gap
+            if (textLeft < floor) textLeft = floor
+        }
+        val maxLeft = (width - textWidth).coerceAtLeast(0f)
+        textLeft = textLeft.coerceIn(0f, maxLeft)
+        marks.add(RangeShareSegment(share.label, share.percent, cursor, span, text, textLeft))
+        cursor += span
+    }
+    return marks
+}
+
+/** Share of each band against total. Omitted when total is missing or fewer than 5 nights are present. */
+fun rangeShares(
+    series: List<lab.oura.app.snapshot.StackedSeries>,
+    total: List<Float?>,
+    ramp: List<String>,
+): List<BandShare>? {
+    val nights = total.indices.filter { total[it] != null }
+    if (nights.size < 5) return null
+    val denom = nights.sumOf { (total[it] ?: 0f).toDouble() }
+    if (denom <= 0.0) return null
+    return orderSeries(series, ramp).map { item ->
+        val numer = nights.sumOf { (item.values.getOrNull(it) ?: 0f).toDouble() }
+        BandShare(seriesDisplayName(item), ((numer / denom) * 100.0).roundToInt())
+    }
+}
+
+/** Last present cumulative value, in signed minutes. */
+fun cumulativeFigure(values: List<Float?>): String? {
+    val last = values.lastOrNull { it != null } ?: return null
+    return "${signedMark(last)} min"
+}
+
+fun cumulativeCrossesZero(values: List<Float?>): Boolean {
+    val present = values.filterNotNull()
+    return present.any { it < 0f } && present.any { it > 0f }
+}
+
+/** Whole hours since the stamp, and never less than 1. */
+fun updatedHoursAgo(generatedAt: String, now: Instant): Int {
+    val parsed = runCatching { OffsetDateTime.parse(generatedAt).toInstant() }.getOrNull() ?: return 1
+    val seconds = Duration.between(parsed, now).seconds
+    val whole = seconds / 3600
+    return if (whole < 1) 1 else whole.toInt()
+}
+
+fun freshnessLabel(stale: Boolean, generatedAt: String?, now: Instant): String? {
+    if (!stale) return null
+    if (generatedAt.isNullOrBlank()) return "not updated today"
+    return "updated ${updatedHoursAgo(generatedAt, now)} h ago"
+}
+
+fun windowNightCount(start: String?, end: String?): Int? {
+    if (start.isNullOrBlank() || end.isNullOrBlank()) return null
+    val first = runCatching { LocalDate.parse(start) }.getOrNull() ?: return null
+    val last = runCatching { LocalDate.parse(end) }.getOrNull() ?: return null
+    val days = ChronoUnit.DAYS.between(first, last) + 1
+    return if (days < 1) null else days.toInt()
+}
 
 private fun twoDecimals(value: Float): String {
     val cents = (value * 100f).roundToInt()

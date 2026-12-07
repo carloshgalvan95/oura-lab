@@ -300,13 +300,13 @@ Every tile opens a detail for its metric. The hero, line, columns, scatter, stac
 
 | Detail | Main chart | Side tiles |
 |---|---|---|
-| Hero | Verdict as title; hold band (-0.5 to 0.75) in `data.base-band`, zone words in the right margin. The note says at or above 0.75 recover and at or below -0.5 push. | Nights by zone (three lanes), nights |
+| Hero | Verdict as title, even when the block carries a title. A caption that only repeats n is not shown. Hold band (-0.5 to 0.75) in `data.base-band`, zone words in the right margin. The note says at or above 0.75 recover and at or below -0.5 push. | Nights by zone (three lanes), nights |
 | Line | Raw nights in `data.raw-point`, smoothed line when `ewma` is present, otherwise the 7-night mean. The note names the series that is drawn. A base band in `data.base-band` when the snapshot carries one. | Nights. "Where last night sits" when at least 5 nights are present. |
-| Columns | Moss above zero, clay below, weekend hatch. The scale is signed minutes, with a zero line. | Nights. Running total and by weekday when the range is the window those keys were computed for. |
+| Columns | Moss above zero, clay below, weekend hatch. The scale is signed minutes, with a zero line. | Nights. Running total shows the last cumulative value in signed minutes, and a zero line only when the curve crosses zero. By weekday when the range is the window those keys were computed for. |
 | Scatter | Points, a trend through the anchor when the snapshot carries one, otherwise through the mean. A slope fan in `data.band`. | Weekly slope as an interval, readings |
-| Stacked | Nightly tonal stacks with direct labels. No total | Each band on its own, nights. Range share is not computed on the device. |
-| Forest | Every test grouped by outcome, n per row, an outcome pill | The tapped row large, nights with and nights without |
-| Lag map | A strip on compact and in the landscape pane. A matrix on inner portrait | The tapped pair across lags, the key |
+| Stacked | Nightly tonal stacks. Direct labels use the series label, or the name when it is absent. Ramp order is bottom to top when the snapshot carries it. | Each band on its own, nights. Range share is one horizontal bar in that ramp, with the label and percent on each segment, when total has at least 5 present nights. |
+| Forest | Every test grouped by outcome, n per row, an outcome pill. The note and the readout print the interval level from the snapshot, and print no level when it is absent. | The tapped row large, nights with and nights without |
+| Lag map | A strip on compact and in the landscape pane. A matrix on inner portrait. Names come from the snapshot labels, or the local table when a label is absent. | The tapped pair across lags, the key |
 
 **States:** early (chip, dashed mean, hatched coming nights, range pill hidden), n below 5 (hollow dashed marks, derived tiles hidden), empty (raked state and one sentence, no axes, no control), missing (gaps plus a hollow baseline pebble), stale ("not updated today" in ochre in the kicker).
 

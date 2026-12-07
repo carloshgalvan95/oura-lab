@@ -9,14 +9,31 @@ import lab.oura.app.chart.lineCallout
 import lab.oura.app.chart.referenceReadoutIndex
 import lab.oura.app.chart.scatterReadoutIndex
 import lab.oura.app.chart.snapToIndex
+import lab.oura.app.chart.BandShare
+import lab.oura.app.chart.layoutRangeShare
 import lab.oura.app.chart.layoutSlope
 import lab.oura.app.chart.nudgeClear
 import lab.oura.app.chart.placeZoneWord
 import lab.oura.app.chart.separation
 import lab.oura.app.chart.countZones
 import lab.oura.app.chart.detailCanvas
+import lab.oura.app.chart.captionRepeatsCount
+import lab.oura.app.chart.detailHeading
 import lab.oura.app.chart.detailNote
+import lab.oura.app.chart.showsBlockCaption
 import lab.oura.app.chart.drawsEwma
+import lab.oura.app.chart.cumulativeFigure
+import lab.oura.app.chart.forestCallout
+import lab.oura.app.chart.forestNote
+import lab.oura.app.chart.freshnessLabel
+import lab.oura.app.chart.lagDisplay
+import lab.oura.app.chart.orderSeries
+import lab.oura.app.chart.percentLevel
+import lab.oura.app.chart.rangeShares
+import lab.oura.app.chart.updatedHoursAgo
+import lab.oura.app.chart.windowNightCount
+import lab.oura.app.snapshot.StackedSeries
+import java.time.Instant
 import lab.oura.app.chart.detailLabelGap
 import lab.oura.app.chart.TileOrigin
 import lab.oura.app.chart.bloomClip
@@ -198,6 +215,87 @@ class DetailLayoutTest {
         assertFalse(drawsEwma(plain.index, plain.ewma))
         assertEquals(weekly, detailNote(false, plain.copy(id = "series")))
         assertEquals(zones, detailNote(true, plain))
+    }
+
+    @Test
+    fun rangeShareBarFollowsThePercents() {
+        val shares = listOf(
+            BandShare("Band A", 18),
+            BandShare("Band B", 22),
+            BandShare("Band C", 28),
+            BandShare("Band D", 32),
+        )
+        val textWidths = listOf(48f, 48f, 56f, 56f)
+        val layout = layoutRangeShare(shares, 200f, textWidths)
+        assertEquals(listOf("Band A", "Band B", "Band C", "Band D"), layout.map { it.label })
+        assertEquals(listOf("Band A 18%", "Band B 22%", "Band C 28%", "Band D 32%"), layout.map { it.text })
+        assertEquals(36f, layout[0].width, 0.01f)
+        assertEquals(44f, layout[1].width, 0.01f)
+        assertEquals(56f, layout[2].width, 0.01f)
+        assertEquals(64f, layout[3].width, 0.01f)
+        assertEquals(200f, layout.sumOf { it.width.toDouble() }.toFloat(), 0.01f)
+        layout.forEachIndexed { index, segment ->
+            assertTrue(segment.textLeft >= 0f)
+            assertTrue(segment.textLeft + textWidths[index] <= 200.1f)
+        }
+        assertEquals(0f, layout[0].left, 0.01f)
+        assertEquals(layout[0].left + layout[0].width, layout[1].left, 0.01f)
+    }
+
+    @Test
+    fun heroTitleStaysTheVerdict() {
+        val derived = parseSnapshot(File("../../tests/fixtures/api/detail_derived.json").readText())
+        val hero = derived.blocks.first { it.id == "fatigue" }
+        assertTrue(hero.title.isNotBlank())
+        assertEquals(
+            derived.verdict.line,
+            detailHeading(true, derived.verdict.line, hero.title, "Recovery"),
+        )
+        assertTrue(captionRepeatsCount(hero.caption, hero.n))
+        assertFalse(showsBlockCaption(true, hero.caption, hero.n))
+        val series = derived.blocks.first { it.id == "series" }
+        assertEquals("Series", detailHeading(false, derived.verdict.line, series.title, "series"))
+        assertTrue(showsBlockCaption(false, "n 28 nights in this window.", 28))
+    }
+
+    @Test
+    fun labelsLevelsAndRunningTotal() {
+        assertEquals("90%", percentLevel(0.9f))
+        assertEquals("80%", percentLevel(0.8f))
+        assertEquals(null, percentLevel(null))
+        assertEquals(null, percentLevel(0f))
+        val bare = forestCallout(0.4f, 0.1f, 0.7f, 12, 16, null)
+        assertFalse(bare.contains("%"))
+        assertTrue(forestCallout(0.4f, 0.1f, 0.7f, 12, 16, 0.9f).contains("90%"))
+        assertFalse(forestNote(null).contains("80%"))
+        assertTrue(forestNote(0.9f).contains("90%"))
+        val derived = parseSnapshot(File("../../tests/fixtures/api/detail_derived.json").readText())
+        val forest = derived.blocks.first { it.id == "forest" }
+        assertEquals(28, windowNightCount(forest.windowStart, forest.windowEnd))
+        val lag = derived.blocks.first { it.id == "lagmap" }
+        assertEquals("steps", lagDisplay("steps", false, lag.labels))
+        assertEquals("Steps", lagDisplay("steps", false, emptyMap()))
+        val bands = derived.blocks.first { it.id == "bands" }
+        val ordered = orderSeries(bands.series, bands.rampOrder)
+        assertEquals(bands.rampOrder, ordered.map { it.name })
+        val shares = rangeShares(bands.series, bands.total, bands.rampOrder)
+        assertTrue(shares != null && shares.size == 4)
+        assertEquals(null, rangeShares(bands.series, emptyList(), bands.rampOrder))
+        val shortTotal = List(4) { 1f }
+        assertEquals(null, rangeShares(bands.series, shortTotal, bands.rampOrder))
+        val columns = derived.blocks.first { it.id == "stress_balance" }
+        val figure = cumulativeFigure(columns.cumulative)
+        val text = checkNotNull(figure)
+        assertTrue(text.endsWith(" min"))
+        assertTrue(text.startsWith("+") || text.startsWith("-"))
+        val now = Instant.parse("2024-06-28T14:00:00Z")
+        assertEquals(6, updatedHoursAgo(derived.generatedAt!!, now))
+        assertEquals("updated 6 h ago", freshnessLabel(true, derived.generatedAt, now))
+        assertEquals("not updated today", freshnessLabel(true, null, now))
+        assertEquals(null, freshnessLabel(false, derived.generatedAt, now))
+        assertEquals(1, updatedHoursAgo(derived.generatedAt!!, Instant.parse("2024-06-28T08:10:00Z")))
+        val named = StackedSeries(name = "band-a", label = "Band A", values = listOf(1f))
+        assertEquals("Band A", lab.oura.app.chart.seriesDisplayName(named))
     }
 
     @Test

@@ -100,6 +100,13 @@ fun lagLabel(id: String, outcomes: Boolean): String {
     return table[id] ?: id.replace("_", " ").replaceFirstChar { it.uppercase() }
 }
 
+/** A snapshot label wins. The local table is the fallback. */
+fun lagDisplay(id: String, outcomes: Boolean, names: Map<String, String> = emptyMap()): String {
+    val custom = names[id]
+    if (!custom.isNullOrBlank()) return custom
+    return lagLabel(id, outcomes)
+}
+
 fun fitLagLabel(text: String, avail: Float, fontSize: Float): String {
     val cap = max(1, (avail / (0.56f * fontSize)).toInt())
     if (text.length <= cap) return text
@@ -146,6 +153,7 @@ fun layoutLagMap(
     pebble: Float = 4f,
     inset: Float = 2f,
     floorDiameter: Float = 8f,
+    names: Map<String, String> = emptyMap(),
 ): LagMapLayout {
     val withRho = cells.filter { it.rho != null }
     if (cells.isEmpty() || withRho.isEmpty() || width <= 0f || height <= 0f) {
@@ -154,8 +162,8 @@ fun layoutLagMap(
     val top = cells.sortedWith(lagComparator()).first()
     val selected = top.lag
     return when (variant) {
-        LagVariant.ONE_BY_ONE -> layoutStripOne(cells, width, height, fontSize, labelLine, well, gap, pebble, inset, floorDiameter)
-        LagVariant.MATRIX -> layoutMatrix(cells, width, height, selected, fontSize, labelLine, pebble, inset, floorDiameter)
+        LagVariant.ONE_BY_ONE -> layoutStripOne(cells, width, height, fontSize, labelLine, well, gap, pebble, inset, floorDiameter, names)
+        LagVariant.MATRIX -> layoutMatrix(cells, width, height, selected, fontSize, labelLine, pebble, inset, floorDiameter, names)
         else -> {
             val rows = when (variant) {
                 LagVariant.TWO_BY_ONE -> 2
@@ -163,7 +171,7 @@ fun layoutLagMap(
                 else -> 12
             }
             val side = if (variant == LagVariant.TWO_BY_ONE) 96f else 0f
-            layoutStrip(cells, width, height, rows, well, gap, side, fontSize, labelLine, pebble, inset, floorDiameter, variant)
+            layoutStrip(cells, width, height, rows, well, gap, side, fontSize, labelLine, pebble, inset, floorDiameter, variant, names)
         }
     }
 }
@@ -189,6 +197,7 @@ private fun layoutStripOne(
     pebble: Float,
     inset: Float,
     floorDiameter: Float,
+    names: Map<String, String>,
 ): LagMapLayout {
     val pairs = lagPairs(cells, 3)
     val best = linkedMapOf<Pair<String, String>, LagInput>()
@@ -200,7 +209,7 @@ private fun layoutStripOne(
     val labels = mutableListOf<LagLabel>()
     if (pairs.isNotEmpty()) {
         val cell = best.getValue(pairs.first())
-        val pair = fitLagLabel("${lagLabel(cell.predictor, false)} · ${lagLabel(cell.outcome, true)}", width, fontSize)
+        val pair = fitLagLabel("${lagDisplay(cell.predictor, false, names)} · ${lagDisplay(cell.outcome, true, names)}", width, fontSize)
         labels.add(LagLabel(pair, MarkRect(0f, well + 2f, width, well + 2f + labelLine), true))
         val words = LAG_WORDS[cell.lag] ?: "${cell.lag} days later"
         val wordsBox = MarkRect(0f, well + 2f + labelLine, width * 0.62f, well + 2f + labelLine * 2f)
@@ -225,6 +234,7 @@ private fun layoutStrip(
     inset: Float,
     floorDiameter: Float,
     variant: LagVariant,
+    names: Map<String, String>,
 ): LagMapLayout {
     val pairs = lagPairs(cells, rows)
     val by = cells.associateBy { Triple(it.predictor, it.outcome, it.lag) }
@@ -248,8 +258,8 @@ private fun layoutStrip(
     pairs.forEachIndexed { index, (predictor, outcome) ->
         val y = head + 4f + index * (well + gap)
         val strong = index == 0
-        val predictorName = lagLabel(predictor, false)
-        val outcomeName = lagLabel(outcome, true)
+        val predictorName = lagDisplay(predictor, false, names)
+        val outcomeName = lagDisplay(outcome, true, names)
         val full = "$predictorName · $outcomeName"
         val labelW = gx - 8f
         val mid = y + well / 2f
@@ -281,6 +291,7 @@ private fun layoutMatrix(
     pebble: Float,
     inset: Float,
     floorDiameter: Float,
+    names: Map<String, String>,
 ): LagMapLayout {
     val at = cells.filter { it.lag == lag }
     val preds = PREDICTORS.keys.filter { key -> at.any { it.predictor == key } }.ifEmpty {
@@ -305,11 +316,11 @@ private fun layoutMatrix(
     }
     outs.forEachIndexed { index, outcome ->
         val cx = labelW + index * pitch
-        labels.add(LagLabel(fitLagLabel(lagLabel(outcome, true), pitch - 4f, fontSize), MarkRect(cx, controlH, cx + pitch, controlH + labelLine), false, true))
+        labels.add(LagLabel(fitLagLabel(lagDisplay(outcome, true, names), pitch - 4f, fontSize), MarkRect(cx, controlH, cx + pitch, controlH + labelLine), false, true))
     }
     preds.forEachIndexed { row, predictor ->
         val y = controlH + labelLine + 8f + row * (well + 4f)
-        labels.add(LagLabel(fitLagLabel(lagLabel(predictor, false), labelW - 8f, fontSize), MarkRect(0f, y, labelW - 8f, y + labelLine), false))
+        labels.add(LagLabel(fitLagLabel(lagDisplay(predictor, false, names), labelW - 8f, fontSize), MarkRect(0f, y, labelW - 8f, y + labelLine), false))
         outs.forEachIndexed { column, outcome ->
             val cell = by[predictor to outcome]
             if (cell != null) {

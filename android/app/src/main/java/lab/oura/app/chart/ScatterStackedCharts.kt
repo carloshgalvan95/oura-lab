@@ -130,10 +130,11 @@ fun StackedChart(
             val density = LocalDensity.current
             val label = type.micro.copy(color = colors.ink2)
             val strong = type.micro.copy(color = colors.ink, fontWeight = FontWeight.SemiBold)
-            val widest = block.series.maxOfOrNull { textWidth(measurer, density, it.name, label) } ?: 0f
+            val ordered = orderSeries(block.series, block.rampOrder)
+            val widest = ordered.maxOfOrNull { textWidth(measurer, density, seriesDisplayName(it), label) } ?: 0f
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val model = layoutStacked(
-                    series = block.series.map { it.name to it.values },
+                    series = ordered.map { seriesDisplayName(it) to it.values },
                     days = block.days,
                     n = block.n,
                     earlyFlag = block.early,

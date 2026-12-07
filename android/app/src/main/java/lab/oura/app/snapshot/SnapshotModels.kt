@@ -35,6 +35,8 @@ data class SnapshotVerdict(
 data class StackedSeries(
     val name: String = "",
     val values: List<Float?> = emptyList(),
+    val label: String = "",
+    val unit: String = "",
 )
 
 @Serializable
@@ -50,6 +52,8 @@ data class ForestTest(
     val p: Float? = null,
     val q: Float? = null,
     val early: Boolean = false,
+    @SerialName("exposure_label") val exposureLabel: String = "",
+    @SerialName("outcome_label") val outcomeLabel: String = "",
 )
 
 @Serializable
@@ -100,6 +104,16 @@ data class ChartBlock(
     @SerialName("weekday_n") val weekdayN: List<Int> = emptyList(),
     @SerialName("anchor_day") val anchorDay: String? = null,
     @SerialName("anchor_kg") val anchorKg: Float? = null,
+    val title: String = "",
+    val unit: String = "",
+    val caption: String = "",
+    @SerialName("ci_level") val ciLevel: Float? = null,
+    @SerialName("window_start") val windowStart: String? = null,
+    @SerialName("window_end") val windowEnd: String? = null,
+    @SerialName("window_days") val windowDays: Int? = null,
+    val labels: Map<String, String> = emptyMap(),
+    val total: List<Float?> = emptyList(),
+    @SerialName("ramp_order") val rampOrder: List<String> = emptyList(),
 )
 
 @Serializable
