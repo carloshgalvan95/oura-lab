@@ -9,9 +9,26 @@ from __future__ import annotations
 
 import json
 import random
+from datetime import date, timedelta
 from pathlib import Path
 
+from oura_lab.brief.derived import (
+    aligned_ewma,
+    base_band,
+    cumulative_sum,
+    endpoint_regime,
+    series_modes,
+    stacked_total,
+    theil_sen_anchor,
+    weekday_mean_and_n,
+    window_dates,
+)
+from oura_lab.brief.effects import FOREST_CI_LEVEL
+from oura_lab.brief.verdict import PUSH_AT, RECOVER_AT
+from oura_lab.brief.weight import WEIGHT_CI_LEVEL
+
 SEED = 20261201
+FIXTURE_BASE_FLOOR = 0.05
 OUT = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "api"
 
 
@@ -336,6 +353,220 @@ def _gaps() -> dict[str, object]:
     return payload
 
 
+def _num(value: float | None) -> float | None:
+    """Round a library float for a stable fixture. None stays missing."""
+    if value is None:
+        return None
+    return round(float(value), 4)
+
+
+def _nums(values: list[float | None]) -> list[float | None]:
+    return [_num(item) for item in values]
+
+
+def _minutes(balance: list[float | None]) -> tuple[list[float | None], list[float | None]]:
+    """Split a 100 minute pool around the balance value.
+
+    The API fixtures are not written by the brief engine, so these minutes
+    are a deterministic stand-in for the engine fields.
+    """
+    stress: list[float | None] = []
+    recovery: list[float | None] = []
+    for value in balance:
+        if value is None:
+            stress.append(None)
+            recovery.append(None)
+            continue
+        share = max(-1.0, min(1.0, float(value)))
+        recovery.append(round(50.0 + 40.0 * share, 1))
+        stress.append(round(50.0 - 40.0 * share, 1))
+    return stress, recovery
+
+
+def _habit_label(exposure: str) -> str:
+    letter = exposure.removeprefix("habit-")
+    return f"Habit {letter.upper()}"
+
+
+def _derived_blocks(
+    count: int,
+    *,
+    early: bool,
+    null_at: int | None,
+    include_base: bool,
+    with_labels: bool,
+    with_total: bool,
+    blank_monday: bool,
+) -> list[dict[str, object]]:
+    """Add the optional keys to a seeded snapshot. Existing builders stay untouched."""
+    blocks = _blocks(count, early=early)
+    days = [(date(2024, 6, 1) + timedelta(days=offset)).isoformat() for offset in range(count)]
+    for block in blocks:
+        if "days" in block:
+            block["days"] = days
+    line = dict(blocks[0])
+    index = list(line["index"])
+    assert all(isinstance(item, float) for item in index)
+    typed_index: list[float | None] = [float(item) for item in index if isinstance(item, float)]
+    if null_at is not None:
+        typed_index[null_at] = None
+    line["index"] = typed_index
+    line["title"] = "Index"
+    line["unit"] = "index"
+    line["caption"] = f"n {count} nights in this window."
+    line["ewma"] = _nums(aligned_ewma(typed_index))
+    line["regime"] = endpoint_regime(typed_index)
+    line["hold_low"] = PUSH_AT
+    line["hold_high"] = RECOVER_AT
+    adverse = [False] * len(typed_index)
+    for position, value in enumerate(typed_index):
+        if value is not None and PUSH_AT < value < RECOVER_AT:
+            adverse[position] = True
+            break
+    line["modes"] = series_modes(typed_index, adverse)
+    blocks[0] = line
+
+    series_values = _wave(random.Random(SEED + 90 + count), count)
+    typed_series: list[float | None] = list(series_values)
+    if null_at is not None:
+        typed_series[null_at] = None
+    series_block: dict[str, object] = {
+        "type": "line",
+        "id": "series",
+        "n": count,
+        "early": early or count < 14,
+        "days": days,
+        "index": typed_series,
+        "title": "Series",
+        "unit": "index",
+    }
+    if include_base:
+        band = base_band(typed_series, floor=FIXTURE_BASE_FLOOR)
+        if band is not None:
+            series_block["base_low"] = _num(band[0])
+            series_block["base_high"] = _num(band[1])
+    blocks.insert(1, series_block)
+
+    scatter = dict(blocks[2])
+    kilograms = list(scatter["kg"])
+    typed_kg: list[float | None] = [float(item) if item is not None else None for item in kilograms]
+    if null_at is not None:
+        typed_kg[null_at] = None
+    scatter["kg"] = typed_kg
+    anchor = theil_sen_anchor(days, typed_kg)
+    if anchor is not None:
+        scatter["anchor_day"] = anchor[0]
+        scatter["anchor_kg"] = _num(anchor[1])
+    scatter["ci_level"] = WEIGHT_CI_LEVEL
+    scatter["title"] = "Weight"
+    scatter["unit"] = "kg"
+    blocks[2] = scatter
+
+    columns = dict(blocks[3])
+    balance = [float(item) for item in columns["balance"] if isinstance(item, float)]
+    typed_balance: list[float | None] = list(balance)
+    if null_at is not None:
+        typed_balance[null_at] = None
+    if blank_monday:
+        for position, day in enumerate(days):
+            if date.fromisoformat(day).weekday() == 0:
+                typed_balance[position] = None
+    columns["balance"] = typed_balance
+    stress, recovery = _minutes(typed_balance)
+    columns["stress_min"] = stress
+    columns["recovery_min"] = recovery
+    columns["cumulative"] = _nums(cumulative_sum(typed_balance))
+    means, counts = weekday_mean_and_n(days, typed_balance)
+    columns["weekday_mean"] = _nums(means)
+    columns["weekday_n"] = counts
+    columns["title"] = "Balance"
+    columns["unit"] = "balance"
+    blocks[3] = columns
+
+    forest = dict(blocks[4])
+    tests = [dict(item) for item in forest["tests"] if isinstance(item, dict)]
+    if with_labels:
+        for test in tests:
+            exposure = test["exposure"]
+            assert isinstance(exposure, str)
+            test["exposure_label"] = _habit_label(exposure)
+            test["outcome_label"] = "Index"
+    forest["tests"] = tests
+    forest["ci_level"] = FOREST_CI_LEVEL
+    window = window_dates(days)
+    if window is not None:
+        forest["window_start"], forest["window_end"] = window
+    forest["title"] = "Associations"
+    blocks[4] = forest
+
+    heatmap = dict(blocks[5])
+    cells = [item for item in heatmap["cells"] if isinstance(item, dict)]
+    labels: dict[str, str] = {}
+    for cell in cells:
+        for key in ("predictor", "outcome"):
+            identifier = cell[key]
+            assert isinstance(identifier, str)
+            labels[identifier] = identifier.replace("_", " ")
+    if with_labels:
+        heatmap["labels"] = labels
+    heatmap["window_days"] = count
+    heatmap["title"] = "Lags"
+    blocks[5] = heatmap
+
+    stacked = dict(blocks[6])
+    raw_series = [dict(item) for item in stacked["series"] if isinstance(item, dict)]
+    value_rows: list[list[float | None]] = []
+    for offset, item in enumerate(raw_series):
+        values = [float(value) if value is not None else None for value in item["values"]]
+        if null_at is not None:
+            values[null_at] = None
+        item["values"] = values
+        if with_labels:
+            item["label"] = f"Band {chr(ord('A') + offset)}"
+            item["unit"] = "share"
+        value_rows.append(values)
+    stacked["series"] = raw_series
+    if with_total:
+        stacked["total"] = _nums(stacked_total(value_rows))
+    stacked["ramp_order"] = [item["name"] for item in raw_series]
+    stacked["title"] = "Bands"
+    blocks[6] = stacked
+    return blocks
+
+
+def _derived_snapshot(
+    count: int,
+    *,
+    early: bool,
+    null_at: int | None,
+    include_base: bool,
+    with_labels: bool,
+    with_total: bool,
+    blank_monday: bool,
+    ranges: dict[str, list[int]] | None,
+) -> dict[str, object]:
+    end = date(2024, 6, 1) + timedelta(days=count - 1)
+    payload: dict[str, object] = {
+        "schema_version": "1",
+        "stale": False,
+        "generated_at": end.isoformat() + "T08:00:00+00:00",
+        "meta": {"slot": "weekday_morning", "quiet": False},
+        "verdict": {"mode": "hold", "line": "Synthetic index moved with the band."},
+        "blocks": _derived_blocks(
+            count,
+            early=early,
+            null_at=null_at,
+            include_base=include_base,
+            with_labels=with_labels,
+            with_total=with_total,
+            blank_monday=blank_monday,
+        ),
+    }
+    if ranges is not None:
+        payload["ranges"] = ranges
+    return payload
+
+
 def fixtures() -> dict[str, object]:
     """Return every committed API fixture, keyed by file name."""
     normal = _snapshot(quiet=False, stale=False, count=28, early=False)
@@ -481,6 +712,52 @@ def fixtures() -> dict[str, object]:
             "text_version": "2024-01",
             "scopes": [],
         },
+        "detail_derived.json": _derived_snapshot(
+            28,
+            early=False,
+            null_at=3,
+            include_base=True,
+            with_labels=True,
+            with_total=True,
+            blank_monday=False,
+            ranges=None,
+        ),
+        "detail_derived_early.json": _derived_snapshot(
+            9,
+            early=True,
+            null_at=None,
+            include_base=True,
+            with_labels=True,
+            with_total=True,
+            blank_monday=False,
+            ranges=None,
+        ),
+        "detail_long_90.json": _derived_snapshot(
+            90,
+            early=False,
+            null_at=None,
+            include_base=True,
+            with_labels=True,
+            with_total=True,
+            blank_monday=False,
+            ranges={
+                "fatigue": [7, 28, 90],
+                "series": [7, 28, 90],
+                "weight": [7, 28, 90],
+                "stress_balance": [7, 28, 90],
+                "bands": [7, 28, 90],
+            },
+        ),
+        "detail_sparse.json": _derived_snapshot(
+            28,
+            early=False,
+            null_at=None,
+            include_base=False,
+            with_labels=False,
+            with_total=False,
+            blank_monday=True,
+            ranges=None,
+        ),
     }
 
 
