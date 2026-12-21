@@ -35,6 +35,7 @@ _TYPE_ALT = "|".join(ALLOWED_TYPES)
 TITLE_RE = re.compile(rf"^(?:{_TYPE_ALT})(?:\([a-z0-9._/-]+\))?!?: \S(?:.*\S)?$")
 BRANCH_RE = re.compile(rf"^(?:{_TYPE_ALT})/[a-z0-9._/-]+$")
 DEPENDABOT_BRANCH_RE = re.compile(r"^dependabot/[A-Za-z0-9._/-]+$")
+DEPENDABOT_AUTHOR = "dependabot[bot]"
 HEADING_RE = re.compile(r"^#{1,6}\s+(.+?)\s*$")
 
 
@@ -166,14 +167,36 @@ def commit_messages(base: str, head: str) -> list[str]:
     return [chunk.strip("\n") for chunk in result.stdout.split("\x1e") if chunk.strip()]
 
 
-def collect_errors(title: str, branch: str, body: str, messages: list[str]) -> list[str]:
+def is_dependabot_pr(author: str, branch: str) -> bool:
+    """Tell whether a pull request comes from Dependabot.
+
+    Both the author login and the head branch must match, so a human cannot
+    skip the template by naming a branch like Dependabot does.
+
+    Args:
+        author: The pull request author login.
+        branch: The head branch name.
+
+    Returns:
+        True when the author is Dependabot and the branch is a Dependabot branch.
+    """
+    return author == DEPENDABOT_AUTHOR and DEPENDABOT_BRANCH_RE.fullmatch(branch) is not None
+
+
+def collect_errors(
+    title: str, branch: str, body: str, messages: list[str], author: str = ""
+) -> list[str]:
     """Collect every pull request problem.
+
+    Dependabot pull requests are exempt from the template section check only,
+    because Dependabot writes its own body.
 
     Args:
         title: Pull request title.
         branch: Head branch name.
         body: Pull request body.
         messages: Commit messages in the pull request range.
+        author: Pull request author login. Empty when unknown.
 
     Returns:
         Human-readable errors. An empty list means the pull request passed.
@@ -185,8 +208,9 @@ def collect_errors(title: str, branch: str, body: str, messages: list[str]) -> l
     branch_error = validate_branch(branch)
     if branch_error:
         errors.append(branch_error)
-    for section in missing_sections(body):
-        errors.append(f"pull request body is missing section: {section}")
+    if not is_dependabot_pr(author, branch):
+        for section in missing_sections(body):
+            errors.append(f"pull request body is missing section: {section}")
     if not messages:
         errors.append("no commits in the pull request range")
     for index, message in enumerate(messages, start=1):
@@ -215,6 +239,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--body", default=os.environ.get("PR_BODY", ""))
     parser.add_argument("--body-file", default="")
     parser.add_argument("--branch", default=os.environ.get("PR_HEAD_REF", ""))
+    parser.add_argument("--author", default=os.environ.get("PR_AUTHOR", ""))
     parser.add_argument("--base", default=os.environ.get("BASE_SHA", ""))
     parser.add_argument("--head", default=os.environ.get("HEAD_SHA", ""))
     args = parser.parse_args(list(argv) if argv is not None else None)
@@ -227,7 +252,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except subprocess.CalledProcessError as exc:
         print(exc.stderr or "git log failed", file=sys.stderr)
         return 2
-    errors = collect_errors(args.title, args.branch, body, messages)
+    errors = collect_errors(args.title, args.branch, body, messages, args.author)
     if errors:
         for error in errors:
             print(error, file=sys.stderr)
