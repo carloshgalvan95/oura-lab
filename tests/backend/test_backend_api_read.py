@@ -192,7 +192,7 @@ def test_unexpected_failure_is_a_generic_500() -> None:
 
     world = World()
     world.consent(USER_A)
-    deps = dataclasses.replace(world.api_read(), snapshots=Broken())  # type: ignore[arg-type]
+    deps = dataclasses.replace(world.api_read(), snapshots=Broken())
     response = handler(event("GET /v1/snapshot/latest"), deps)
     assert response["statusCode"] == 500
     assert "secret detail" not in str(response) + "".join(world.lines)

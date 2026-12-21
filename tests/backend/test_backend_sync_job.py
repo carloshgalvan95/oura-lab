@@ -153,7 +153,7 @@ def test_a_failed_vault_write_stops_before_any_data_request() -> None:
     def fail(sub: object, tokens: object) -> None:
         raise OSError("vault unavailable")
 
-    world.vault.write = fail  # type: ignore[method-assign]
+    world.vault.write = fail
     with pytest.raises(OSError):
         handler({"sub": USER_A}, deps)
     assert _data_requests(api) == []
