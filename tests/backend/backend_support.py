@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -29,6 +30,8 @@ from oura_lab.backend.memory import (
 )
 from oura_lab.backend.oura_connect import ConnectDeps
 from oura_lab.backend.ports import ConsentRecord, UserRecord
+from oura_lab.backend.sync_job import FixtureSnapshotBuilder, SyncDeps
+from oura_lab.http import Transport
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMAS = ROOT / "api" / "schemas"
@@ -37,6 +40,7 @@ FIXTURES = ROOT / "tests" / "fixtures" / "api"
 CONSENT_VERSION = "2026-12"
 APP_RETURN_URI = "example-app://return"
 STATE_TTL = 600
+LEASE_TTL = 360
 USER_A = Sub("11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
 USER_B = Sub("22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
 
@@ -167,7 +171,24 @@ class World:
             log=self.log,
         )
 
-    def seed_user(self, sub: Sub) -> None:
+    def sync(self, transport: Transport, sleep: Callable[[float], None]) -> SyncDeps:
+        """Dependencies for the sync job, with a fake Oura API transport."""
+        return SyncDeps(
+            snapshots=self.snapshots,
+            table=self.table,
+            vault=self.vault,
+            credentials=self.credentials,
+            builder=FixtureSnapshotBuilder(FIXTURES / "normal_day.json"),
+            clock=self.clock,
+            random=self.random,
+            consent_text_version=CONSENT_VERSION,
+            lease_ttl_seconds=LEASE_TTL,
+            log=self.log,
+            transport=transport,
+            sleep=sleep,
+        )
+
+    def seed_user(self, sub: Sub, *, warehouse: bool = True) -> None:
         """Give a user an account, consent, a profile, tokens, objects, and a lease."""
         self.accounts.add(sub)
         self.consent(sub)
@@ -176,7 +197,8 @@ class World:
         self.vault.write(sub, TokenSet(f"access-of-{sub}", f"refresh-of-{sub}", 2_000_000_000))
         self.snapshot(sub)
         self.snapshots.write_latest(sub, {"schema_version": "1", "again": True})
-        self.snapshots.put_object(keys.warehouse_key(sub), f"warehouse-of-{sub}".encode())
+        if warehouse:
+            self.snapshots.put_object(keys.warehouse_key(sub), f"warehouse-of-{sub}".encode())
 
     def consent(self, sub: Sub, version: str = CONSENT_VERSION) -> None:
         """Seed a consent record."""

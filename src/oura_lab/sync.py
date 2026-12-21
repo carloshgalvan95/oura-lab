@@ -28,6 +28,7 @@ from oura_lab.auth import (
     AccessTokenProvider,
     AuthorizedClient,
     TokenRefresher,
+    TokenStorage,
     TokenStore,
 )
 from oura_lab.config import Settings
@@ -109,6 +110,7 @@ def run_sync(
     transport: Transport | None = None,
     sleep: Callable[[float], None] | None = None,
     clock: Callable[[], float] | None = None,
+    token_store: TokenStorage | None = None,
 ) -> None:
     """Pull every enabled collection into the local database.
 
@@ -119,6 +121,8 @@ def run_sync(
         transport: Optional HTTP transport. The default uses urllib.
         sleep: Optional sleep function used between retries.
         clock: Optional clock returning a Unix timestamp.
+        token_store: Optional place to load and save the token pair. The
+            default is the token file in the data directory.
 
     Raises:
         AuthError: When the token file or a refresh fails.
@@ -132,6 +136,7 @@ def run_sync(
         transport=transport,
         sleep=sleep,
         clock=clock_fn,
+        token_store=token_store,
     )
 
 
@@ -142,6 +147,7 @@ def _pull_all(
     transport: Transport | None,
     sleep: Callable[[float], None] | None,
     clock: Callable[[], float],
+    token_store: TokenStorage | None,
 ) -> None:
     http = HttpClient(
         user_agent=settings.user_agent,
@@ -149,7 +155,7 @@ def _pull_all(
         sleep=sleep,
         clock=clock,
     )
-    store = TokenStore(settings.token_path)
+    store: TokenStorage = TokenStore(settings.token_path) if token_store is None else token_store
     store.load()
     refresher = TokenRefresher(
         store,

@@ -15,7 +15,7 @@ import urllib.parse
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import cast
+from typing import Protocol, cast
 
 from oura_lab.http import HttpClient, HttpResult
 
@@ -39,6 +39,18 @@ class TokenSet:
     refresh_token: str = field(repr=False)
     expires_at: int
     token_type: str = "Bearer"
+
+
+class TokenStorage(Protocol):
+    """Where a token pair lives: a file here, a secret in the cloud backend."""
+
+    def load(self) -> TokenSet:
+        """Return the stored pair or raise ``AuthError``."""
+        ...
+
+    def save(self, tokens: TokenSet) -> None:
+        """Replace the stored pair."""
+        ...
 
 
 class TokenStore:
@@ -129,7 +141,7 @@ class TokenRefresher:
 
     def __init__(
         self,
-        store: TokenStore,
+        store: TokenStorage,
         http: HttpClient,
         *,
         client_id: str,
@@ -184,7 +196,7 @@ class AccessTokenProvider:
 
     def __init__(
         self,
-        store: TokenStore,
+        store: TokenStorage,
         refresher: TokenRefresher,
         *,
         clock: Callable[[], float] | None = None,
