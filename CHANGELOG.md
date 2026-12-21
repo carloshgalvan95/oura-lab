@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The pull request guard skips the template section check for pull requests authored by `dependabot[bot]` from a `dependabot/` branch. Title, branch, commit, and trailer checks still apply.
 - The hero detail title stays the verdict. A caption that only repeats n is not shown on the hero.
 - Range share is one horizontal stacked bar in the band ramp, with the label and percent on each segment.
 - The line footnote says the line is a smoothed average when `ewma` is drawn, and the 7-night mean when that mean is drawn. The hero note says at or above 0.75 and at or below -0.5.

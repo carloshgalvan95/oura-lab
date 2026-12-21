@@ -95,6 +95,60 @@ def test_commit_message_flags_trailer_and_tool_mention() -> None:
     assert pr_guard.message_violations(tool_line) == ["tool mention"]
 
 
+DEPENDABOT_BRANCH = "dependabot/uv/ruff-1.2.3"
+DEPENDABOT_BODY = "Bumps ruff from 1.2.2 to 1.2.3."
+DEPENDABOT_TITLE = "build(deps): bump ruff from 1.2.2 to 1.2.3"
+CLEAN_MESSAGES = ["build(deps): bump ruff from 1.2.2 to 1.2.3"]
+
+
+def test_dependabot_skips_the_template_sections() -> None:
+    """Dependabot on a dependabot branch passes without the template sections."""
+    errors = pr_guard.collect_errors(
+        DEPENDABOT_TITLE, DEPENDABOT_BRANCH, DEPENDABOT_BODY, CLEAN_MESSAGES, "dependabot[bot]"
+    )
+    assert errors == []
+
+
+def test_other_authors_keep_the_template_check_on_a_dependabot_branch() -> None:
+    """A human or an unknown author still needs every section."""
+    for author in ("someone", ""):
+        errors = pr_guard.collect_errors(
+            DEPENDABOT_TITLE, DEPENDABOT_BRANCH, DEPENDABOT_BODY, CLEAN_MESSAGES, author
+        )
+        assert len(errors) == len(pr_guard.REQUIRED_SECTIONS), author
+        assert all("missing section" in error for error in errors)
+    default = pr_guard.collect_errors(
+        DEPENDABOT_TITLE, DEPENDABOT_BRANCH, DEPENDABOT_BODY, CLEAN_MESSAGES
+    )
+    assert len(default) == len(pr_guard.REQUIRED_SECTIONS)
+
+
+def test_dependabot_author_on_a_human_branch_keeps_the_template_check() -> None:
+    """The exemption needs a dependabot branch as well as the bot author."""
+    errors = pr_guard.collect_errors(
+        DEPENDABOT_TITLE, "feat/bump-ruff", DEPENDABOT_BODY, CLEAN_MESSAGES, "dependabot[bot]"
+    )
+    assert len(errors) == len(pr_guard.REQUIRED_SECTIONS)
+    assert all("missing section" in error for error in errors)
+
+
+def test_dependabot_still_fails_a_bad_title_or_commit() -> None:
+    """Title and commit checks stay active for Dependabot pull requests."""
+    bad_title = pr_guard.collect_errors(
+        "Bump ruff", DEPENDABOT_BRANCH, DEPENDABOT_BODY, CLEAN_MESSAGES, "dependabot[bot]"
+    )
+    assert bad_title == ["pull request title must be a Conventional Commit"]
+    trailer = "build(deps): bump ruff\n\n" + pr_guard.coauthor_marker() + ": someone\n"
+    bad_commit = pr_guard.collect_errors(
+        DEPENDABOT_TITLE, DEPENDABOT_BRANCH, DEPENDABOT_BODY, [trailer], "dependabot[bot]"
+    )
+    assert bad_commit == ["commit 1 contains a co-author trailer"]
+    no_commits = pr_guard.collect_errors(
+        DEPENDABOT_TITLE, DEPENDABOT_BRANCH, DEPENDABOT_BODY, [], "dependabot[bot]"
+    )
+    assert no_commits == ["no commits in the pull request range"]
+
+
 def _git(repo: Path, env: dict[str, str], *args: str) -> None:
     subprocess.run(
         ["git", "-c", "commit.gpgsign=false", *args],
