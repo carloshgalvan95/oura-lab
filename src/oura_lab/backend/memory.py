@@ -10,16 +10,19 @@ import base64
 import dataclasses
 import hashlib
 import json
+import urllib.parse
 from collections.abc import Mapping
 from pathlib import Path
 
 from oura_lab.auth import TokenSet
 from oura_lab.backend import keys
 from oura_lab.backend.identity import Sub
+from oura_lab.backend.oura_oauth import OuraOAuthConfig, build_authorize_url, pkce_challenge
 from oura_lab.backend.ports import (
     ConsentRecord,
     OAuthState,
     OuraAppCredentials,
+    OuraOAuthError,
     SyncState,
     UserRecord,
 )
@@ -204,6 +207,10 @@ class MemoryUserTable:
         for slot in [slot for slot in self._items if slot[0] == pk]:
             del self._items[slot]
 
+    def pending_states(self) -> list[OAuthState]:
+        """Return the authorizations that have not been consumed."""
+        return [item for item in self._items.values() if isinstance(item, OAuthState)]
+
     def items_of(self, sub: Sub) -> dict[str, object]:
         """Return the user's items by sort key."""
         pk = keys.user_pk(sub)
@@ -266,3 +273,56 @@ class MemoryAccountDirectory:
     def delete_user(self, sub: Sub) -> None:
         """Delete the account when it exists."""
         self._accounts.discard(sub)
+
+
+class FakeOuraOAuth:
+    """A fake Oura authorization server with no network.
+
+    ``approve`` plays the user's browser: it reads the state and the PKCE
+    challenge from an authorize URL and issues a one-use code for them.
+    """
+
+    def __init__(self, clock: FakeClock, config: OuraOAuthConfig | None = None) -> None:
+        self._clock = clock
+        self._config = config or OuraOAuthConfig(
+            redirect_uri="https://api.example.invalid/oauth/oura/callback",
+            scopes=("daily", "heartrate"),
+        )
+        self._codes: dict[str, str] = {}
+        self._issued = 0
+        self.exchanges = 0
+        self.revoked = 0
+
+    def authorize_url(self, *, client_id: str, state: str, code_challenge: str) -> str:
+        """Return the URL a real server would receive."""
+        return build_authorize_url(
+            self._config, client_id=client_id, state=state, code_challenge=code_challenge
+        )
+
+    def approve(self, authorize_url: str) -> str:
+        """Issue a code for the challenge in ``authorize_url``."""
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(authorize_url).query)
+        if query["code_challenge_method"] != ["S256"]:
+            raise OuraOAuthError("only S256 is accepted")
+        self._issued += 1
+        code = f"synthetic-code-{self._issued}"
+        self._codes[code] = query["code_challenge"][0]
+        return code
+
+    def exchange_code(
+        self, credentials: OuraAppCredentials, *, code: str, code_verifier: str
+    ) -> TokenSet:
+        """Return a token pair when the code is known and the verifier matches."""
+        self.exchanges += 1
+        challenge = self._codes.pop(code, None)
+        if challenge is None or pkce_challenge(code_verifier) != challenge:
+            raise OuraOAuthError("the code exchange was rejected")
+        return TokenSet(
+            access_token=f"synthetic-access-{self.exchanges}",
+            refresh_token=f"synthetic-refresh-{self.exchanges}",
+            expires_at=int(self._clock.now()) + 3600,
+        )
+
+    def revoke(self, tokens: TokenSet) -> None:
+        """Count the call."""
+        self.revoked += 1

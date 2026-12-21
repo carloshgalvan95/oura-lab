@@ -15,10 +15,15 @@ from oura_lab.backend.api_read import ApiReadDeps
 from oura_lab.backend.identity import Sub
 from oura_lab.backend.logs import LogConfig
 from oura_lab.backend.memory import (
+    DeterministicRandom,
     FakeClock,
+    FakeOuraOAuth,
+    MemoryAppCredentials,
     MemorySnapshotStore,
+    MemoryTokenVault,
     MemoryUserTable,
 )
+from oura_lab.backend.oura_connect import ConnectDeps
 from oura_lab.backend.ports import ConsentRecord
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,6 +31,8 @@ SCHEMAS = ROOT / "api" / "schemas"
 FIXTURES = ROOT / "tests" / "fixtures" / "api"
 
 CONSENT_VERSION = "2026-12"
+APP_RETURN_URI = "example-app://return"
+STATE_TTL = 600
 USER_A = Sub("11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
 USER_B = Sub("22222222-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
 
@@ -104,7 +111,14 @@ class World:
     clock: FakeClock = field(default_factory=FakeClock)
     snapshots: MemorySnapshotStore = field(default_factory=MemorySnapshotStore)
     table: MemoryUserTable = field(default_factory=MemoryUserTable)
+    vault: MemoryTokenVault = field(default_factory=MemoryTokenVault)
+    credentials: MemoryAppCredentials = field(default_factory=MemoryAppCredentials)
+    random: DeterministicRandom = field(default_factory=DeterministicRandom)
     lines: list[str] = field(default_factory=list)
+    oura: FakeOuraOAuth = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.oura = FakeOuraOAuth(self.clock)
 
     @property
     def log(self) -> LogConfig:
@@ -118,6 +132,21 @@ class World:
             table=self.table,
             clock=self.clock,
             consent_text_version=CONSENT_VERSION,
+            log=self.log,
+        )
+
+    def connect(self) -> ConnectDeps:
+        """Dependencies for the oura-connect handler."""
+        return ConnectDeps(
+            table=self.table,
+            vault=self.vault,
+            credentials=self.credentials,
+            oura=self.oura,
+            clock=self.clock,
+            random=self.random,
+            consent_text_version=CONSENT_VERSION,
+            app_return_uri=APP_RETURN_URI,
+            state_ttl_seconds=STATE_TTL,
             log=self.log,
         )
 
