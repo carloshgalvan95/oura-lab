@@ -11,20 +11,24 @@ from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 
+from oura_lab.auth import TokenSet
+from oura_lab.backend import keys
 from oura_lab.backend.api_read import ApiReadDeps
 from oura_lab.backend.identity import Sub
 from oura_lab.backend.logs import LogConfig
+from oura_lab.backend.me_delete import MeDeleteDeps
 from oura_lab.backend.memory import (
     DeterministicRandom,
     FakeClock,
     FakeOuraOAuth,
+    MemoryAccountDirectory,
     MemoryAppCredentials,
     MemorySnapshotStore,
     MemoryTokenVault,
     MemoryUserTable,
 )
 from oura_lab.backend.oura_connect import ConnectDeps
-from oura_lab.backend.ports import ConsentRecord
+from oura_lab.backend.ports import ConsentRecord, UserRecord
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMAS = ROOT / "api" / "schemas"
@@ -113,6 +117,7 @@ class World:
     table: MemoryUserTable = field(default_factory=MemoryUserTable)
     vault: MemoryTokenVault = field(default_factory=MemoryTokenVault)
     credentials: MemoryAppCredentials = field(default_factory=MemoryAppCredentials)
+    accounts: MemoryAccountDirectory = field(default_factory=MemoryAccountDirectory)
     random: DeterministicRandom = field(default_factory=DeterministicRandom)
     lines: list[str] = field(default_factory=list)
     oura: FakeOuraOAuth = field(init=False)
@@ -149,6 +154,29 @@ class World:
             state_ttl_seconds=STATE_TTL,
             log=self.log,
         )
+
+    def me_delete(self) -> MeDeleteDeps:
+        """Dependencies for the me-delete handler."""
+        return MeDeleteDeps(
+            snapshots=self.snapshots,
+            table=self.table,
+            vault=self.vault,
+            oura=self.oura,
+            accounts=self.accounts,
+            clock=self.clock,
+            log=self.log,
+        )
+
+    def seed_user(self, sub: Sub) -> None:
+        """Give a user an account, consent, a profile, tokens, objects, and a lease."""
+        self.accounts.add(sub)
+        self.consent(sub)
+        self.table.put_user(sub, UserRecord(sync_state="ok"))
+        self.table.acquire_lease(sub, "owner", self.clock.now(), 60)
+        self.vault.write(sub, TokenSet(f"access-of-{sub}", f"refresh-of-{sub}", 2_000_000_000))
+        self.snapshot(sub)
+        self.snapshots.write_latest(sub, {"schema_version": "1", "again": True})
+        self.snapshots.put_object(keys.warehouse_key(sub), f"warehouse-of-{sub}".encode())
 
     def consent(self, sub: Sub, version: str = CONSENT_VERSION) -> None:
         """Seed a consent record."""
