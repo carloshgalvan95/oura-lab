@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import duckdb
 import pytest
@@ -11,9 +12,10 @@ from tests.backend.backend_support import USER_A, USER_B, World
 from tests.support import FakeAPI
 
 from oura_lab.auth import TokenSet
-from oura_lab.backend import keys
+from oura_lab.backend import keys, sync_job
 from oura_lab.backend.ports import UserRecord
 from oura_lab.backend.sync_job import FixtureSnapshotBuilder, SyncDeps, handler
+from oura_lab.config import Settings
 from oura_lab.http import HttpRequest, HttpResponse, NetworkError
 
 TOKEN_PATH = "/oauth/token"
@@ -265,3 +267,75 @@ def test_a_sync_only_changes_its_own_user() -> None:
     assert {n: v for n, v in world.snapshots.dump().items() if n.startswith(prefix_b)} == objects
     assert world.table.items_of(USER_B) == items
     assert world.vault.read(USER_B) == tokens
+
+
+def _record_sync_modes(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Replace ``run_sync`` with a spy that records the mode and leaves a warehouse file."""
+    modes: list[str] = []
+
+    def spy(settings: Settings, **kwargs: Any) -> None:
+        modes.append(kwargs["mode"])
+        settings.database_path.parent.mkdir(parents=True, exist_ok=True)
+        settings.database_path.touch()
+
+    monkeypatch.setattr(sync_job, "run_sync", spy)
+    return modes
+
+
+@pytest.mark.parametrize(
+    ("extra", "has_warehouse", "expected"),
+    [
+        ({}, False, "backfill"),
+        ({}, True, "incremental"),
+        ({"mode": None}, False, "backfill"),
+        ({"mode": None}, True, "incremental"),
+        ({"mode": "backfill"}, True, "backfill"),
+        ({"mode": "backfill"}, False, "backfill"),
+        ({"mode": "incremental"}, False, "incremental"),
+        ({"mode": "incremental"}, True, "incremental"),
+    ],
+)
+def test_the_sync_mode_follows_the_payload_and_the_stored_warehouse(
+    monkeypatch: pytest.MonkeyPatch,
+    extra: dict[str, object],
+    has_warehouse: bool,
+    expected: str,
+) -> None:
+    """An explicit mode wins. Without one, only a missing warehouse starts a backfill."""
+    modes = _record_sync_modes(monkeypatch)
+    world, _api, deps = _setup()
+    if has_warehouse:
+        world.snapshots.put_object(keys.warehouse_key(USER_A), b"stored-warehouse")
+    assert handler({"sub": USER_A, **extra}, deps) == {"status": "ok"}
+    assert modes == [expected]
+
+
+@pytest.mark.parametrize(
+    "mode", ["full", "", "Backfill", " backfill", 123, 0, True, [], {}, ["backfill"]]
+)
+def test_an_invalid_mode_is_rejected_before_the_lease(
+    monkeypatch: pytest.MonkeyPatch, mode: object
+) -> None:
+    """A bad mode returns invalid_input, takes no lease, calls nothing, and writes nothing."""
+    modes = _record_sync_modes(monkeypatch)
+    world, api, deps = _setup()
+    before = world.snapshots.dump()
+    assert handler({"sub": USER_A, "mode": mode}, deps) == {"status": "invalid_input"}
+    assert modes == []
+    assert api.requests == []
+    assert world.snapshots.dump() == before
+    assert world.table.get_user(USER_A) == UserRecord(sync_state="ok")
+    assert world.table.acquire_lease(USER_A, "next", world.clock.now(), 10)
+    assert '"status": "invalid_input"' in world.lines[-1]
+
+
+def test_a_first_run_without_a_warehouse_backfills_then_the_next_run_is_incremental(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The first run uploads a warehouse, so the second run falls back to incremental."""
+    modes = _record_sync_modes(monkeypatch)
+    world, _api, deps = _setup()
+    assert handler({"sub": USER_A}, deps) == {"status": "ok"}
+    world.clock.advance(3600)
+    assert handler({"sub": USER_A}, deps) == {"status": "ok"}
+    assert modes == ["backfill", "incremental"]
