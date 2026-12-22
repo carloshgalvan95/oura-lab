@@ -45,7 +45,6 @@ from oura_lab_backend.config import EnvironmentConfig
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SOURCE_DIR = REPO_ROOT / "src"
 SYNC_DOCKERFILE = "infra/sync/Dockerfile"
-SYNC_FIXTURE_PATH = "/var/task/fixtures/snapshot.json"
 LOG_RETENTION = logs.RetentionDays.TWO_WEEKS
 ZIP_EXCLUDES = ["**/__pycache__", "**/*.pyc", "**/*.egg-info"]
 
@@ -191,6 +190,12 @@ class BackendStack(Stack):
             ),
             account_recovery=cognito.AccountRecovery.EMAIL_ONLY,
             removal_policy=self._removal,
+        )
+        self.user_pool_domain = self.user_pool.add_domain(
+            "UserPoolDomain",
+            cognito_domain=cognito.CognitoDomainOptions(
+                domain_prefix=f"{config.resource_prefix}-{Aws.ACCOUNT_ID}"
+            ),
         )
         self.user_pool_client = self.user_pool.add_client(
             "AppClient",
@@ -429,10 +434,7 @@ class BackendStack(Stack):
             reserved_concurrent_executions=config.sync_reserved_concurrency,
             role=self.sync_role,
             log_group=sync_logs,
-            environment={
-                **self._environment(),
-                "OURA_LAB_SNAPSHOT_FIXTURE": SYNC_FIXTURE_PATH,
-            },
+            environment=self._environment(),
         )
 
     def _create_api(self) -> None:
@@ -654,6 +656,7 @@ class BackendStack(Stack):
         CfnOutput(self, "ApiEndpoint", value=self.api.api_endpoint)
         CfnOutput(self, "UserPoolId", value=self.user_pool.user_pool_id)
         CfnOutput(self, "UserPoolClientId", value=self.user_pool_client.user_pool_client_id)
+        CfnOutput(self, "CognitoDomain", value=self.user_pool_domain.base_url())
         CfnOutput(self, "DataBucketName", value=self.bucket.bucket_name)
         CfnOutput(self, "TableName", value=self.table.table_name)
         CfnOutput(self, "SyncFunctionName", value=self.sync.function_name)

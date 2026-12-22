@@ -25,7 +25,7 @@ It is not a medical product. It does not store health data, tokens, calendar dat
 
 ## Layout
 
-- `src/oura_lab/`: importable package. `stats.py` is the statistics helpers. `validate.py` is the brief validator and the canvas lint. `brief/` builds a brief from the warehouse. `canvas.py` stamps a brief into the chart template. `coverage.py` reports warehouse gaps. `context.py` builds `v_context`. `backend/` is the cloud backend as plain handlers behind ports, with in-memory fakes. `backend/aws/` holds the boto3 adapters and the Lambda entrypoints.
+- `src/oura_lab/`: importable package. `stats.py` is the statistics helpers. `validate.py` is the brief validator and the canvas lint. `brief/` builds a brief from the warehouse, and `brief/snapshot.py` builds the v1 API snapshot from it. `canvas.py` stamps a brief into the chart template. `coverage.py` reports warehouse gaps. `context.py` builds `v_context`. `backend/` is the cloud backend as plain handlers behind ports, with in-memory fakes. `backend/snapshot_builder.py` is the real snapshot builder for the sync job ([ADR 0018](docs/adr/0018-real-snapshot-producer.md)). `backend/aws/` holds the boto3 adapters and the Lambda entrypoints.
 - `canvas/brief.tsx`: the chart template. One DATA line, inline SVG, no tables.
 - `tests/`: tests and synthetic fixtures.
 - `api/`: the v1 data contract (`openapi.yaml` and JSON Schemas). Clients ignore unknown keys inside v1. Optional detail keys are in the contract and in [ADR 0017](docs/adr/0017-detail-contract-additions.md). The detail draws the trend tiles, labels, interval levels, and range share when a snapshot carries them.

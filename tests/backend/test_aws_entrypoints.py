@@ -23,6 +23,9 @@ from oura_lab.backend.aws import (
     lambda_sync,
     wiring,
 )
+from oura_lab.backend.snapshot_builder import WarehouseSnapshotBuilder
+from oura_lab.backend.sync_job import FixtureSnapshotBuilder
+from oura_lab.backend.system import SystemClock
 from oura_lab.config import ConfigError
 
 ENVIRONMENT = {
@@ -179,6 +182,26 @@ def test_sync_exits_cleanly_when_the_lease_is_held(stubs: Stubs) -> None:
     )
     assert lambda_sync.lambda_handler({"sub": USER_A}, object()) == {"status": "lease_busy"}
     stubs.assert_done()
+
+
+def test_sync_builds_real_snapshots_by_default() -> None:
+    """The fixture path is set in this environment, and it is still not used without the opt-in."""
+    builder = lambda_sync._deps().builder
+    assert isinstance(builder, WarehouseSnapshotBuilder)
+
+
+def test_sync_snapshot_builder_selection() -> None:
+    """The fixture builder needs an explicit opt-in and a path. Anything else is refused."""
+    clock = SystemClock()
+    fixture = {"OURA_LAB_SNAPSHOT_BUILDER": "fixture", **ENVIRONMENT}
+    assert isinstance(lambda_sync.snapshot_builder(clock, fixture), FixtureSnapshotBuilder)
+    assert isinstance(lambda_sync.snapshot_builder(clock, {}), WarehouseSnapshotBuilder)
+    explicit = {"OURA_LAB_SNAPSHOT_BUILDER": " Warehouse "}
+    assert isinstance(lambda_sync.snapshot_builder(clock, explicit), WarehouseSnapshotBuilder)
+    with pytest.raises(ConfigError, match="OURA_LAB_SNAPSHOT_FIXTURE"):
+        lambda_sync.snapshot_builder(clock, {"OURA_LAB_SNAPSHOT_BUILDER": "fixture"})
+    with pytest.raises(ConfigError, match="warehouse or fixture"):
+        lambda_sync.snapshot_builder(clock, {"OURA_LAB_SNAPSHOT_BUILDER": "other"})
 
 
 def test_missing_configuration_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:

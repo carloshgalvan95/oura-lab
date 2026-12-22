@@ -13,5 +13,4 @@ RUN pip install --no-cache-dir --require-hashes -r /tmp/requirements.txt \
 COPY pyproject.toml README.md LICENSE /tmp/oura-lab/
 COPY src /tmp/oura-lab/src
 RUN pip install --no-cache-dir --no-deps /tmp/oura-lab && rm -rf /tmp/oura-lab
-COPY tests/fixtures/api/normal_day.json ${LAMBDA_TASK_ROOT}/fixtures/snapshot.json
 CMD ["oura_lab.backend.aws.lambda_sync.lambda_handler"]

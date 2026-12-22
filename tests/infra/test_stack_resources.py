@@ -98,6 +98,21 @@ def test_cognito_is_closed_and_the_client_is_public(env: str) -> None:
     assert client["SupportedIdentityProviders"] == ["COGNITO"]
 
 
+@pytest.mark.parametrize("env", ENVS)
+def test_hosted_ui_domain_derives_from_prefix_and_account(env: str) -> None:
+    """The Hosted UI domain is the resource prefix plus the account token, and is exported."""
+    doc = template(env=env)
+    domain = checks.one(doc, "AWS::Cognito::UserPoolDomain")
+    assert domain["Domain"] == {"Fn::Join": ["", [f"oura-lab-{env}-", {"Ref": "AWS::AccountId"}]]}
+    pool_id = next(iter(checks.resources_of(doc, "AWS::Cognito::UserPool")))
+    assert domain["UserPoolId"] == {"Ref": pool_id}
+    domain_id = next(iter(checks.resources_of(doc, "AWS::Cognito::UserPoolDomain")))
+    assert doc["Outputs"]["CognitoDomain"]["Value"] == {
+        "Fn::Join": ["", ["https://", {"Ref": domain_id}, ".auth.us-east-1.amazoncognito.com"]]
+    }
+    assert len(checks.resources_of(doc, "AWS::Cognito::UserPoolDomain")) == 1
+
+
 @pytest.mark.parametrize(("mode", "expected"), [("optional", "OPTIONAL"), ("required", "ON")])
 def test_mfa_is_a_parameter(mode: str, expected: str) -> None:
     """MFA is off by default and TOTP only when turned on."""
@@ -385,7 +400,21 @@ def test_the_image_build_context_holds_only_the_allow_list(tmp_path: Path) -> No
     staged = directory / image["source"]["directory"]
     top = {path.name for path in staged.iterdir()}
     allowed = {".dockerignore", "pyproject.toml", "uv.lock", "README.md", "LICENSE"}
-    assert top == allowed | {"src", "tests", "infra"}
+    assert top == allowed | {"src", "infra"}
     assert sorted(p.name for p in (staged / "infra").rglob("*") if p.is_file()) == ["Dockerfile"]
-    fixtures = sorted(p.name for p in (staged / "tests").rglob("*") if p.is_file())
-    assert fixtures == ["normal_day.json"]
+
+
+@pytest.mark.parametrize("env", ENVS)
+def test_the_sync_function_builds_real_snapshots(env: str) -> None:
+    """The deployed sync Lambda sets no snapshot selector or fixture, so it uses the warehouse."""
+    doc = template(env=env)
+    (sync,) = (
+        function["Properties"]
+        for function in checks.resources_of(doc, "AWS::Lambda::Function").values()
+        if function["Properties"]["FunctionName"] == f"oura-lab-{env}-sync"
+    )
+    variables = sync["Environment"]["Variables"]
+    assert not [name for name in variables if name.startswith("OURA_LAB_SNAPSHOT")]
+    assert variables["OURA_LAB_BUCKET_NAME"] == {
+        "Ref": next(iter(checks.resources_of(doc, "AWS::S3::Bucket")))
+    }
