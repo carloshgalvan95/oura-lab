@@ -181,13 +181,13 @@ Each function has its own role. No statement uses a bare `*` resource. A tested 
 
 `api-read` has no secret permission and no write permission. The `*` inside an ARN is a prefix match, for example `users/*/snapshots/*`. The code reads the user from the `sub` only, so these prefixes narrow what a bug could reach but are not the isolation boundary.
 
-## CI and deploy stub
+## CI and deploy workflow
 
 The `infra` job in `ci.yml` runs the cloud literal check, the template tests, a synth of both environments with no credential, a clean tree check, and a build of the sync image. It has no `id-token` permission, and a test fails if any job in `ci.yml` asks for one.
 
 `scripts/check_cloud_literals.py` scans `infra/`, `.github/workflows/`, and `src/oura_lab/backend/aws/` for account ids, ARNs with an account id, Cognito pool ids, and domain names. It never prints the matched value.
 
-`.github/workflows/deploy.yml` is inert: `workflow_dispatch` only, and the job condition is false. It names the role as `${{ vars.AWS_DEPLOY_ROLE_ARN }}`. Enabling it, creating the OIDC provider and the role, and the first deploy are step 7f-2 and need my approval.
+`.github/workflows/deploy.yml` is enabled for `dev` only (step 7f-2). It runs on `workflow_dispatch` only, and the job condition is `inputs.environment == 'dev'`, so `prod` stays gated until step 7g. The job declares `environment: ${{ inputs.environment }}`, so GitHub injects that environment's secrets and variables and the OIDC token carries the `sub` claim for the `dev` environment of this repository. The role comes from the repository variable `AWS_DEPLOY_ROLE_ARN`, and the account id is masked in the logs. The `dev` environment holds the secrets `LOG_SALT` and `BUDGET_ALERT_EMAIL` and the variables `APP_RETURN_URI`, `COGNITO_CALLBACK_URI`, and `OURA_REDIRECT_URI`. The deploy step reads them through step `env` and passes them as the CloudFormation parameters `LogSalt`, `BudgetAlertEmail`, `AppReturnUri`, `CognitoCallbackUri`, and `OuraRedirectUri`, with `--require-approval never`. Creating the OIDC provider, the role, and the environment values is done outside this repository.
 
 ## Known limits
 
@@ -203,4 +203,4 @@ The `infra` job in `ci.yml` runs the cloud literal check, the template tests, a 
 
 ## Next steps
 
-Step 7f-2 is the first deploy: the OIDC provider and role, the Oura app secret, the schedule users, and enabling the deploy workflow. It needs my approval before anything is created in AWS.
+Step 7f-2 is the first `dev` deploy: the OIDC provider and role, the Oura app secret, and the schedule users. The deploy workflow is enabled for `dev`. Step 7g covers `prod`.

@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `.github/workflows/deploy.yml` is enabled for `dev` only (step 7f-2). `prod` stays gated until step 7g. The job uses the GitHub environment, assumes the role from `AWS_DEPLOY_ROLE_ARN` with the account id masked, and passes the environment secrets and variables to the five stack parameters through step `env`.
 - Backend handlers in `src/oura_lab/backend/`: `api-read`, `oura-connect`, `me-delete`, and a `sync` job over plain Python ports with in-memory fakes. The user comes only from the verified `sub`. The connect flow uses a one-use `state` and PKCE `S256`. Logs have fixed fields and a test proves no token or health value is logged. Nothing is deployed and nothing imports an AWS client. See `docs/backend.md`.
 - boto3 adapters for the backend ports and four Lambda entrypoints in `src/oura_lab/backend/aws/`, tested with stubbed clients and no network.
 - `infra/`: a CDK app in Python with the stack for `dev` and `prod`: bucket, table, secret, Cognito user pool, HTTP API with a JWT authorizer, three zip Lambdas and a container image `sync` Lambda, a schedule, alarms, and a budget with a deny action. One role per function, no bare `*` resource. Template tests include planted failures. Nothing is deployed.
