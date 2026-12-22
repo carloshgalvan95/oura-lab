@@ -1,6 +1,7 @@
 # Build from the repository root: docker build -f infra/sync/Dockerfile .
 # The context is limited by the .dockerignore at the root. Nothing is pushed anywhere.
-FROM ghcr.io/astral-sh/uv:0.14.0 AS requirements
+FROM public.ecr.aws/lambda/python:3.13 AS requirements
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /bin/uv
 WORKDIR /build
 COPY pyproject.toml uv.lock ./
 RUN uv export --frozen --no-default-groups --no-emit-project --output-file requirements.txt
