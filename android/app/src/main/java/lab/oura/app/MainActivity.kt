@@ -1,5 +1,7 @@
 package lab.oura.app
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -9,42 +11,129 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.window.layout.WindowInfoTracker
 import lab.oura.app.snapshot.AssetSnapshotSource
+import lab.oura.app.snapshot.Snapshot
 import lab.oura.app.chart.TileOrigin
+import lab.oura.app.live.LiveController
+import lab.oura.app.live.LiveState
+import lab.oura.app.live.LiveViewModel
+import lab.oura.app.ui.AccountEntry
+import lab.oura.app.ui.AccountSheet
 import lab.oura.app.ui.BriefScreenThemed
 import lab.oura.app.ui.DetailScreen
+import lab.oura.app.ui.LiveActions
+import lab.oura.app.ui.LiveStatusScreen
+import lab.oura.app.ui.OuraOverlayTheme
 import lab.oura.app.ui.OuraTheme
 import lab.oura.design.OuraLabMotion
 import lab.oura.design.OuraLabSizeClass
 
 class MainActivity : ComponentActivity() {
     private lateinit var windowInfo: WindowInfoTracker
+    private var live: LiveViewModel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         windowInfo = WindowInfoTracker.getOrCreate(this)
-        setContent { BriefHost() }
+        val config = BackendConfig.fromBuildConfig()
+        if (!config.isLive) {
+            setContent { FixtureHost() }
+            return
+        }
+        val model = ViewModelProvider(this, LiveFactory(applicationContext, config))[LiveViewModel::class.java]
+        live = model
+        model.launcher.attach(this)
+        if (!model.started) {
+            model.started = true
+            val link = intent?.dataString
+            if (link == null || !model.controller.handleLink(link)) model.controller.start()
+        }
+        setContent { LiveHost(model.controller) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val model = live ?: return
+        model.launcher.attach(this)
+        intent.dataString?.let { model.controller.handleLink(it) }
+    }
+}
+
+private class LiveFactory(
+    private val appContext: Context,
+    private val config: BackendConfig,
+) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T = LiveViewModel(appContext, config) as T
+}
+
+@Composable
+private fun FixtureHost() {
+    val context = LocalContext.current
+    val snapshot = remember {
+        AssetSnapshotSource(context.assets).load("normal_day.json")
+    }
+    BriefHost(snapshot = snapshot, account = null)
+}
+
+@Composable
+private fun LiveHost(controller: LiveController) {
+    val state = controller.state
+    val busy = controller.busy
+    val actions = remember(controller) {
+        LiveActions(
+            signIn = controller::signIn,
+            connectOura = controller::connectOura,
+            refresh = { controller.refresh() },
+            disconnectOura = controller::disconnectOura,
+            deleteMyData = controller::deleteMyData,
+            signOut = controller::signOut,
+        )
+    }
+    val measured = LocalConfiguration.current.screenWidthDp
+    if (state is LiveState.Ready) {
+        var sheetOpen by remember { mutableStateOf(false) }
+        BriefHost(
+            snapshot = state.snapshot,
+            account = {
+                AccountEntry { sheetOpen = true }
+                if (sheetOpen) {
+                    AccountSheet(state = state, busy = busy, actions = actions, onClose = { sheetOpen = false })
+                }
+            },
+        )
+    } else {
+        val size = OuraLabSizeClass.fromWidth(measured.toFloat())
+        OuraTheme(dark = false, typeBase = size.typeBase, reducedMotion = false) {
+            LiveStatusScreen(state = state, busy = busy, actions = actions)
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
-private fun BriefHost() {
+private fun BriefHost(snapshot: Snapshot, account: (@Composable BoxScope.() -> Unit)?) {
     val context = LocalContext.current
-    val snapshot = remember {
-        AssetSnapshotSource(context.assets).load("normal_day.json")
-    }
+    val current by rememberUpdatedState(snapshot)
     val reduced = remember {
         Settings.Global.getFloat(
             context.contentResolver,
@@ -64,16 +153,31 @@ private fun BriefHost() {
     val close = if (reduced) OuraLabMotion.reduced<Float>() else OuraLabMotion.bloomClose()
     NavHost(navController = nav, startDestination = "brief") {
         composable("brief") {
-            BriefScreenThemed(
-                snapshot = snapshot,
-                widthDp = width,
-                dark = false,
-                reducedMotion = reduced,
-                onOpenDetail = { id, from ->
-                    origin = from
-                    nav.navigate("detail/$id")
-                },
-            )
+            val brief: @Composable () -> Unit = {
+                BriefScreenThemed(
+                    snapshot = current,
+                    widthDp = width,
+                    dark = false,
+                    reducedMotion = reduced,
+                    onOpenDetail = { id, from ->
+                        origin = from
+                        nav.navigate("detail/$id")
+                    },
+                )
+            }
+            if (account == null) {
+                brief()
+            } else {
+                Box(Modifier.fillMaxSize()) {
+                    brief()
+                    OuraOverlayTheme(
+                        typeBase = OuraLabSizeClass.fromWidth(width.toFloat()).typeBase,
+                        reducedMotion = reduced,
+                    ) {
+                        Box(Modifier.fillMaxSize()) { account() }
+                    }
+                }
+            }
         }
         composable(
             route = "detail/{blockId}",
@@ -83,18 +187,18 @@ private fun BriefHost() {
             popExitTransition = { fadeOut(close) },
         ) { entry ->
             val id = entry.arguments?.getString("blockId").orEmpty()
-            val block = snapshot.blocks.firstOrNull { it.id == id } ?: return@composable
+            val block = current.blocks.firstOrNull { it.id == id } ?: return@composable
             val size = OuraLabSizeClass.fromWidth(width.toFloat())
             OuraTheme(dark = false, typeBase = size.typeBase, reducedMotion = reduced) {
                 DetailScreen(
                     block = block,
-                    verdict = snapshot.verdict.line,
+                    verdict = current.verdict.line,
                     widthDp = width,
-                    stale = snapshot.stale,
+                    stale = current.stale,
                     onBack = { nav.popBackStack() },
                     backLabel = "Today",
                     origin = origin,
-                    generatedAt = snapshot.generatedAt,
+                    generatedAt = current.generatedAt,
                 )
             }
         }
