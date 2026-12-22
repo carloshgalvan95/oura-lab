@@ -1,4 +1,4 @@
-"""Structural guards on the workflows: infra CI has no cloud credentials, deploy is dev only."""
+"""Structural guards on the workflows: no cloud credentials in CI, deploy is manual."""
 
 from __future__ import annotations
 
@@ -38,13 +38,16 @@ def test_the_infra_job_exists_and_uses_no_aws_credentials_step() -> None:
     assert not any("configure-aws-credentials" in item for item in uses)
 
 
-def test_deploy_is_manual_and_dev_only() -> None:
-    """Only workflow_dispatch triggers it, prod is blocked, and values arrive through env."""
+def test_deploy_is_manual_and_offers_dev_and_prod() -> None:
+    """Only workflow_dispatch triggers it, both stacks can run, and values arrive through env."""
     workflow = _load("deploy.yml")
     triggers = workflow[True] if True in workflow else workflow["on"]
     assert set(triggers) == {"workflow_dispatch"}
     job = workflow["jobs"]["deploy"]
-    assert str(job["if"]).strip("${} ") == "inputs.environment == 'dev'"
+    assert "if" not in job
+    assert workflow[True if True in workflow else "on"]["workflow_dispatch"]["inputs"][
+        "environment"
+    ]["options"] == ["dev", "prod"]
     assert job["runs-on"] == "ubuntu-24.04-arm"
     assert job["environment"] == "${{ inputs.environment }}"
     assert _permissions(job).get("id-token") == "write"
@@ -63,6 +66,8 @@ def test_deploy_is_manual_and_dev_only() -> None:
         "APP_RETURN_URI": "${{ vars.APP_RETURN_URI }}",
         "COGNITO_CALLBACK_URI": "${{ vars.COGNITO_CALLBACK_URI }}",
         "OURA_REDIRECT_URI": "${{ vars.OURA_REDIRECT_URI }}",
+        "SYNC_SUBS": "${{ vars.SYNC_SUBS }}",
+        "SCHEDULE_ENABLED": "${{ vars.SCHEDULE_ENABLED }}",
     }
     command = " ".join(str(deploy["run"]).split())
     assert "${{" not in command
@@ -76,3 +81,8 @@ def test_deploy_is_manual_and_dev_only() -> None:
         "OuraRedirectUri": "OURA_REDIRECT_URI",
     }.items():
         assert f'--parameters "{parameter}=${{{variable}}}"' in command
+    assert 'if [ -n "${SYNC_SUBS}" ]' in command
+    assert 'context_args+=(-c "sync_subs=${SYNC_SUBS}")' in command
+    assert 'if [ -n "${SCHEDULE_ENABLED}" ]' in command
+    assert 'context_args+=(-c "schedule_enabled=${SCHEDULE_ENABLED}")' in command
+    assert '"${context_args[@]}"' in command
