@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from tests.infra import template_checks as checks
-from tests.infra.synth import template
+from tests.infra.synth import template, template_for_config
+
+from oura_lab_backend.config import EnvironmentConfig
 
 ENVS = ["dev", "prod"]
 
@@ -168,7 +171,7 @@ def test_api_throttling_is_low_and_a_parameter() -> None:
 
 @pytest.mark.parametrize("env", ENVS)
 def test_functions(env: str) -> None:
-    """Three arm64 zip functions on Python 3.13, and a container sync with concurrency 1."""
+    """Three arm64 zip functions on Python 3.13, and a container sync, none reserved."""
     doc = template(env=env)
     functions = {
         fn["Properties"]["FunctionName"]: fn["Properties"]
@@ -191,9 +194,21 @@ def test_functions(env: str) -> None:
     sync = functions[f"oura-lab-{env}-sync"]
     assert sync["PackageType"] == "Image"
     assert sync["Architectures"] == ["arm64"]
-    assert sync["ReservedConcurrentExecutions"] == 1
+    assert "ReservedConcurrentExecutions" not in sync
     assert sync["MemorySize"] == 2048
     assert sync["Timeout"] == 300
+
+
+def test_sync_reserved_concurrency_is_synthesized_when_configured() -> None:
+    """An account with a raised Lambda quota can opt in to reserved concurrency."""
+    config = replace(EnvironmentConfig(name="dev"), sync_reserved_concurrency=1)
+    doc = template_for_config(config)
+    (sync,) = (
+        fn["Properties"]
+        for fn in checks.resources_of(doc, "AWS::Lambda::Function").values()
+        if fn["Properties"]["FunctionName"] == "oura-lab-dev-sync"
+    )
+    assert sync["ReservedConcurrentExecutions"] == 1
 
 
 @pytest.mark.parametrize("env", ENVS)

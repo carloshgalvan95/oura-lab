@@ -11,7 +11,7 @@ from typing import Any
 import aws_cdk as cdk
 from aws_cdk.assertions import Template
 
-from oura_lab_backend.config import REGION, load_config
+from oura_lab_backend.config import REGION, EnvironmentConfig, load_config
 from oura_lab_backend.stack import BackendStack
 
 Doc = dict[str, Any]
@@ -48,6 +48,15 @@ def build_stack(**context: str) -> BackendStack:
     return BackendStack(
         app, f"oura-lab-{config.name}", config=config, env=cdk.Environment(region=REGION)
     )
+
+
+def template_for_config(config: EnvironmentConfig) -> Doc:
+    """Return the synthesized template of a stack built from an explicit config."""
+    app = cdk.App()
+    stack = BackendStack(
+        app, f"oura-lab-{config.name}", config=config, env=cdk.Environment(region=REGION)
+    )
+    return dict(Template.from_stack(stack).to_json())
 
 
 def synthesize(stack: BackendStack) -> Doc:

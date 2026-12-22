@@ -426,7 +426,7 @@ class BackendStack(Stack):
             architecture=lambda_.Architecture.ARM_64,
             memory_size=config.sync_memory_mb,
             timeout=Duration.minutes(5),
-            reserved_concurrent_executions=1,
+            reserved_concurrent_executions=config.sync_reserved_concurrency,
             role=self.sync_role,
             log_group=sync_logs,
             environment={
