@@ -1,9 +1,44 @@
+import java.net.URI
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.roborazzi)
 }
+
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+
+/**
+ * Backend settings come from, in order: a Gradle property (`-P` or `gradle.properties`),
+ * `local.properties`, then an environment variable. A blank result keeps fixture mode.
+ */
+fun backendSetting(name: String, default: String = ""): String {
+    val raw = providers.gradleProperty(name).orNull
+        ?: localProperties.getProperty(name)
+        ?: providers.environmentVariable(name).orNull
+    return raw?.trim().takeUnless { it.isNullOrEmpty() } ?: default
+}
+
+fun buildConfigString(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+fun deepLinkParts(setting: String, uri: String): Triple<String, String, String> {
+    val parsed = runCatching { URI(uri) }.getOrNull()
+    val scheme = parsed?.scheme
+    val host = parsed?.host
+    require(!scheme.isNullOrEmpty() && !host.isNullOrEmpty()) {
+        "$setting must look like scheme://host/path"
+    }
+    return Triple(scheme, host, parsed.path.orEmpty().ifEmpty { "/" })
+}
+
+val cognitoRedirectUri = backendSetting("OURA_LAB_COGNITO_REDIRECT_URI", "ouralab://auth/callback")
+val ouraReturnUri = backendSetting("OURA_LAB_OURA_RETURN_URI", "ouralab://oauth/oura")
 
 val copyDesignFonts = tasks.register("copyDesignFonts") {
     val fonts = rootProject.file("../design/fonts")
@@ -55,6 +90,21 @@ android {
         versionCode = 1
         versionName = "0.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "OURA_LAB_API_BASE_URL", buildConfigString(backendSetting("OURA_LAB_API_BASE_URL")))
+        buildConfigField("String", "OURA_LAB_COGNITO_DOMAIN", buildConfigString(backendSetting("OURA_LAB_COGNITO_DOMAIN")))
+        buildConfigField("String", "OURA_LAB_COGNITO_CLIENT_ID", buildConfigString(backendSetting("OURA_LAB_COGNITO_CLIENT_ID")))
+        buildConfigField("String", "OURA_LAB_COGNITO_REDIRECT_URI", buildConfigString(cognitoRedirectUri))
+        buildConfigField("String", "OURA_LAB_OURA_RETURN_URI", buildConfigString(ouraReturnUri))
+
+        val auth = deepLinkParts("OURA_LAB_COGNITO_REDIRECT_URI", cognitoRedirectUri)
+        manifestPlaceholders["authScheme"] = auth.first
+        manifestPlaceholders["authHost"] = auth.second
+        manifestPlaceholders["authPath"] = auth.third
+        val oura = deepLinkParts("OURA_LAB_OURA_RETURN_URI", ouraReturnUri)
+        manifestPlaceholders["ouraScheme"] = oura.first
+        manifestPlaceholders["ouraHost"] = oura.second
+        manifestPlaceholders["ouraPath"] = oura.third
     }
 
     buildTypes {
@@ -73,6 +123,7 @@ android {
     }
 
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 
@@ -103,6 +154,7 @@ dependencies {
     implementation(libs.navigation.compose)
     implementation(libs.haze)
     implementation(libs.haze.blur)
+    implementation(libs.browser)
     debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

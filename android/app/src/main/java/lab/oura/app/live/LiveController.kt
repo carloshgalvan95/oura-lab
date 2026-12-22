@@ -1,0 +1,210 @@
+package lab.oura.app.live
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import java.net.URI
+import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicInteger
+import lab.oura.app.auth.AuthSession
+import lab.oura.app.auth.CallbackParser
+import lab.oura.app.auth.CallbackResult
+import lab.oura.app.auth.SignInOutcome
+import lab.oura.app.network.ApiError
+import lab.oura.app.network.ApiResult
+import lab.oura.app.network.OuraLabApi
+import lab.oura.app.snapshot.BriefLoad
+import lab.oura.app.snapshot.BriefRepository
+import lab.oura.app.snapshot.Snapshot
+import lab.oura.app.snapshot.SnapshotCache
+
+sealed interface LiveState {
+    data object Loading : LiveState
+
+    data class SignedOut(val notice: String? = null) : LiveState
+
+    /** Signed in, but there is no snapshot yet. */
+    data class NeedsOura(val needsReauth: Boolean = true, val notice: String? = null) : LiveState
+
+    data class ConsentNeeded(val notice: String? = null) : LiveState
+
+    data class Failure(val notice: String) : LiveState
+
+    data class Ready(
+        val snapshot: Snapshot,
+        val needsReauth: Boolean = false,
+        val offline: Boolean = false,
+        val notice: String? = null,
+    ) : LiveState
+}
+
+/** Opens a URL in the browser on the main thread. [onFailure] runs when nothing could show it. */
+fun interface UrlOpener {
+    fun open(url: String, onFailure: () -> Unit)
+}
+
+/**
+ * Drives live mode. Work runs on [executor], one task at a time, and the result lands in [state].
+ * Strings are user copy only. Nothing here logs a token, a body, or an identifier.
+ */
+class LiveController(
+    private val auth: AuthSession,
+    private val api: OuraLabApi,
+    private val repository: BriefRepository,
+    private val cache: SnapshotCache,
+    private val opener: UrlOpener,
+    private val cognitoRedirectUri: String,
+    private val ouraReturnUri: String,
+    private val executor: Executor,
+) {
+    private val running = AtomicInteger(0)
+
+    var state: LiveState by mutableStateOf(LiveState.Loading)
+        private set
+
+    var busy: Boolean by mutableStateOf(false)
+        private set
+
+    fun start() = run(showLoading = true) {
+        if (auth.isSignedIn()) load(null) else state = LiveState.SignedOut()
+    }
+
+    fun signIn() = run(showLoading = false) {
+        val url = auth.beginSignIn()
+        opener.open(url) { state = LiveState.SignedOut("No browser could open the sign-in page.") }
+    }
+
+    /** Handles a deep link. Returns true when it was one of the two callbacks. */
+    fun handleLink(link: String): Boolean {
+        if (CallbackParser.parse(link, ouraReturnUri) !is CallbackResult.Unrelated) {
+            handleOuraReturn(link)
+            return true
+        }
+        if (CallbackParser.parse(link, cognitoRedirectUri) is CallbackResult.Unrelated) return false
+        run(showLoading = true) {
+            if (auth.isSignedIn()) load(null) else completeSignIn(link)
+        }
+        return true
+    }
+
+    fun refresh(notice: String? = null) = run(showLoading = state !is LiveState.Ready) { load(notice) }
+
+    fun connectOura() = run(showLoading = false) {
+        when (val result = api.connectOura()) {
+            is ApiResult.Success -> {
+                opener.open(result.value) { state = withNotice("No browser could open the Oura page.") }
+            }
+            is ApiResult.Failed -> handleFailure(result.error, "Could not start the Oura connection. Try again.")
+            ApiResult.NotModified -> Unit
+        }
+    }
+
+    fun disconnectOura() = run(showLoading = false) {
+        when (val result = api.disconnect()) {
+            is ApiResult.Success ->
+                if (result.value) load("Oura is disconnected.") else state = withNotice("Could not disconnect Oura. Try again.")
+            is ApiResult.Failed -> handleFailure(result.error, "Could not disconnect Oura. Try again.")
+            ApiResult.NotModified -> Unit
+        }
+    }
+
+    /** Deletes the account's server data. The account goes with it, so the session ends. */
+    fun deleteMyData() = run(showLoading = false) {
+        when (val result = api.deleteMyData()) {
+            is ApiResult.Success -> if (result.value) {
+                auth.clearLocal()
+                cache.clear()
+                state = LiveState.SignedOut("Your data and account were deleted.")
+            } else {
+                state = withNotice("Could not delete your data. Try again.")
+            }
+            is ApiResult.Failed -> handleFailure(result.error, "Could not delete your data. Try again.")
+            ApiResult.NotModified -> Unit
+        }
+    }
+
+    fun signOut() = run(showLoading = false) {
+        auth.signOut()
+        cache.clear()
+        state = LiveState.SignedOut()
+    }
+
+    private fun handleOuraReturn(link: String) {
+        val status = CallbackParser.queryOf(URI(link).rawQuery)["status"]
+        val notice = if (status == "ok") {
+            "Oura is connected. Your first brief appears after the next sync."
+        } else {
+            "Oura was not connected. Try again."
+        }
+        refresh(notice)
+    }
+
+    private fun completeSignIn(link: String) {
+        when (val outcome = auth.completeSignIn(link)) {
+            SignInOutcome.SignedIn -> load(null)
+            SignInOutcome.NetworkFailure ->
+                state = LiveState.SignedOut("Could not reach the sign-in service. Try again.")
+            is SignInOutcome.Rejected ->
+                state = LiveState.SignedOut("Sign-in did not finish. Try again.")
+            SignInOutcome.NotACallback -> state = if (auth.isSignedIn()) state else LiveState.SignedOut()
+        }
+    }
+
+    private fun load(notice: String?) {
+        when (val result = repository.load()) {
+            is BriefLoad.Loaded -> {
+                val reauth = (api.status() as? ApiResult.Success)?.value?.needsReauth ?: false
+                state = LiveState.Ready(
+                    snapshot = result.snapshot,
+                    needsReauth = reauth,
+                    offline = result.fromCache,
+                    notice = notice,
+                )
+            }
+            BriefLoad.NoSnapshot -> {
+                val reauth = (api.status() as? ApiResult.Success)?.value?.needsReauth ?: true
+                state = LiveState.NeedsOura(needsReauth = reauth, notice = notice)
+            }
+            BriefLoad.ConsentRequired -> state = LiveState.ConsentNeeded(notice)
+            BriefLoad.SignedOut -> endSession("Your session ended. Sign in again.")
+            BriefLoad.Unavailable -> state = LiveState.Failure("Could not load your brief. Check the connection and refresh.")
+        }
+    }
+
+    private fun handleFailure(error: ApiError, fallback: String) {
+        when (error) {
+            ApiError.Unauthorized -> endSession("Your session ended. Sign in again.")
+            ApiError.NoConsent -> state = LiveState.ConsentNeeded()
+            ApiError.NotFound, ApiError.Server, ApiError.Network -> state = withNotice(fallback)
+        }
+    }
+
+    private fun withNotice(notice: String): LiveState = when (val current = state) {
+        is LiveState.Ready -> current.copy(notice = notice)
+        is LiveState.NeedsOura -> current.copy(notice = notice)
+        is LiveState.ConsentNeeded -> current.copy(notice = notice)
+        is LiveState.SignedOut -> current.copy(notice = notice)
+        else -> LiveState.Failure(notice)
+    }
+
+    private fun endSession(notice: String) {
+        auth.clearLocal()
+        cache.clear()
+        state = LiveState.SignedOut(notice)
+    }
+
+    private fun run(showLoading: Boolean, block: () -> Unit) {
+        if (showLoading) state = LiveState.Loading
+        running.incrementAndGet()
+        busy = true
+        executor.execute {
+            try {
+                block()
+            } catch (_: Exception) {
+                state = LiveState.Failure("Something went wrong. Refresh to try again.")
+            } finally {
+                busy = running.decrementAndGet() > 0
+            }
+        }
+    }
+}

@@ -32,6 +32,7 @@ data class OuraPalette(
     val push: Color,
     val hold: Color,
     val recover: Color,
+    val scrim: Color,
 )
 
 fun palette(dark: Boolean): OuraPalette = if (dark) {
@@ -55,6 +56,7 @@ fun palette(dark: Boolean): OuraPalette = if (dark) {
         push = OuraLabDarkColors.Push,
         hold = OuraLabDarkColors.Hold,
         recover = OuraLabDarkColors.Recover,
+        scrim = OuraLabDarkColors.Scrim,
     )
 } else {
     OuraPalette(
@@ -77,6 +79,7 @@ fun palette(dark: Boolean): OuraPalette = if (dark) {
         push = OuraLabLightColors.Push,
         hold = OuraLabLightColors.Hold,
         recover = OuraLabLightColors.Recover,
+        scrim = OuraLabLightColors.Scrim,
     )
 }
 
@@ -105,4 +108,19 @@ fun OuraTheme(
             content()
         }
     }
+}
+
+/** Palette and type only, with no ground fill. For controls drawn over a screen that has its own. */
+@Composable
+fun OuraOverlayTheme(
+    typeBase: Float,
+    reducedMotion: Boolean,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(
+        LocalOuraPalette provides palette(dark = false),
+        LocalOuraType provides OuraLabType(typeBase),
+        LocalReducedMotion provides reducedMotion,
+        content = content,
+    )
 }

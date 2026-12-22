@@ -1,6 +1,6 @@
 # Android shell
 
-The app is a read-only brief tray. It draws the six chart blocks inside the existing tiles. Every tile opens a detail. Scatter shows the weekly slope and readings. Stacked shows each band on its own. Forest groups rows by outcome. The lag map is a strip on the phone and a matrix on inner portrait. It opens no network connection.
+The app is a read-only brief tray. It draws the six chart blocks inside the existing tiles. Every tile opens a detail. Scatter shows the weekly slope and readings. Stacked shows each band on its own. Forest groups rows by outcome. The lag map is a strip on the phone and a matrix on inner portrait. By default it reads bundled fixtures and opens no connection. A build with backend settings runs in live mode.
 
 ## Build
 
@@ -14,11 +14,77 @@ Java 21 and an Android SDK are required. `compileSdk` is 37.2. `targetSdk` is 37
 
 `recordRoborazziDebug` rewrites the goldens under `app/src/test/snapshots/`. Record only when the layout change is intentional, then run verify twice.
 
+## Live mode
+
+The same tray, fed by the Oura Lab API (`api/openapi.yaml`) instead of a fixture. It is read only and chart only.
+
+A build is live only when all three of `OURA_LAB_API_BASE_URL`, `OURA_LAB_COGNITO_DOMAIN`, and `OURA_LAB_COGNITO_CLIENT_ID` are set. If any is blank the app is in fixture mode, which is the default and the mode every test and golden uses.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `OURA_LAB_API_BASE_URL` | empty | HTTPS base URL of the HTTP API, with no trailing path. |
+| `OURA_LAB_COGNITO_DOMAIN` | empty | Hosted UI domain, `https://<prefix>.auth.<region>.amazoncognito.com`. |
+| `OURA_LAB_COGNITO_CLIENT_ID` | empty | The public app client id (no secret). |
+| `OURA_LAB_COGNITO_REDIRECT_URI` | `ouralab://auth/callback` | Must equal the `CognitoCallbackUri` stack parameter and a callback URL of the app client. |
+| `OURA_LAB_OURA_RETURN_URI` | `ouralab://oauth/oura` | Must equal the `AppReturnUri` stack parameter. The API redirects here with `?status=ok` or `?status=error`. |
+
+### Build a live debug APK
+
+Put the values in `android/local.properties` (ignored by git), one `NAME=value` per line, or pass them with `-P`, or export them as environment variables. The first source found wins, in this order: `-P` or `gradle.properties`, then `local.properties`, then the environment.
+
+```
+# android/local.properties
+sdk.dir=/path/to/Android/sdk
+OURA_LAB_API_BASE_URL=https://<api-id>.execute-api.<region>.amazonaws.com
+OURA_LAB_COGNITO_DOMAIN=https://<prefix>.auth.<region>.amazoncognito.com
+OURA_LAB_COGNITO_CLIENT_ID=<app-client-id>
+```
+
+```
+./gradlew :app:assembleDebug
+# or, without a file:
+./gradlew :app:assembleDebug \
+  -POURA_LAB_API_BASE_URL=https://<api-id>.execute-api.<region>.amazonaws.com \
+  -POURA_LAB_COGNITO_DOMAIN=https://<prefix>.auth.<region>.amazoncognito.com \
+  -POURA_LAB_COGNITO_CLIENT_ID=<app-client-id>
+```
+
+Use the `dev` stack outputs for a `dev` build and the `prod` stack outputs for a `prod` build. Never commit `local.properties`, a keystore, a signing config, an endpoint, a pool id, or a client id. A custom redirect URI also changes the deep link filters, because the manifest takes its scheme, host, and path from the same settings. To go back to fixtures, remove the settings and rebuild.
+
+### Flow
+
+1. Not signed in: a sign-in screen with one button. It opens the Cognito hosted UI in a Custom Tab (plain `ACTION_VIEW` if no Custom Tab provider exists) with `response_type=code`, `scope=openid`, a PKCE `S256` challenge, and a random `state`. The verifier and state are kept encrypted until the callback, which expires after 10 minutes.
+2. `ouralab://auth/callback` returns to `MainActivity` (`singleTask`). The app checks `state`, then posts the code and verifier to `/oauth2/token`. Access tokens refresh silently with the refresh token, and a rejected refresh ends the session.
+3. Signed in with no snapshot (404) or no Oura link: a "Connect Oura" screen. The button calls `POST /v1/oura/connect` and opens the returned `authorize_url` in a Custom Tab. Oura redirects to the API callback, which redirects to `ouralab://oauth/oura`. The app then refreshes. The first brief appears after the next scheduled sync.
+4. A snapshot is loaded: the same brief and detail screens. A discreet "Account" entry in the empty status band opens a sheet with Refresh, Connect or Reconnect Oura, Disconnect Oura, Sign out, and Delete my data (with a confirm step). The tray geometry does not change.
+
+A 403 `no_consent` shows an explanation and no Connect button. The contract has no consent write endpoint yet, so an account without a consent record cannot go further from the app.
+
+### Which Cognito token the API gets
+
+The app sends the **access token** as `Authorization: Bearer <access_token>`.
+
+The stack authorizer is an `HttpJwtAuthorizer` with `jwt_audience=[<app client id>]` and no route scopes (`infra/oura_lab_backend/stack.py`). API Gateway checks `aud`, and checks `client_id` only when `aud` is absent. A Cognito ID token carries `aud` equal to the client id. A Cognito access token has no `aud`, and carries `client_id` equal to the client id, so it passes the same check. Both carry `sub`, which is the only claim the handlers read (`backend/identity.py`).
+
+The access token is the right bearer for an API. An ID token describes the signed-in user to the client, can hold profile claims, and is not meant for resource servers. The app also drops the ID token on arrival and never stores it. If a deployment ever needs the ID token, the change is one line in `OuraLabApi.send` plus keeping `id_token` in `AuthSession`.
+
+### Storage and privacy
+
+- The access token, refresh token, pending sign-in, and the cached snapshot are written to `noBackupFilesDir`, encrypted with AES-256-GCM. The key is created in the Android Keystore and never leaves it. Each file is bound to its purpose, so one cannot be read as another. A file that cannot be decrypted reads as absent and is removed.
+- `allowBackup` is `false` and both backup rule files exclude every domain, so nothing reaches cloud backup or a device transfer.
+- Sign out revokes the refresh token (best effort) and removes the tokens and the cached snapshot. Delete my data calls `DELETE /v1/me/data`, which also removes the Cognito account, so the session ends.
+- The code never logs a token, a body, or an identifier. Value classes that hold secrets print no secret in `toString`.
+- Cleartext HTTP is refused by the transport and by the platform.
+
+### Offline and caching
+
+`GET /v1/snapshot/latest` is sent with `If-None-Match` when a cached copy has an `ETag`, and a 304 reuses the cache. The deployed handler does not send an `ETag` yet (it sends `cache-control: no-store`), so today every load is a full 200. When the network or the server fails, the cached copy is drawn with `stale` set, so the detail says "updated N h ago" from `generated_at`, or from the time the copy was saved if the snapshot has none.
+
 ## What the module uses
 
 - Tokens come from `design/tokens/design-tokens.json`. `design/tools/build_tokens.py` writes `app/src/main/java/lab/oura/design/OuraLabTokens.kt`. Do not edit that file by hand.
 - Fonts are copied at build time from `design/fonts/`. The SIL OFL texts are packaged as assets. The font files are not copied into git a second time.
-- Snapshot fixtures are the JSON files in `tests/fixtures/api/`, read as assets. The app does not cache them. The Kotlin package is `lab.oura.app.snapshot`. A directory named `data` is ignored everywhere in this repository, so the sources are not stored under that name.
+- Snapshot fixtures are the JSON files in `tests/fixtures/api/`, read as assets. Fixture mode does not cache them. The Kotlin packages are `lab.oura.app.snapshot` (models, fixture and live repositories, cache), `lab.oura.app.auth` (PKCE, Cognito client, token storage), `lab.oura.app.network` (HTTP transport and API client), and `lab.oura.app.live` (the live-mode controller and wiring). A directory named `data` is ignored everywhere in this repository, so the sources are not stored under that name.
 - Unknown JSON keys are ignored. A block whose type is not one of the six chart types is skipped.
 - Text in the app is English. The design mocks are Spanish specimens and are not the strings this app shows.
 
