@@ -45,6 +45,7 @@ def test_deploy_is_manual_and_dev_only() -> None:
     assert set(triggers) == {"workflow_dispatch"}
     job = workflow["jobs"]["deploy"]
     assert str(job["if"]).strip("${} ") == "inputs.environment == 'dev'"
+    assert job["runs-on"] == "ubuntu-24.04-arm"
     assert job["environment"] == "${{ inputs.environment }}"
     assert _permissions(job).get("id-token") == "write"
 
