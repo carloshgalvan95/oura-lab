@@ -45,7 +45,6 @@ from oura_lab_backend.config import EnvironmentConfig
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SOURCE_DIR = REPO_ROOT / "src"
 SYNC_DOCKERFILE = "infra/sync/Dockerfile"
-SYNC_FIXTURE_PATH = "/var/task/fixtures/snapshot.json"
 LOG_RETENTION = logs.RetentionDays.TWO_WEEKS
 ZIP_EXCLUDES = ["**/__pycache__", "**/*.pyc", "**/*.egg-info"]
 
@@ -435,10 +434,7 @@ class BackendStack(Stack):
             reserved_concurrent_executions=config.sync_reserved_concurrency,
             role=self.sync_role,
             log_group=sync_logs,
-            environment={
-                **self._environment(),
-                "OURA_LAB_SNAPSHOT_FIXTURE": SYNC_FIXTURE_PATH,
-            },
+            environment=self._environment(),
         )
 
     def _create_api(self) -> None:

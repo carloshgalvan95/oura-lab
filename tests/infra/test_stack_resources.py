@@ -400,7 +400,21 @@ def test_the_image_build_context_holds_only_the_allow_list(tmp_path: Path) -> No
     staged = directory / image["source"]["directory"]
     top = {path.name for path in staged.iterdir()}
     allowed = {".dockerignore", "pyproject.toml", "uv.lock", "README.md", "LICENSE"}
-    assert top == allowed | {"src", "tests", "infra"}
+    assert top == allowed | {"src", "infra"}
     assert sorted(p.name for p in (staged / "infra").rglob("*") if p.is_file()) == ["Dockerfile"]
-    fixtures = sorted(p.name for p in (staged / "tests").rglob("*") if p.is_file())
-    assert fixtures == ["normal_day.json"]
+
+
+@pytest.mark.parametrize("env", ENVS)
+def test_the_sync_function_builds_real_snapshots(env: str) -> None:
+    """The deployed sync Lambda sets no snapshot selector or fixture, so it uses the warehouse."""
+    doc = template(env=env)
+    (sync,) = (
+        function["Properties"]
+        for function in checks.resources_of(doc, "AWS::Lambda::Function").values()
+        if function["Properties"]["FunctionName"] == f"oura-lab-{env}-sync"
+    )
+    variables = sync["Environment"]["Variables"]
+    assert not [name for name in variables if name.startswith("OURA_LAB_SNAPSHOT")]
+    assert variables["OURA_LAB_BUCKET_NAME"] == {
+        "Ref": next(iter(checks.resources_of(doc, "AWS::S3::Bucket")))
+    }
