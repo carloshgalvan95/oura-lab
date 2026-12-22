@@ -86,7 +86,8 @@ class VaultTokenStore:
 class FixtureSnapshotBuilder:
     """Returns one committed synthetic snapshot for every user.
 
-    The real mapping from the brief engine to a snapshot is a later step.
+    This is the opt-in builder for tests of the deployed wiring. The real
+    builder is ``WarehouseSnapshotBuilder``.
     """
 
     def __init__(self, path: Path) -> None:
