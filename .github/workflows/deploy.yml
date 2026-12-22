@@ -1,9 +1,11 @@
 name: deploy
 
-# Enabled for dev only in step 7f-2. The job condition blocks prod, which stays
-# gated until step 7g. AWS_DEPLOY_ROLE_ARN is a repository variable. The other
-# values are secrets and variables of the GitHub environment, and none of them
-# is written in this repository.
+# Enabled for dev and prod (step 7g). Production deployments are gated by the
+# required reviewers of the prod GitHub environment. AWS_DEPLOY_ROLE_ARN is a
+# repository variable. The other values are secrets and variables of the GitHub
+# environment, and none of them is written in this repository. SYNC_SUBS and
+# SCHEDULE_ENABLED are optional environment variables, and the matching CDK
+# context is passed only when the variable is not empty.
 
 "on":
   workflow_dispatch:
@@ -20,7 +22,6 @@ permissions:
 
 jobs:
   deploy:
-    if: ${{ inputs.environment == 'dev' }}
     runs-on: ubuntu-24.04-arm
     environment: ${{ inputs.environment }}
     permissions:
@@ -54,12 +55,22 @@ jobs:
           APP_RETURN_URI: ${{ vars.APP_RETURN_URI }}
           COGNITO_CALLBACK_URI: ${{ vars.COGNITO_CALLBACK_URI }}
           OURA_REDIRECT_URI: ${{ vars.OURA_REDIRECT_URI }}
-        run: >-
-          uv run npx --yes "aws-cdk@2.1151.0" deploy
-          -c "env=${DEPLOY_ENV}"
-          --require-approval never
-          --parameters "LogSalt=${LOG_SALT}"
-          --parameters "BudgetAlertEmail=${BUDGET_ALERT_EMAIL}"
-          --parameters "AppReturnUri=${APP_RETURN_URI}"
-          --parameters "CognitoCallbackUri=${COGNITO_CALLBACK_URI}"
-          --parameters "OuraRedirectUri=${OURA_REDIRECT_URI}"
+          SYNC_SUBS: ${{ vars.SYNC_SUBS }}
+          SCHEDULE_ENABLED: ${{ vars.SCHEDULE_ENABLED }}
+        run: |
+          context_args=()
+          if [ -n "${SYNC_SUBS}" ]; then
+            context_args+=(-c "sync_subs=${SYNC_SUBS}")
+          fi
+          if [ -n "${SCHEDULE_ENABLED}" ]; then
+            context_args+=(-c "schedule_enabled=${SCHEDULE_ENABLED}")
+          fi
+          uv run npx --yes "aws-cdk@2.1151.0" deploy \
+            -c "env=${DEPLOY_ENV}" \
+            "${context_args[@]}" \
+            --require-approval never \
+            --parameters "LogSalt=${LOG_SALT}" \
+            --parameters "BudgetAlertEmail=${BUDGET_ALERT_EMAIL}" \
+            --parameters "AppReturnUri=${APP_RETURN_URI}" \
+            --parameters "CognitoCallbackUri=${COGNITO_CALLBACK_URI}" \
+            --parameters "OuraRedirectUri=${OURA_REDIRECT_URI}"
