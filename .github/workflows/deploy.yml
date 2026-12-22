@@ -1,8 +1,9 @@
 name: deploy
 
-# Inert in phase 7f-1. The job never runs: its condition is false. Turning it on
-# is step 7f-2 and needs my explicit approval. AWS_DEPLOY_ROLE_ARN is a
-# repository variable that stays out of this repository.
+# Enabled for dev only in step 7f-2. The job condition blocks prod, which stays
+# gated until step 7g. AWS_DEPLOY_ROLE_ARN is a repository variable. The other
+# values are secrets and variables of the GitHub environment, and none of them
+# is written in this repository.
 
 "on":
   workflow_dispatch:
@@ -19,8 +20,9 @@ permissions:
 
 jobs:
   deploy:
-    if: ${{ false }}
+    if: ${{ inputs.environment == 'dev' }}
     runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
     permissions:
       contents: read
       id-token: write
@@ -41,10 +43,23 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
+          mask-aws-account-id: true
 
       - name: Deploy
         working-directory: infra
+        env:
+          DEPLOY_ENV: ${{ inputs.environment }}
+          LOG_SALT: ${{ secrets.LOG_SALT }}
+          BUDGET_ALERT_EMAIL: ${{ secrets.BUDGET_ALERT_EMAIL }}
+          APP_RETURN_URI: ${{ vars.APP_RETURN_URI }}
+          COGNITO_CALLBACK_URI: ${{ vars.COGNITO_CALLBACK_URI }}
+          OURA_REDIRECT_URI: ${{ vars.OURA_REDIRECT_URI }}
         run: >-
           uv run npx --yes "aws-cdk@2.1151.0" deploy
-          -c "env=${{ inputs.environment }}"
-          --require-approval broadening
+          -c "env=${DEPLOY_ENV}"
+          --require-approval never
+          --parameters "LogSalt=${LOG_SALT}"
+          --parameters "BudgetAlertEmail=${BUDGET_ALERT_EMAIL}"
+          --parameters "AppReturnUri=${APP_RETURN_URI}"
+          --parameters "CognitoCallbackUri=${COGNITO_CALLBACK_URI}"
+          --parameters "OuraRedirectUri=${OURA_REDIRECT_URI}"

@@ -1,4 +1,4 @@
-"""Structural guards on the workflows: infra CI never gets cloud credentials, deploy stays inert."""
+"""Structural guards on the workflows: infra CI has no cloud credentials, deploy is dev only."""
 
 from __future__ import annotations
 
@@ -38,11 +38,40 @@ def test_the_infra_job_exists_and_uses_no_aws_credentials_step() -> None:
     assert not any("configure-aws-credentials" in item for item in uses)
 
 
-def test_deploy_is_manual_and_disabled() -> None:
-    """Only workflow_dispatch triggers it, and the job condition is false."""
+def test_deploy_is_manual_and_dev_only() -> None:
+    """Only workflow_dispatch triggers it, prod is blocked, and values arrive through env."""
     workflow = _load("deploy.yml")
     triggers = workflow[True] if True in workflow else workflow["on"]
     assert set(triggers) == {"workflow_dispatch"}
     job = workflow["jobs"]["deploy"]
-    assert str(job["if"]).strip("${} ") == "false"
-    assert "AWS_DEPLOY_ROLE_ARN" in str(job["steps"])
+    assert str(job["if"]).strip("${} ") == "inputs.environment == 'dev'"
+    assert job["environment"] == "${{ inputs.environment }}"
+    assert _permissions(job).get("id-token") == "write"
+
+    steps = {step["name"]: step for step in job["steps"]}
+    assume = steps["Assume the deploy role"]
+    assert assume["with"]["role-to-assume"] == "${{ vars.AWS_DEPLOY_ROLE_ARN }}"
+    assert assume["with"]["mask-aws-account-id"] is True
+
+    deploy = steps["Deploy"]
+    env = deploy["env"]
+    assert env == {
+        "DEPLOY_ENV": "${{ inputs.environment }}",
+        "LOG_SALT": "${{ secrets.LOG_SALT }}",
+        "BUDGET_ALERT_EMAIL": "${{ secrets.BUDGET_ALERT_EMAIL }}",
+        "APP_RETURN_URI": "${{ vars.APP_RETURN_URI }}",
+        "COGNITO_CALLBACK_URI": "${{ vars.COGNITO_CALLBACK_URI }}",
+        "OURA_REDIRECT_URI": "${{ vars.OURA_REDIRECT_URI }}",
+    }
+    command = " ".join(str(deploy["run"]).split())
+    assert "${{" not in command
+    assert "--require-approval never" in command
+    assert '-c "env=${DEPLOY_ENV}"' in command
+    for parameter, variable in {
+        "LogSalt": "LOG_SALT",
+        "BudgetAlertEmail": "BUDGET_ALERT_EMAIL",
+        "AppReturnUri": "APP_RETURN_URI",
+        "CognitoCallbackUri": "COGNITO_CALLBACK_URI",
+        "OuraRedirectUri": "OURA_REDIRECT_URI",
+    }.items():
+        assert f'--parameters "{parameter}=${{{variable}}}"' in command

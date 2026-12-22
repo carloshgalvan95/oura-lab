@@ -34,7 +34,7 @@ It is not a medical product. It does not store health data, tokens, calendar dat
 - `infra/`: the CDK app in Python. It declares the AWS resources, the IAM roles, and the `sync` image build. It is synthesized and tested as a template. Nothing is deployed, synth needs no credential, and no account id, ARN, pool id, or domain is written here. `scripts/check_cloud_literals.py` enforces that. See `docs/backend.md`.
 - `docs/`: definition of done, privacy, the chart spec, the runbook, and the backend handlers.
 - `docs/adr/`: architecture decision records.
-- `.github/`: templates, code owners, and workflows. `deploy.yml` is an inert stub: manual trigger only and a false job condition. Enabling a deploy needs my approval.
+- `.github/`: templates, code owners, and workflows. `deploy.yml` is manual only and enabled for `dev`. Its job condition blocks `prod` until step 7g.
 - `scripts/`: small repository checks, including the cloud literal check.
 - `.cursor/rules/`: short rules that point at this file.
 - `.cursor/environment.json`: cloud agent install command.
