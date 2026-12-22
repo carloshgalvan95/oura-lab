@@ -15,7 +15,7 @@ import urllib.parse
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import cast
+from typing import Protocol, cast
 
 from oura_lab.http import HttpClient, HttpResult
 
@@ -39,6 +39,18 @@ class TokenSet:
     refresh_token: str = field(repr=False)
     expires_at: int
     token_type: str = "Bearer"
+
+
+class TokenStorage(Protocol):
+    """Where a token pair lives: a file here, a secret in the cloud backend."""
+
+    def load(self) -> TokenSet:
+        """Return the stored pair or raise ``AuthError``."""
+        ...
+
+    def save(self, tokens: TokenSet) -> None:
+        """Replace the stored pair."""
+        ...
 
 
 class TokenStore:
@@ -129,7 +141,7 @@ class TokenRefresher:
 
     def __init__(
         self,
-        store: TokenStore,
+        store: TokenStorage,
         http: HttpClient,
         *,
         client_id: str,
@@ -172,7 +184,7 @@ class TokenRefresher:
             headers={"Content-Type": "application/x-www-form-urlencoded"},
             body=form.encode("utf-8"),
         )
-        updated = _tokens_from_response(result, int(self._clock()))
+        updated = tokens_from_response(result, int(self._clock()))
         # The new access token is not returned until the file replace finishes.
         self._store.save(updated)
         logger.info("refreshed the access token")
@@ -184,7 +196,7 @@ class AccessTokenProvider:
 
     def __init__(
         self,
-        store: TokenStore,
+        store: TokenStorage,
         refresher: TokenRefresher,
         *,
         clock: Callable[[], float] | None = None,
@@ -266,7 +278,19 @@ def is_scope_denial(body: bytes) -> bool:
     return "scope" in text or "not authorized access" in text
 
 
-def _tokens_from_response(result: HttpResult, now: int) -> TokenSet:
+def tokens_from_response(result: HttpResult, now: int) -> TokenSet:
+    """Parse a token endpoint response into a pair.
+
+    Args:
+        result: The result of a refresh or code exchange request.
+        now: The current Unix time, to compute ``expires_at``.
+
+    Returns:
+        The token pair. ``expires_at`` is 60 seconds before the server expiry.
+
+    Raises:
+        AuthError: When the status is not 200 or the body is incomplete.
+    """
     if result.error is not None or result.status != 200:
         raise AuthError(f"token refresh failed with status {result.status}")
     try:

@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Backend handlers in `src/oura_lab/backend/`: `api-read`, `oura-connect`, `me-delete`, and a `sync` job over plain Python ports with in-memory fakes. The user comes only from the verified `sub`. The connect flow uses a one-use `state` and PKCE `S256`. Logs have fixed fields and a test proves no token or health value is logged. Nothing is deployed and nothing imports an AWS client. See `docs/backend.md`.
+- `run_sync` accepts an optional token store, and `auth` exposes `TokenStorage` and `tokens_from_response`. The default behavior is unchanged.
 - The detail prints labels, interval levels, window kickers, titles, and captions from the snapshot, and leaves them out when the keys are absent. Range share uses total. A stale timestamp reads as whole hours. Running total shows the last cumulative value in signed minutes.
 - The detail draws the trend tiles when the snapshot carries them: a `3 mo` pill from 60 days, the smoothed hero line, the hold band, nights by zone, a base band, where last night sits, a running total, weekday columns, and a scatter anchor. Column balance is signed minutes.
 - Optional detail keys on the v1 snapshot, four synthetic fixtures, and `validate_snapshot`. ADR 0017 records the base band. The forest interval in the contract is 90 percent and the weight slope interval is 80 percent.
