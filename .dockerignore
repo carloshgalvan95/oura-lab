@@ -1,0 +1,11 @@
+# Allow list for the sync image build context.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!infra/sync/Dockerfile
+!src/
+!tests/fixtures/api/normal_day.json
+**/__pycache__
+**/*.pyc

@@ -52,7 +52,7 @@ path = "src/oura_lab/__init__.py"
 [tool.ruff]
 line-length = 100
 target-version = "py313"
-src = ["src", "tests", "scripts"]
+src = ["src", "infra", "tests", "scripts"]
 extend-exclude = ["design/tools"]
 
 [tool.ruff.lint]
@@ -64,14 +64,15 @@ line-ending = "lf"
 [tool.mypy]
 python_version = "3.13"
 strict = true
-files = ["src"]
-mypy_path = "src"
+files = ["src", "infra"]
+mypy_path = "src:infra"
 warn_unused_configs = true
+exclude = ["cdk\\.out"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--cov=oura_lab --cov-report=term-missing"
-pythonpath = ["."]
+pythonpath = [".", "infra"]
 
 [tool.coverage.run]
 source = ["oura_lab"]
