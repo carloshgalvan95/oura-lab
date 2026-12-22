@@ -50,6 +50,7 @@ class EnvironmentConfig:
         throttle_rate_limit: Steady requests per second for the whole API.
         throttle_burst_limit: Burst requests for the whole API.
         sync_memory_mb: Fixed memory of the sync function.
+        sync_reserved_concurrency: Reserved concurrency of the sync function, or ``None``.
         consent_text_version: The consent text version now in force.
         oura_scopes: Space-separated Oura scopes requested at connect.
         budget_limit_usd: Monthly cost budget.
@@ -68,6 +69,9 @@ class EnvironmentConfig:
     throttle_rate_limit: int = 5
     throttle_burst_limit: int = 10
     sync_memory_mb: int = 2048
+    # Accounts with the default Lambda quota of 10 concurrent executions cannot reserve
+    # concurrency, so it stays None until the quota is raised above 10.
+    sync_reserved_concurrency: int | None = None
     consent_text_version: str = "v1"
     oura_scopes: str = "daily"
     budget_limit_usd: int = 10

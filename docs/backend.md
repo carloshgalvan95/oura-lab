@@ -141,7 +141,7 @@ The settings in [Configuration](#configuration) are set by the stack too. The sa
 | Secrets | A Secrets Manager secret for the Oura app credentials. Per-user token secrets are created by the connect Lambda under `oura-lab/{env}/users/{sub}/`. |
 | Auth | Cognito user pool on the Essentials tier, one app client with the authorization code flow and PKCE, no client secret, no password flows. MFA is off unless the context says otherwise. |
 | API | HTTP API with a JWT authorizer on every route except the Oura callback. Default throttle of 5 requests per second, burst 10. |
-| Compute | Three zip Lambdas (`api-read`, `oura-connect`, `me-delete`, 256 MB, 10 s) and a container image Lambda (`sync`, 2048 MB, 5 min, reserved concurrency 1). All arm64, Python 3.13, one log group each with 14 day retention, one role each. |
+| Compute | Three zip Lambdas (`api-read`, `oura-connect`, `me-delete`, 256 MB, 10 s) and a container image Lambda (`sync`, 2048 MB, 5 min, no reserved concurrency by default). All arm64, Python 3.13, one log group each with 14 day retention, one role each. |
 | Schedule | One EventBridge Scheduler schedule per configured user, every 12 hours, disabled unless the context enables it. `dev` schedules a synthetic user only. `prod` has no user until one is configured privately. |
 | Alarms | Sync errors, sync invocations per day, and API 4xx, to one SNS topic. |
 | Cost | A monthly budget with alert levels, and a budget action that attaches a deny policy to the sync role at 100 percent of actual cost. |
@@ -156,6 +156,8 @@ uv run npx --yes aws-cdk@2.1151.0 synth -c env=prod --quiet
 ```
 
 `cdk deploy`, `bootstrap`, and a live `diff` are not part of this step.
+
+Reserved concurrency on `sync` is optional. `EnvironmentConfig.sync_reserved_concurrency` is `None` for `dev` and `prod`, so the template has no `ReservedConcurrentExecutions`. An account with the default Lambda quota of 10 concurrent executions cannot reserve any, because Lambda keeps 10 unreserved. Set the field to 1 once the account quota is above 10. Without it, the single-writer guarantee rests on the DynamoDB lease, and the other caps stay in place: the Scheduler has `maximum_retry_attempts=0`, `SyncInvocationsAlarm` watches daily invocations, and the budget action still attaches the deny policy to the sync role.
 
 The `sync` image is built from `infra/sync/Dockerfile` with the repository root as the context. The root `.dockerignore` is an allow-list. The image installs the locked runtime dependencies with hashes, installs the package without dependencies, and carries one synthetic snapshot fixture.
 
