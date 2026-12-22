@@ -139,7 +139,7 @@ The settings in [Configuration](#configuration) are set by the stack too. The sa
 | --- | --- |
 | Storage | S3 bucket (private, versioned, SSE-S3, TLS only), DynamoDB table with TTL on `expires_at` and AWS-owned encryption. `prod` retains both on stack deletion, `dev` destroys them. |
 | Secrets | A Secrets Manager secret for the Oura app credentials. Per-user token secrets are created by the connect Lambda under `oura-lab/{env}/users/{sub}/`. |
-| Auth | Cognito user pool on the Essentials tier, one app client with the authorization code flow and PKCE, no client secret, no password flows. MFA is off unless the context says otherwise. |
+| Auth | Cognito user pool on the Essentials tier, one app client with the authorization code flow and PKCE, no client secret, no password flows. A Cognito Hosted UI domain, `{resource prefix}-{account id}`, built from the stack prefix and the `AWS::AccountId` token, so no account id or domain is written in the repository. The stack exports its base URL as the `CognitoDomain` output. MFA is off unless the context says otherwise. |
 | API | HTTP API with a JWT authorizer on every route except the Oura callback. Default throttle of 5 requests per second, burst 10. |
 | Compute | Three zip Lambdas (`api-read`, `oura-connect`, `me-delete`, 256 MB, 10 s) and a container image Lambda (`sync`, 2048 MB, 5 min, no reserved concurrency by default). All arm64, Python 3.13, one log group each with 14 day retention, one role each. |
 | Schedule | One EventBridge Scheduler schedule per configured user, every 12 hours, disabled unless the context enables it. `dev` schedules a synthetic user only. `prod` has no user until one is configured privately. |
@@ -154,6 +154,8 @@ Commands, from `infra/` and with no AWS credential set:
 uv run npx --yes aws-cdk@2.1151.0 synth -c env=dev --quiet
 uv run npx --yes aws-cdk@2.1151.0 synth -c env=prod --quiet
 ```
+
+The stack outputs are `ApiEndpoint`, `UserPoolId`, `UserPoolClientId`, `CognitoDomain`, `DataBucketName`, `TableName`, and `SyncFunctionName`. The app opens `{CognitoDomain}/oauth2/authorize` with an S256 challenge and exchanges the code at `{CognitoDomain}/oauth2/token`.
 
 `cdk deploy`, `bootstrap`, and a live `diff` are not part of this step.
 

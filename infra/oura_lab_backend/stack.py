@@ -192,6 +192,12 @@ class BackendStack(Stack):
             account_recovery=cognito.AccountRecovery.EMAIL_ONLY,
             removal_policy=self._removal,
         )
+        self.user_pool_domain = self.user_pool.add_domain(
+            "UserPoolDomain",
+            cognito_domain=cognito.CognitoDomainOptions(
+                domain_prefix=f"{config.resource_prefix}-{Aws.ACCOUNT_ID}"
+            ),
+        )
         self.user_pool_client = self.user_pool.add_client(
             "AppClient",
             user_pool_client_name=f"{config.resource_prefix}-app",
@@ -654,6 +660,7 @@ class BackendStack(Stack):
         CfnOutput(self, "ApiEndpoint", value=self.api.api_endpoint)
         CfnOutput(self, "UserPoolId", value=self.user_pool.user_pool_id)
         CfnOutput(self, "UserPoolClientId", value=self.user_pool_client.user_pool_client_id)
+        CfnOutput(self, "CognitoDomain", value=self.user_pool_domain.base_url())
         CfnOutput(self, "DataBucketName", value=self.bucket.bucket_name)
         CfnOutput(self, "TableName", value=self.table.table_name)
         CfnOutput(self, "SyncFunctionName", value=self.sync.function_name)
