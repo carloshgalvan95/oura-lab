@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Backend handlers in `src/oura_lab/backend/`: `api-read`, `oura-connect`, `me-delete`, and a `sync` job over plain Python ports with in-memory fakes. The user comes only from the verified `sub`. The connect flow uses a one-use `state` and PKCE `S256`. Logs have fixed fields and a test proves no token or health value is logged. Nothing is deployed and nothing imports an AWS client. See `docs/backend.md`.
+- boto3 adapters for the backend ports and four Lambda entrypoints in `src/oura_lab/backend/aws/`, tested with stubbed clients and no network.
+- `infra/`: a CDK app in Python with the stack for `dev` and `prod`: bucket, table, secret, Cognito user pool, HTTP API with a JWT authorizer, three zip Lambdas and a container image `sync` Lambda, a schedule, alarms, and a budget with a deny action. One role per function, no bare `*` resource. Template tests include planted failures. Nothing is deployed.
+- `scripts/check_cloud_literals.py` fails on an account id, an ARN with an account id, a pool id, or a domain in `infra/`, the workflows, and the adapters.
+- A CI `infra` job that synthesizes both environments without credentials and builds the sync image, and an inert `deploy.yml` stub that cannot run.
 - `run_sync` accepts an optional token store, and `auth` exposes `TokenStorage` and `tokens_from_response`. The default behavior is unchanged.
 - The detail prints labels, interval levels, window kickers, titles, and captions from the snapshot, and leaves them out when the keys are absent. Range share uses total. A stale timestamp reads as whole hours. Running total shows the last cumulative value in signed minutes.
 - The detail draws the trend tiles when the snapshot carries them: a `3 mo` pill from 60 days, the smoothed hero line, the hold band, nights by zone, a base band, where last night sits, a running total, weekday columns, and a scatter anchor. Column balance is signed minutes.

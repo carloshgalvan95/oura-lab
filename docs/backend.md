@@ -1,6 +1,6 @@
 # Backend handlers
 
-This describes the code in `src/oura_lab/backend/`. It is the cloud backend of [ADR 0012](adr/0012-phase-7-aws-backend.md) as plain Python behind ports. **Nothing is deployed.** No module imports an AWS client, no test touches the network, and no credential is read. The AWS adapters and the stack are a later step, and creating anything in AWS needs my explicit approval.
+This describes the code in `src/oura_lab/backend/` and the stack in `infra/`. The handlers are the cloud backend of [ADR 0012](adr/0012-phase-7-aws-backend.md) as plain Python behind ports. `src/oura_lab/backend/aws/` holds the boto3 adapters and the Lambda entrypoints, and `infra/` holds the CDK app that declares the resources. **Nothing is deployed.** No test touches the network, no credential is read, and synthesizing the stack needs no AWS account. Creating anything in AWS needs my explicit approval.
 
 The ADRs are still Proposed. If a decision changes, for example the token store, only the adapter behind one port changes.
 
@@ -22,6 +22,7 @@ The ADRs are still Proposed. If a decision changes, for example the token store,
 | `oura_connect.py` | Lambda `oura-connect`. |
 | `me_delete.py` | Lambda `me-delete`. |
 | `sync_job.py` | Lambda `sync`. |
+| `aws/` | boto3 adapters for the ports and the four Lambda entrypoints. See [AWS adapters](#aws-adapters). |
 
 A handler is a plain function `handler(event, deps)` over an API Gateway HTTP API payload format 2.0 dictionary. `deps` is a frozen dataclass of ports and settings, so each Lambda declares exactly what it may touch.
 
@@ -70,7 +71,7 @@ A user the table does not know is `needs_reauth` false, `sync_state` `idle`, `st
 
 Disconnect marks the profile disconnected so sync skips it, asks Oura to revoke the pair through `OuraOAuth.revoke`, and deletes the pair. `revoke` is a no-op until an Oura revoke endpoint is verified ([ADR 0013](adr/0013-phase-7-privacy-boundary-and-multi-user.md)).
 
-Delete does the same, then deletes every object and version under the user prefix, every table item of the user, and the account, in that order. Every step is idempotent and the account goes last, so a failure part way leaves a caller who can sign in and repeat the request. The token port deletes with no recovery window. The AWS call that implements that is chosen after the AWS documentation is checked, when the adapter is written.
+Delete does the same, then deletes every object and version under the user prefix, every table item of the user, and the account, in that order. Every step is idempotent and the account goes last, so a failure part way leaves a caller who can sign in and repeat the request. The token port deletes with no recovery window. The adapter deletes with `ForceDeleteWithoutRecovery`.
 
 ## Sync job
 
@@ -105,13 +106,101 @@ Nothing else is logged by the backend: no token, header, authorization code, ver
 
 Real values live in private deployment configuration. The tests use placeholders.
 
+## AWS adapters
+
+`src/oura_lab/backend/aws/` implements the ports with boto3. Each adapter takes a client in its constructor, so a test passes a client with a `botocore.stub.Stubber` and no credential, no network.
+
+| Module | Port | Notes |
+| --- | --- | --- |
+| `s3_store.py` | `SnapshotStore` | Keys come from `keys.py`. The warehouse streams to and from a file. `delete_all` lists versions and delete markers under the user prefix and deletes them in batches of 1000, and fails when S3 reports an error for a key. |
+| `dynamodb_table.py` | `UserTable` | One table, `pk` and `sk` strings. Writes that update a user are conditional on the profile existing. The lease is a conditional put that succeeds on a missing or expired item, and release is conditional on the owner. A consumed `state` is a `delete_item` that returns the old item, so it is single use. |
+| `secrets_vault.py` | `TokenVault`, `AppCredentials` | One secret per user holds the token pair. The Oura app secret is JSON with `client_id` and `client_secret`. A missing value is an error, never an empty string. |
+| `cognito.py` | `AccountDirectory` | `AdminDeleteUser` by `sub`. An unknown user is a no-op. |
+| `wiring.py` | none | Reads the environment variables below, builds the clients, and prints the log line. |
+| `lambda_api_read.py`, `lambda_connect.py`, `lambda_delete.py`, `lambda_sync.py` | none | `lambda_handler(event, context)` for each function. Dependencies are built once per container. `api-read` builds no vault and imports no DuckDB. |
+
+Entrypoint environment variables are set by the stack. They are names and prefixes, never a secret value.
+
+| Variable | Meaning |
+| --- | --- |
+| `OURA_LAB_TABLE_NAME` | The user table. |
+| `OURA_LAB_BUCKET_NAME` | The data bucket. |
+| `OURA_LAB_USER_POOL_ID` | The user pool, for account deletion. Set on `me-delete` only. |
+| `OURA_LAB_ENV_NAME` | `dev` or `prod`. Used for tags on created secrets. |
+| `OURA_LAB_SNAPSHOT_FIXTURE` | Path of the synthetic snapshot the sync image carries. |
+
+The settings in [Configuration](#configuration) are set by the stack too. The salt, the two redirect URIs, and the Cognito callback are CloudFormation parameters with no default.
+
+## Stack
+
+`infra/` is a CDK app in Python. One stack per environment, `oura-lab-dev` and `oura-lab-prod`, region `us-east-1`, account taken from the deployment context at deploy time. Synthesis does no lookup and reads no credential. Every resource has the tags `project=oura-lab` and `env`.
+
+| Area | Resources |
+| --- | --- |
+| Storage | S3 bucket (private, versioned, SSE-S3, TLS only), DynamoDB table with TTL on `expires_at` and AWS-owned encryption. `prod` retains both on stack deletion, `dev` destroys them. |
+| Secrets | A Secrets Manager secret for the Oura app credentials. Per-user token secrets are created by the connect Lambda under `oura-lab/{env}/users/{sub}/`. |
+| Auth | Cognito user pool on the Essentials tier, one app client with the authorization code flow and PKCE, no client secret, no password flows. MFA is off unless the context says otherwise. |
+| API | HTTP API with a JWT authorizer on every route except the Oura callback. Default throttle of 5 requests per second, burst 10. |
+| Compute | Three zip Lambdas (`api-read`, `oura-connect`, `me-delete`, 256 MB, 10 s) and a container image Lambda (`sync`, 2048 MB, 5 min, reserved concurrency 1). All arm64, Python 3.13, one log group each with 14 day retention, one role each. |
+| Schedule | One EventBridge Scheduler schedule per configured user, every 12 hours, disabled unless the context enables it. `dev` schedules a synthetic user only. `prod` has no user until one is configured privately. |
+| Alarms | Sync errors, sync invocations per day, and API 4xx, to one SNS topic. |
+| Cost | A monthly budget with alert levels, and a budget action that attaches a deny policy to the sync role at 100 percent of actual cost. |
+
+Deployment parameters (CloudFormation, no defaults, `LogSalt` is `NoEcho`): `LogSalt`, `AppReturnUri`, `OuraRedirectUri`, `CognitoCallbackUri`, `BudgetAlertEmail`. Tunable values are CDK context keys read by `infra/oura_lab_backend/config.py`: `env`, `sync_subs`, `schedule_enabled`, `sync_rate_hours`, `mfa`, `table_billing`, `table_read_units`, `table_write_units`, `sync_daily_invocation_limit`, `api_client_error_threshold`, `throttle_rate_limit`, `throttle_burst_limit`, `consent_text_version`, `oura_scopes`, and `budget_limit_usd`.
+
+Commands, from `infra/` and with no AWS credential set:
+
+```
+uv run npx --yes aws-cdk@2.1151.0 synth -c env=dev --quiet
+uv run npx --yes aws-cdk@2.1151.0 synth -c env=prod --quiet
+```
+
+`cdk deploy`, `bootstrap`, and a live `diff` are not part of this step.
+
+The `sync` image is built from `infra/sync/Dockerfile` with the repository root as the context. The root `.dockerignore` is an allow-list. The image installs the locked runtime dependencies with hashes, installs the package without dependencies, and carries one synthetic snapshot fixture.
+
+## IAM
+
+Each function has its own role. No statement uses a bare `*` resource. A tested rule fails on one.
+
+| Role | Allowed | Scope |
+| --- | --- | --- |
+| `api-read` | `s3:GetObject`, `s3:ListBucket` | Snapshot keys only (`users/*/snapshots/*`). |
+| | `dynamodb:GetItem` | The table, with the leading key condition `USER#*`. |
+| `oura-connect` | `dynamodb:GetItem`, `PutItem`, `UpdateItem`, `DeleteItem` | The table. |
+| | `secretsmanager:GetSecretValue` | The app secret. |
+| | `secretsmanager:CreateSecret`, `GetSecretValue`, `PutSecretValue`, `TagResource` | `oura-lab/{env}/users/*`. |
+| `me-delete` | `s3:DeleteObject`, `DeleteObjectVersion`, `s3:ListBucketVersions` | The user prefix of the bucket. |
+| | `dynamodb:Query`, `UpdateItem`, `DeleteItem` | The table. |
+| | `secretsmanager:GetSecretValue`, `DeleteSecret` | `oura-lab/{env}/users/*`. |
+| | `cognito-idp:AdminDeleteUser` | The user pool. |
+| `sync` | `s3:GetObject`, `PutObject`, `s3:ListBucket` | `users/*` in the bucket. |
+| | `dynamodb:GetItem`, `PutItem`, `UpdateItem` | The table. |
+| | `secretsmanager:GetSecretValue`, `PutSecretValue` | `oura-lab/{env}/users/*`. |
+| | `secretsmanager:GetSecretValue` | The app secret. |
+
+`api-read` has no secret permission and no write permission. The `*` inside an ARN is a prefix match, for example `users/*/snapshots/*`. The code reads the user from the `sub` only, so these prefixes narrow what a bug could reach but are not the isolation boundary.
+
+## CI and deploy stub
+
+The `infra` job in `ci.yml` runs the cloud literal check, the template tests, a synth of both environments with no credential, a clean tree check, and a build of the sync image. It has no `id-token` permission, and a test fails if any job in `ci.yml` asks for one.
+
+`scripts/check_cloud_literals.py` scans `infra/`, `.github/workflows/`, and `src/oura_lab/backend/aws/` for account ids, ARNs with an account id, Cognito pool ids, and domain names. It never prints the matched value.
+
+`.github/workflows/deploy.yml` is inert: `workflow_dispatch` only, and the job condition is false. It names the role as `${{ vars.AWS_DEPLOY_ROLE_ARN }}`. Enabling it, creating the OIDC provider and the role, and the first deploy are step 7f-2 and need my approval.
+
 ## Known limits
 
-- A delete does not wait for a running sync. A sync that holds the lease can upload a warehouse after the delete. Closing that gap needs the delete to take the lease or a tombstone, which is a decision for the adapter step.
-- Pending OAuth `state` items are keyed by the state value, so deleting a user's items does not remove them. The callback re-checks consent, so a flow started before a delete stores nothing.
+- A delete does not wait for a running sync. A sync that holds the lease can upload a warehouse after the delete. Closing that gap needs the delete to take the lease or a tombstone.
+- Pending OAuth `state` items are keyed by the state value, so deleting a user's items does not remove them. They expire by TTL. The callback re-checks consent, so a flow started before a delete stores nothing.
 - `days` on `GET /v1/blocks/{id}` is accepted and ignored. The stored block is returned unchanged.
 - A backfill too long for one run is not handled.
+- The stack has been synthesized and tested as a template only. No resource has been created, so IAM conditions, the budget action, the Cognito Essentials settings, and the Scheduler targets are not proven against AWS.
+- The sync image is built in CI. It was not built on the machine that wrote this step.
+- The image uses the boto3 of the Lambda base image, not the pinned development version.
+- The sync Lambda returns the fixture snapshot. Mapping the brief engine output to a snapshot is a later step.
+- There is no consent write endpoint, so a deployed stack has no way to record consent yet.
 
 ## Next steps
 
-The AWS adapters, the CDK stack, and a deploy workflow stub are the next pull request. Enabling any deploy is a separate step after my approval.
+Step 7f-2 is the first deploy: the OIDC provider and role, the Oura app secret, the schedule users, and enabling the deploy workflow. It needs my approval before anything is created in AWS.

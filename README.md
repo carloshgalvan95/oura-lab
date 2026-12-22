@@ -79,6 +79,7 @@ Other targets are `make lint`, `make format`, `make typecheck`, `make test`, and
 |   |-- definition_of_done.md
 |   |-- privacy.md
 |   `-- runbook.md
+|-- infra/
 |-- pyproject.toml
 |-- scripts/
 |-- src/oura_lab/
@@ -87,7 +88,7 @@ Other targets are `make lint`, `make format`, `make typecheck`, `make test`, and
 `-- uv.lock
 ```
 
-`src/oura_lab/` is the importable package. `src/oura_lab/brief/` is the deterministic brief engine. `src/oura_lab/backend/` is the cloud backend as handlers behind ports, with in-memory fakes and no AWS client. Nothing is deployed. See [docs/backend.md](docs/backend.md). `canvas/brief.tsx` is the chart template. `tests/fixtures/` holds synthetic data only. `design/` is the visual system. Its tokens are generated, and its pictures use synthetic data only. `android/` is the brief shell: one screen, the six chart blocks in the existing tiles, no network. See [android/README.md](android/README.md). `api/` is the v1 data contract, described in [docs/api.md](docs/api.md). Optional detail keys are in that contract and in [ADR 0017](docs/adr/0017-detail-contract-additions.md). The detail draws the trend tiles, labels, interval levels, and range share when a snapshot carries them. `docs/adr/` holds architecture decision records. `AGENTS.md` is the long-form guide for coding agents. Short project rules live under `.cursor/rules/` and point at that guide.
+`src/oura_lab/` is the importable package. `src/oura_lab/brief/` is the deterministic brief engine. `src/oura_lab/backend/` is the cloud backend as handlers behind ports, with in-memory fakes. `src/oura_lab/backend/aws/` holds the boto3 adapters and the Lambda entrypoints. `infra/` is the CDK app that declares the AWS resources. The stack is synthesized and tested as a template, and nothing is deployed. See [docs/backend.md](docs/backend.md). `canvas/brief.tsx` is the chart template. `tests/fixtures/` holds synthetic data only. `design/` is the visual system. Its tokens are generated, and its pictures use synthetic data only. `android/` is the brief shell: one screen, the six chart blocks in the existing tiles, no network. See [android/README.md](android/README.md). `api/` is the v1 data contract, described in [docs/api.md](docs/api.md). Optional detail keys are in that contract and in [ADR 0017](docs/adr/0017-detail-contract-additions.md). The detail draws the trend tiles, labels, interval levels, and range share when a snapshot carries them. `docs/adr/` holds architecture decision records. `AGENTS.md` is the long-form guide for coding agents. Short project rules live under `.cursor/rules/` and point at that guide.
 
 A pull request that changes a command, the layout, behavior, the privacy boundary, or a phase status also updates this file, `AGENTS.md`, and the rule that describes the change.
 
