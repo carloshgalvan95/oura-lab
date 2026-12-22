@@ -42,3 +42,45 @@ jobs:
 
       - name: Design drift
         run: uv run python scripts/check_design_drift.py
+
+  infra:
+    runs-on: ubuntu-latest
+    env:
+      AWS_EC2_METADATA_DISABLED: "true"
+      CDK_CLI_VERSION: "2.1151.0"
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7.0.1
+
+      - name: Install uv and Python 3.13
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.13"
+
+      - name: Sync dependencies
+        run: uv sync --locked
+
+      - name: Cloud identifier literals
+        run: uv run python scripts/check_cloud_literals.py
+
+      - name: Template tests
+        run: uv run pytest tests/infra tests/test_cloud_literals.py tests/test_workflows.py --no-cov -q
+
+      - name: Synth dev without credentials
+        working-directory: infra
+        run: uv run npx --yes "aws-cdk@${CDK_CLI_VERSION}" synth -c env=dev --quiet
+
+      - name: Synth prod without credentials
+        working-directory: infra
+        run: uv run npx --yes "aws-cdk@${CDK_CLI_VERSION}" synth -c env=prod --quiet
+
+      - name: Synth leaves the tree clean
+        run: test -z "$(git status --porcelain)"
+
+      - name: Build the sync image locally
+        run: docker build -f infra/sync/Dockerfile -t oura-lab-sync:ci .
+
+      - name: Import the handler inside the image
+        run: >-
+          docker run --rm --entrypoint python oura-lab-sync:ci
+          -c "import oura_lab.backend.aws.lambda_sync"

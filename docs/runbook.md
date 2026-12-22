@@ -221,7 +221,7 @@ make test
 make check
 ```
 
-`make check` runs the linter (including `ruff format --check`), mypy, and pytest. Pytest reports coverage for `oura_lab`.
+`make check` runs the linter (including `ruff format --check`), mypy, and pytest. Pytest reports coverage for `oura_lab`. The tests under `tests/infra/` synthesize the stack, which needs Node on the path. They read no AWS credential and make no AWS call. The extra checks for the stack are in [docs/backend.md](backend.md).
 
 ## Secrets
 

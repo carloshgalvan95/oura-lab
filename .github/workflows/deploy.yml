@@ -1,0 +1,50 @@
+name: deploy
+
+# Inert in phase 7f-1. The job never runs: its condition is false. Turning it on
+# is step 7f-2 and needs my explicit approval. AWS_DEPLOY_ROLE_ARN is a
+# repository variable that stays out of this repository.
+
+"on":
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Stack to deploy
+        type: choice
+        options:
+          - dev
+          - prod
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7.0.1
+
+      - name: Install uv and Python 3.13
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.13"
+
+      - name: Sync dependencies
+        run: uv sync --locked
+
+      - name: Assume the deploy role
+        uses: aws-actions/configure-aws-credentials@v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Deploy
+        working-directory: infra
+        run: >-
+          uv run npx --yes "aws-cdk@2.1151.0" deploy
+          -c "env=${{ inputs.environment }}"
+          --require-approval broadening

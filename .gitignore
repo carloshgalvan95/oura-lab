@@ -34,6 +34,7 @@ config.local.*
 !tests/fixtures/**/*.csv
 !tests/fixtures/**/*.json
 !.cursor/environment.json
+!infra/cdk.json
 
 # Still ignored inside the allowlist
 brief*.json
@@ -47,6 +48,9 @@ tokens*.json
 
 # API contract schemas. Not operational exports.
 !api/**/*.json
+
+# CDK synth output
+cdk.out/
 
 # Local-only editor files
 .cursor/*.local.*
