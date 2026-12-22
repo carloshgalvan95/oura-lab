@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The sync job runs an initial `backfill` for a user who has no stored warehouse yet, so a new user gets a historical baseline instead of the last 4 days. Later runs stay `incremental`. The payload accepts an optional `"mode"` of `"incremental"` or `"backfill"` that overrides this choice. Any other value returns `invalid_input` before the lease is taken.
 - `.github/workflows/deploy.yml` is enabled for `prod` as well as `dev` (step 7g). The dev-only job condition is removed, and the required reviewers of the `prod` GitHub environment gate production deployments. The optional environment variables `SYNC_SUBS` and `SCHEDULE_ENABLED` are passed as the CDK context `sync_subs` and `schedule_enabled` only when they are not empty.
 - The sync image no longer carries a snapshot fixture, and the stack no longer sets `OURA_LAB_SNAPSHOT_FIXTURE`.
 - The pull request guard skips the template section check for pull requests authored by `dependabot[bot]` from a `dependabot/` branch. Title, branch, commit, and trailer checks still apply.

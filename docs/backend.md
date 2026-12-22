@@ -76,9 +76,9 @@ Delete does the same, then deletes every object and version under the user prefi
 
 ## Sync job
 
-The input is `{"sub": "<user>"}` from the scheduler, checked with the same shape rule. The job takes a lease with an owner and a TTL, and a busy lease is a clean exit with status `lease_busy`. The lease is released in `finally`, and only by its owner.
+The input is `{"sub": "<user>"}` from the scheduler, checked with the same shape rule. It may also carry `"mode"`: `"incremental"` or `"backfill"`. A missing or `null` mode is automatic. Any other value, including a non-string, returns `invalid_input` before the lease is taken. The job takes a lease with an owner and a TTL, and a busy lease is a clean exit with status `lease_busy`. The lease is released in `finally`, and only by its owner.
 
-It skips a user the table does not know, a disconnected user, a user without current consent, and a user who needs to reauthorize. Otherwise it downloads the warehouse to a temporary directory, runs `oura_lab.sync.run_sync` with the vault as the token store, uploads the warehouse, writes the snapshot from the `SnapshotBuilder`, and records the outcome.
+It skips a user the table does not know, a disconnected user, a user without current consent, and a user who needs to reauthorize. Otherwise it downloads the warehouse to a temporary directory, runs `oura_lab.sync.run_sync` with the vault as the token store (an explicit `mode` is passed as given; in automatic mode a user with no stored warehouse gets one initial `backfill` and every later run is `incremental`), uploads the warehouse, writes the snapshot from the `SnapshotBuilder`, and records the outcome.
 
 `run_sync` takes an optional token store. `TokenRefresher` saves a refreshed pair to that store before it returns the new access token, so the vault holds the new pair before any request uses it. An `AuthError`, which includes a spent refresh token, marks the user `needs_reauth` and stops. Any other failure marks the user in error, releases the lease, and re-raises so the invocation counts as an error.
 
@@ -223,7 +223,7 @@ The `infra` job in `ci.yml` runs the cloud literal check, the template tests, a 
 - The stack has been synthesized and tested as a template only. No resource has been created, so IAM conditions, the budget action, the Cognito Essentials settings, and the Scheduler targets are not proven against AWS.
 - The sync image is built in CI. It was not built on the machine that wrote this step.
 - The image uses the boto3 of the Lambda base image, not the pinned development version.
-- The snapshot is built in the sync Lambda from the warehouse. A very long history makes one run slower, and a backfill too long for one run is still not handled.
+- The snapshot is built in the sync Lambda from the warehouse. A very long history makes one run slower, and the initial backfill is a single invocation: one too long for the Lambda timeout is still not handled, and nothing is uploaded until the run finishes, so the next run starts the backfill again.
 - Cognito Hosted UI domain prefixes are unique per region. The prefix is the resource prefix plus the account id, so a collision is unlikely and would fail the deploy rather than reuse another domain.
 - There is no consent write endpoint, so a deployed stack has no way to record consent yet.
 

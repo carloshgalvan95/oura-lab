@@ -30,9 +30,11 @@ from oura_lab.backend.ports import (
 )
 from oura_lab.config import DEFAULT_OVERLAP_DAYS, DEFAULT_TIMEZONE, Settings
 from oura_lab.http import Transport
-from oura_lab.sync import run_sync
+from oura_lab.sync import SyncMode, run_sync
 
 SyncResult = dict[str, str]
+
+_MODES: dict[str, SyncMode] = {"incremental": "incremental", "backfill": "backfill"}
 
 
 @dataclass(frozen=True)
@@ -106,8 +108,11 @@ def handler(event: Event, deps: SyncDeps) -> SyncResult:
     """Sync one user.
 
     Args:
-        event: The scheduler payload, ``{"sub": "<user>"}``. It comes from a
+        event: The scheduler payload, ``{"sub": "<user>"}`` with an optional
+            ``"mode"`` of ``"incremental"`` or ``"backfill"``. It comes from a
             trusted internal source and is checked with the same shape rule.
+            Without a mode, a user with no stored warehouse gets a backfill and
+            any other user an incremental run.
         deps: The ports and settings.
 
     Returns:
@@ -129,13 +134,20 @@ def handler(event: Event, deps: SyncDeps) -> SyncResult:
     if sub is None:
         run.finish("invalid_input", deps.clock.now())
         return {"status": "invalid_input"}
+    raw_mode = event.get("mode")
+    mode: SyncMode | None = None
+    if raw_mode is not None:
+        if not isinstance(raw_mode, str) or raw_mode not in _MODES:
+            run.finish("invalid_input", deps.clock.now())
+            return {"status": "invalid_input"}
+        mode = _MODES[raw_mode]
     run.set_user(sub)
     owner = deps.random.token(12)
     if not deps.table.acquire_lease(sub, owner, deps.clock.now(), deps.lease_ttl_seconds):
         run.finish("lease_busy", deps.clock.now())
         return {"status": "lease_busy"}
     try:
-        status = _sync_user(sub, deps)
+        status = _sync_user(sub, deps, mode)
     except Exception as exc:
         deps.table.record_sync(sub, "error", True)
         run.finish("error", deps.clock.now(), type(exc).__name__)
@@ -160,7 +172,7 @@ def _skip_reason(sub: Sub, deps: SyncDeps) -> str | None:
     return None
 
 
-def _sync_user(sub: Sub, deps: SyncDeps) -> str:
+def _sync_user(sub: Sub, deps: SyncDeps, requested_mode: SyncMode | None) -> str:
     skipped = _skip_reason(sub, deps)
     if skipped is not None:
         return skipped
@@ -176,10 +188,13 @@ def _sync_user(sub: Sub, deps: SyncDeps) -> str:
             include_personal_info=False,
         )
         deps.snapshots.download_warehouse(sub, settings.database_path)
+        mode: SyncMode = requested_mode or (
+            "incremental" if settings.database_path.is_file() else "backfill"
+        )
         try:
             run_sync(
                 settings,
-                mode="incremental",
+                mode=mode,
                 transport=deps.transport,
                 sleep=deps.sleep,
                 clock=deps.clock.now,
