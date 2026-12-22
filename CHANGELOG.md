@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The sync image no longer carries a snapshot fixture, and the stack no longer sets `OURA_LAB_SNAPSHOT_FIXTURE`.
 - The pull request guard skips the template section check for pull requests authored by `dependabot[bot]` from a `dependabot/` branch. Title, branch, commit, and trailer checks still apply.
 - The hero detail title stays the verdict. A caption that only repeats n is not shown on the hero.
 - Range share is one horizontal stacked bar in the band ramp, with the label and percent on each segment.
@@ -25,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `oura_lab.brief.snapshot` and `WarehouseSnapshotBuilder`: the sync Lambda now builds the v1 snapshot from the user's warehouse instead of returning a fixture. It handles empty, sparse, and rich warehouses, reads no habit tags, validates before it returns, and is recorded in ADR 0018. `OURA_LAB_SNAPSHOT_BUILDER=fixture` keeps the synthetic fixture for wiring tests.
+- A Cognito Hosted UI domain on the user pool, derived from the stack prefix and the account token, and a `CognitoDomain` stack output.
 - `.github/workflows/deploy.yml` is enabled for `dev` only (step 7f-2). `prod` stays gated until step 7g. The job uses the GitHub environment, assumes the role from `AWS_DEPLOY_ROLE_ARN` with the account id masked, and passes the environment secrets and variables to the five stack parameters through step `env`.
 - Backend handlers in `src/oura_lab/backend/`: `api-read`, `oura-connect`, `me-delete`, and a `sync` job over plain Python ports with in-memory fakes. The user comes only from the verified `sub`. The connect flow uses a one-use `state` and PKCE `S256`. Logs have fixed fields and a test proves no token or health value is logged. Nothing is deployed and nothing imports an AWS client. See `docs/backend.md`.
 - boto3 adapters for the backend ports and four Lambda entrypoints in `src/oura_lab/backend/aws/`, tested with stubbed clients and no network.

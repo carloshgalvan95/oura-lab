@@ -22,6 +22,7 @@ The ADRs are still Proposed. If a decision changes, for example the token store,
 | `oura_connect.py` | Lambda `oura-connect`. |
 | `me_delete.py` | Lambda `me-delete`. |
 | `sync_job.py` | Lambda `sync`. |
+| `snapshot_builder.py` | `WarehouseSnapshotBuilder`, the real `SnapshotBuilder`. It imports DuckDB, so only the sync image uses it. |
 | `aws/` | boto3 adapters for the ports and the four Lambda entrypoints. See [AWS adapters](#aws-adapters). |
 
 A handler is a plain function `handler(event, deps)` over an API Gateway HTTP API payload format 2.0 dictionary. `deps` is a frozen dataclass of ports and settings, so each Lambda declares exactly what it may touch.
@@ -81,7 +82,26 @@ It skips a user the table does not know, a disconnected user, a user without cur
 
 `run_sync` takes an optional token store. `TokenRefresher` saves a refreshed pair to that store before it returns the new access token, so the vault holds the new pair before any request uses it. An `AuthError`, which includes a spent refresh token, marks the user `needs_reauth` and stops. Any other failure marks the user in error, releases the lease, and re-raises so the invocation counts as an error.
 
-The only `SnapshotBuilder` is `FixtureSnapshotBuilder`, which returns a committed synthetic fixture. Mapping the brief engine output to a snapshot is a later step.
+### Snapshot builder
+
+`WarehouseSnapshotBuilder` is the default `SnapshotBuilder`. It reads the warehouse that `run_sync` just updated and calls `oura_lab.brief.snapshot.build_snapshot`, which reuses the brief engine (frame, indices, verdict, habit and lag tests). The result is checked with `validate_snapshot` before it is returned, so a document that breaks a product rule is never written, and the invocation counts as an error.
+
+| Warehouse | Snapshot |
+| --- | --- |
+| No valid night | One empty `fatigue` line block with `n` 0 and `early` true, verdict `hold` with a plain line, `meta.quiet` true. |
+| 1 to 4 valid nights | The blocks the data supports, each with its exact `n` and `early` true, and no verdict beyond `hold` and a plain line. |
+| 5 to 13 valid nights | The engine verdict. Every block with `n` below 14 has `early` true. |
+| 14 or more | `fatigue` (line), `stress_balance` (columns), `forest` (bars), `lagmap` (heatmap), and `bands` (stacked sleep stages). `weight` (scatter) appears only when the warehouse has a stored weight, which the sync job does not request. |
+
+Rules the builder keeps:
+
+- Series carry the latest 90 valid nights. The habit and lag tests read the latest 180 days, which bounds the cost of one run. A block's `n` is the count it carries.
+- A missing night stays out of a series or stays `null`. It is never zero. A table or column that is missing is an error, not an empty snapshot.
+- There is no private analytics file in the cloud, so sleep targets are a generic 8 hours (`generic_analytics`). Habit tags are never read, so only the structural exposures (any nap, late or long nap, steps above the median) can appear in `forest`. No tag code, name, or comment reaches a snapshot.
+- `forest` and `lagmap` stay `early` true, as in the brief. Captions are descriptive and name no cause.
+- `generated_at` comes from the injected clock, in UTC. `ranges` is not written, because the longer windows are not served yet.
+
+`FixtureSnapshotBuilder` stays for tests of the deployed wiring. It is used only when `OURA_LAB_SNAPSHOT_BUILDER=fixture` is set together with `OURA_LAB_SNAPSHOT_FIXTURE`. The stack sets neither, and the sync image carries no fixture.
 
 ## Logging
 
@@ -127,7 +147,8 @@ Entrypoint environment variables are set by the stack. They are names and prefix
 | `OURA_LAB_BUCKET_NAME` | The data bucket. |
 | `OURA_LAB_USER_POOL_ID` | The user pool, for account deletion. Set on `me-delete` only. |
 | `OURA_LAB_ENV_NAME` | `dev` or `prod`. Used for tags on created secrets. |
-| `OURA_LAB_SNAPSHOT_FIXTURE` | Path of the synthetic snapshot the sync image carries. |
+| `OURA_LAB_SNAPSHOT_BUILDER` | Optional, `sync` only. `warehouse` (the default) or `fixture`. The stack does not set it. |
+| `OURA_LAB_SNAPSHOT_FIXTURE` | Path of a synthetic snapshot. Read only when the builder is `fixture`. The stack does not set it. |
 
 The settings in [Configuration](#configuration) are set by the stack too. The salt, the two redirect URIs, and the Cognito callback are CloudFormation parameters with no default.
 
@@ -161,7 +182,7 @@ The stack outputs are `ApiEndpoint`, `UserPoolId`, `UserPoolClientId`, `CognitoD
 
 Reserved concurrency on `sync` is optional. `EnvironmentConfig.sync_reserved_concurrency` is `None` for `dev` and `prod`, so the template has no `ReservedConcurrentExecutions`. An account with the default Lambda quota of 10 concurrent executions cannot reserve any, because Lambda keeps 10 unreserved. Set the field to 1 once the account quota is above 10. Without it, the single-writer guarantee rests on the DynamoDB lease, and the other caps stay in place: the Scheduler has `maximum_retry_attempts=0`, `SyncInvocationsAlarm` watches daily invocations, and the budget action still attaches the deny policy to the sync role.
 
-The `sync` image is built from `infra/sync/Dockerfile` with the repository root as the context. The root `.dockerignore` is an allow-list. The image installs the locked runtime dependencies with hashes, installs the package without dependencies, and carries one synthetic snapshot fixture.
+The `sync` image is built from `infra/sync/Dockerfile` with the repository root as the context. The root `.dockerignore` is an allow-list. The image installs the locked runtime dependencies with hashes, and installs the package without dependencies. It carries no snapshot fixture.
 
 ## IAM
 
@@ -202,7 +223,8 @@ The `infra` job in `ci.yml` runs the cloud literal check, the template tests, a 
 - The stack has been synthesized and tested as a template only. No resource has been created, so IAM conditions, the budget action, the Cognito Essentials settings, and the Scheduler targets are not proven against AWS.
 - The sync image is built in CI. It was not built on the machine that wrote this step.
 - The image uses the boto3 of the Lambda base image, not the pinned development version.
-- The sync Lambda returns the fixture snapshot. Mapping the brief engine output to a snapshot is a later step.
+- The snapshot is built in the sync Lambda from the warehouse. A very long history makes one run slower, and a backfill too long for one run is still not handled.
+- Cognito Hosted UI domain prefixes are unique per region. The prefix is the resource prefix plus the account id, so a collision is unlikely and would fail the deploy rather than reuse another domain.
 - There is no consent write endpoint, so a deployed stack has no way to record consent yet.
 
 ## Next steps
