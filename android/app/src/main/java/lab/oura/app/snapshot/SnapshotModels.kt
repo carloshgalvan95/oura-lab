@@ -150,3 +150,21 @@ class TextSnapshotSource(
 ) : SnapshotSource {
     override fun load(name: String): Snapshot = parseSnapshot(read(name))
 }
+
+@Serializable
+data class ConnectPayload(
+    @SerialName("schema_version") val schemaVersion: String,
+    @SerialName("authorize_url") val authorizeUrl: String,
+)
+
+@Serializable
+data class AckPayload(
+    @SerialName("schema_version") val schemaVersion: String,
+    val done: Boolean = false,
+)
+
+fun parseConnect(text: String): ConnectPayload = json.decodeFromString(text)
+
+fun parseAck(text: String): AckPayload = json.decodeFromString(text)
+
+fun parseBlock(text: String): ChartBlock = json.decodeFromString(text)
