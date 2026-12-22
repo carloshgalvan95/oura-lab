@@ -48,8 +48,17 @@ jobs:
         run: |
           manifest=android/app/src/main/AndroidManifest.xml
           grep -q 'allowBackup="false"' "$manifest"
-          if grep -q INTERNET "$manifest"; then
-            echo "INTERNET permission is not allowed"
+          grep -q 'android.permission.INTERNET' "$manifest"
+          extra=$(grep -o 'uses-permission[^>]*android:name="[^"]*"' "$manifest" \
+            | sed 's/.*android:name="//; s/"$//' \
+            | grep -vx 'android.permission.INTERNET' || true)
+          if [ -n "$extra" ]; then
+            echo "Only android.permission.INTERNET is allowed. Found:"
+            echo "$extra"
+            exit 1
+          fi
+          if grep -q 'usesCleartextTraffic' "$manifest"; then
+            echo "Cleartext traffic is not allowed"
             exit 1
           fi
 
