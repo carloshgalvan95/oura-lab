@@ -96,7 +96,7 @@ def generate_brief(
     strong = any(item.strong for item in habits) or any(item.strong for item in lags)
     cycle = _cycle(analytics, frame, indices, tags, timezone)
     weight = merge_weight(profile, load_weight_log(analytics.weight_log_path))
-    slot = _slot(moment)
+    slot = slot_of(moment)
     last_day = indices.days[-1]
     candidates = rank_candidates(
         build_drafts(
@@ -116,7 +116,7 @@ def generate_brief(
         today=moment.date(),
         run_key=f"{last_day.isoformat()}|{slot}",
     )
-    decision = _decision(indices, strong_finding=strong)
+    decision = decide_latest(indices, strong_finding=strong)
     return _document(
         slot=slot,
         decision=decision,
@@ -146,7 +146,8 @@ def _moment(timezone: ZoneInfo, now: datetime | None) -> datetime:
     return now.astimezone(timezone)
 
 
-def _slot(moment: datetime) -> str:
+def slot_of(moment: datetime) -> str:
+    """Return the brief slot for a local time: ``weekend``, morning, or evening."""
     if moment.weekday() >= 5:
         return "weekend"
     if moment.hour < 13:
@@ -177,7 +178,8 @@ def _cycle(
     return read_cycle(frame.valid_rows, indices, analytics.scheduled_cycle, tags, timezone)
 
 
-def _decision(indices: Indices, *, strong_finding: bool) -> VerdictDecision:
+def decide_latest(indices: Indices, *, strong_finding: bool) -> VerdictDecision:
+    """Decide the verdict for the last valid night of ``indices``."""
     last = len(indices.fatigue) - 1
     last_z = {
         "hrv": indices.hrv_z[last],
