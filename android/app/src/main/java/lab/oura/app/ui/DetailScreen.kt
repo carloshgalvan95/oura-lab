@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -55,6 +56,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -110,6 +112,14 @@ import lab.oura.app.chart.showsBlockCaption
 import lab.oura.app.chart.drawsEwma
 import lab.oura.app.chart.forestExposureLabel
 import lab.oura.app.chart.forestOutcomeLabel
+import lab.oura.app.chart.ForestLabelFit
+import lab.oura.app.chart.FOREST_LABEL_LINES
+import lab.oura.app.chart.FOREST_LABEL_MIN_DP
+import lab.oura.app.chart.fitForestLabels
+import lab.oura.app.chart.forestLabelCap
+import lab.oura.app.chart.forestOutcomeOptions
+import lab.oura.app.chart.forestRowExtra
+import lab.oura.app.chart.showsOutcomePill
 import lab.oura.app.chart.freshnessLabel
 import lab.oura.app.chart.layoutRangeShare
 import lab.oura.app.chart.lagDisplay
@@ -147,11 +157,12 @@ fun DetailScreen(
     widthDp: Int,
     stale: Boolean,
     onBack: () -> Unit,
-    backLabel: String,
+    backLabel: String?,
     modifier: Modifier = Modifier,
     previewReadout: Boolean = false,
     backPreview: Float = 0f,
     pane: Boolean = false,
+    paneWidth: Float? = null,
     origin: TileOrigin? = null,
     initialRange: String = "1 mo",
     generatedAt: String? = null,
@@ -188,7 +199,9 @@ fun DetailScreen(
         }
     }
     val canvas = detailCanvas(widthDp)
-    val metrics = detailMetrics(canvas)
+    val metrics = detailMetrics(canvas).let { base ->
+        if (pane && paneWidth != null) base.copy(contentWidth = paneWidth) else base
+    }
     val colors = LocalOuraPalette.current
     val type = LocalOuraType.current
     val hero = block.type == "line" && block.id == "fatigue"
@@ -200,6 +213,7 @@ fun DetailScreen(
     val lagOutcomes = block.cells.map { it.outcome }.distinct()
     val forestGroups = if (block.type == "bars") groupForest(block.tests) else emptyList()
     val forestShown = if (outcome == "All") forestGroups else forestGroups.filter { it.first == outcome }
+    val forestOptions = forestOutcomeOptions(forestGroups)
     val source = detailSeries(block)
     val count = detailRangeCount(range, source.size)
     val bodyWidth = (metrics.contentWidth - OuraLabSpace.TilePadding.value * 2).coerceAtLeast(80f)
@@ -219,17 +233,17 @@ fun DetailScreen(
     val last = source.lastOrNull { it != null }
     val held = maxOf(backPreview, gesture)
     val scrim = if (colors.ink.red < 0.5f) OuraLabLightColors.Scrim else OuraLabDarkColors.Scrim
-    val opening = origin != null && !reduced && bloom.value < 1f
+    val bloomFrom = origin?.takeIf { !reduced && bloom.value < 1f }
     Column(
         modifier
             .fillMaxSize()
             .then(
-                if (!opening || origin == null) {
+                if (bloomFrom == null) {
                     Modifier
                 } else {
                     Modifier.graphicsLayer { alpha = bloom.value }.drawWithContent {
                         val frame = bloomClip(
-                            origin,
+                            bloomFrom,
                             size.width,
                             size.height,
                             bloom.value,
@@ -270,20 +284,24 @@ fun DetailScreen(
             Spacer(Modifier.height(OuraLabSpace.ScreenTopMa))
         }
         Row(Modifier.fillMaxWidth().height(OuraLabSpace.S4xl), verticalAlignment = Alignment.CenterVertically) {
-            BasicText(
-                "‹ $backLabel",
-                style = type.label.copy(color = colors.ink2),
-                modifier = Modifier.clickable(
-                    interactionSource = MutableInteractionSource(),
-                    indication = null,
-                    onClick = { closeDetail() },
-                ).testTag("detail-back"),
-            )
-            if (metrics.controlInTopBar && !empty && block.type == "bars" && forestGroups.isNotEmpty()) {
-                Spacer(Modifier.weight(1f))
-                ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) {
-                    outcome = it
-                    readout = null
+            if (backLabel != null) {
+                BasicText(
+                    "‹ $backLabel",
+                    style = type.label.copy(color = colors.ink2),
+                    modifier = Modifier.clickable(
+                        interactionSource = MutableInteractionSource(),
+                        indication = null,
+                        onClick = { closeDetail() },
+                    ).testTag("detail-back"),
+                )
+            }
+            if (metrics.controlInTopBar && !empty && block.type == "bars") {
+                if (showsOutcomePill(forestOptions)) {
+                    Spacer(Modifier.weight(1f))
+                    OutcomePill(forestOptions, outcome) {
+                        outcome = it
+                        readout = null
+                    }
                 }
             } else if (metrics.controlInTopBar && !empty && !early && !low && showsRange(block)) {
                 Spacer(Modifier.weight(1f))
@@ -299,7 +317,6 @@ fun DetailScreen(
         BasicText(
             if (age != null) "$kicker · $age" else kicker,
             style = type.micro.copy(color = if (stale) colors.ochre else colors.ink3),
-            maxLines = 1,
         )
         Spacer(Modifier.height(OuraLabSpace.Xs))
         val title = detailHeading(hero, verdict, block.title, labelFor(block.id))
@@ -308,7 +325,7 @@ fun DetailScreen(
         if (early && !empty) {
             BasicText(title, style = titleStyle, modifier = Modifier.fillMaxWidth())
             if (showCaption) {
-                BasicText(block.caption, style = type.caption.copy(color = colors.ink2), maxLines = 1)
+                BasicText(block.caption, style = type.caption.copy(color = colors.ink2))
             }
             Spacer(Modifier.height(OuraLabSpace.Xs))
             Row(
@@ -323,19 +340,19 @@ fun DetailScreen(
         } else {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    BasicText(title, style = titleStyle, maxLines = 2)
+                    BasicText(title, style = titleStyle)
                     if (showCaption) {
-                        BasicText(block.caption, style = type.caption.copy(color = colors.ink2), maxLines = 1)
+                        BasicText(block.caption, style = type.caption.copy(color = colors.ink2))
                     }
                 }
                 BasicText("n ${block.n}", style = type.micro.copy(color = colors.ink3))
             }
         }
         val numbered = block.type == "line" || block.type == "columns" || block.type == "scatter"
-        if (!empty && !metrics.controlInTopBar && block.type == "bars" && forestGroups.isNotEmpty()) {
+        if (!empty && !metrics.controlInTopBar && block.type == "bars" && showsOutcomePill(forestOptions)) {
             Spacer(Modifier.height(OuraLabSpace.S))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) {
+                OutcomePill(forestOptions, outcome) {
                     outcome = it
                     readout = null
                 }
@@ -359,12 +376,7 @@ fun DetailScreen(
                         BasicText(numeralCaption(hero, block, last), style = type.caption.copy(color = colors.ink2))
                     }
                 }
-                if (block.type == "bars" && forestGroups.isNotEmpty()) {
-                    ControlPill(listOf("All") + forestGroups.map { it.first }, outcome) {
-                    outcome = it
-                    readout = null
-                }
-                } else if (!early && !low && showsRange(block)) {
+                if (!early && !low && showsRange(block)) {
                     ControlPill(rangeChoices(source.size), range) {
                         range = it
                         readout = null
@@ -375,6 +387,19 @@ fun DetailScreen(
         Spacer(Modifier.height(OuraLabSpace.M))
         val plot = detailPlotHeight(bodyWidth, metrics.plotAspect)
         val forestRows = forestShown.sumOf { it.second.size }
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current.density
+        val forestFlat = forestShown.flatMap { it.second }
+        val forestFit = fitForestLabels(
+            measurer = measurer,
+            labels = forestFlat.map { forestExposureLabel(it) },
+            style = type.label,
+            density = density,
+            minWidth = FOREST_LABEL_MIN_DP,
+            cap = forestLabelCap(bodyWidth, FOREST_LABEL_MIN_DP),
+        )
+        val forestExtra = forestFit.lines.sumOf { forestRowExtra(it, type.label.lineHeight.value).toDouble() }.toFloat()
+        val forestHeadings = forestShown.count { (key, rows) -> forestOutcomeLabel(rows, key).isNotBlank() }
         val lagContent = if (block.type == "heatmap" && !empty) {
             val variant = if (bodyWidth >= 480f) LagVariant.MATRIX else LagVariant.FULL_STRIP
             val model = layoutLagMap(
@@ -391,7 +416,7 @@ fun DetailScreen(
         val showLane = readout != null && !empty && !folded &&
             block.type != "line" && block.type != "columns"
         val chartDp = when {
-            block.type == "bars" && !empty -> forestTileHeight(forestShown.size, forestRows)
+            block.type == "bars" && !empty -> forestTileHeight(forestHeadings, forestRows, forestExtra)
             block.type == "heatmap" && !empty -> lagContent + OuraLabSpace.TilePadding.value * 2f
             else -> plot + OuraLabSpace.TilePadding.value * 2
         } + if (showLane) OuraLabSpace.S3xl.value else 0f
@@ -459,7 +484,7 @@ fun DetailScreen(
                             style = LocalOuraType.current.body.copy(color = colors.ink2),
                         )
                     } else {
-                        ForestBody(forestShown, readout)
+                        ForestBody(forestShown, readout, forestFit)
                     }
                 } else if (block.type == "line" || block.type == "columns") {
                     DetailPlot(shown, hero, Modifier.fillMaxSize(), selected = readout)
@@ -663,6 +688,18 @@ private fun calloutFor(block: ChartBlock, index: Int): String? {
 private fun showsRange(block: ChartBlock): Boolean =
     block.type == "line" || block.type == "columns" || block.type == "scatter" || block.type == "stacked"
 
+/** Picks one outcome of the associations. The rows keep the key, the pill shows the label. */
+@Composable
+private fun OutcomePill(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
+    val labelOf = options.toMap()
+    val keyOf = options.associate { (key, label) -> label to key }
+    ControlPill(
+        labels = listOf("All") + options.map { it.second },
+        selected = labelOf[selected] ?: "All",
+    ) { picked -> onSelect(keyOf[picked] ?: "All") }
+}
+
+/** A row of choices. It scrolls sideways when the choices are wider than the room it has. */
 @Composable
 private fun ControlPill(labels: List<String>, selected: String, onSelect: (String) -> Unit) {
     val colors = LocalOuraPalette.current
@@ -671,6 +708,7 @@ private fun ControlPill(labels: List<String>, selected: String, onSelect: (Strin
         Modifier
             .clip(RoundedCornerShape(OuraLabRadius.Full))
             .background(colors.sunken)
+            .horizontalScroll(rememberScrollState())
             .padding(OuraLabSpace.Xs)
             .testTag("detail-range"),
         horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S2xs),
@@ -680,6 +718,8 @@ private fun ControlPill(labels: List<String>, selected: String, onSelect: (Strin
             BasicText(
                 label,
                 style = type.label.copy(color = if (on) colors.ink else colors.ink2, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
+                maxLines = 1,
+                softWrap = false,
                 modifier = Modifier
                     .clip(RoundedCornerShape(OuraLabRadius.Full))
                     .background(if (on) colors.tile else colors.sunken)
@@ -1079,14 +1119,17 @@ private fun SlopeTile(low: Float, high: Float, slope: Float?, level: Float?) {
 }
 
 @Composable
-private fun ForestBody(groups: List<Pair<String, List<ForestTest>>>, selected: Int?) {
+private fun ForestBody(groups: List<Pair<String, List<ForestTest>>>, selected: Int?, fit: ForestLabelFit) {
     val colors = LocalOuraPalette.current
     val type = LocalOuraType.current
     val low = groups.minOf { pair -> pair.second.minOf { minOf(it.ciLow, it.g) } }.coerceAtMost(0f)
     val high = groups.maxOf { pair -> pair.second.maxOf { maxOf(it.ciHigh, it.g) } }.coerceAtLeast(0f)
     Column(Modifier.fillMaxSize()) {
         groups.forEach { (outcome, rows) ->
-            BasicText(forestOutcomeLabel(rows, outcome), style = type.micro.copy(color = colors.ink3))
+            val heading = forestOutcomeLabel(rows, outcome)
+            if (heading.isNotBlank()) {
+                BasicText(heading, style = type.micro.copy(color = colors.ink3), maxLines = 1)
+            }
             rows.forEach { row ->
                 val on = selected != null && groups.flatMap { it.second }.indexOf(row) == selected
                 Row(
@@ -1109,8 +1152,9 @@ private fun ForestBody(groups: List<Pair<String, List<ForestTest>>>, selected: I
                     BasicText(
                         forestExposureLabel(row),
                         style = type.label.copy(color = colors.ink2),
-                        maxLines = 1,
-                        modifier = Modifier.width(OuraLabSpace.S5xl + OuraLabSpace.S),
+                        maxLines = FOREST_LABEL_LINES,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.width(fit.width.trayDp()).testTag("detail-forest-label"),
                     )
                     Canvas(Modifier.weight(1f).height(OuraLabSpace.Xl)) {
                         val span = (high - low).coerceAtLeast(0.2f)

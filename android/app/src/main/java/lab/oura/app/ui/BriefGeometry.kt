@@ -72,6 +72,21 @@ object BriefGeometry {
 
     val landscapeDetail: TraySlot = TraySlot("detail", 490, 48, 419, 616)
 
+    private const val LANDSCAPE_EDGE = 24
+    private const val PANE_MIN_WIDTH = 280
+    private const val PANE_MIN_HEIGHT = 240
+
+    /**
+     * The expanded pane inside the room the tray really has. It keeps the drawn 419 by 616 when the
+     * room allows it and gives up width, then height, before it crosses the edge of the window.
+     */
+    fun landscapePane(availableWidth: Float, availableHeight: Float): TraySlot {
+        val drawn = landscapeDetail
+        val width = (availableWidth - drawn.x - LANDSCAPE_EDGE).toInt().coerceIn(PANE_MIN_WIDTH, drawn.w)
+        val height = (availableHeight - drawn.y - LANDSCAPE_EDGE).toInt().coerceIn(PANE_MIN_HEIGHT, drawn.h)
+        return drawn.copy(w = width, h = height)
+    }
+
     val phoneKicker: TraySlot = TraySlot("kicker", 20, 52, 320, 20)
     val phoneTitle: TraySlot = TraySlot("title", 20, 80, 320, 88)
     val coverKicker: TraySlot = TraySlot("kicker", 20, 52, 435, 20)
