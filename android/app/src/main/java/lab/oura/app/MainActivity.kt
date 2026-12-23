@@ -43,6 +43,7 @@ import lab.oura.app.ui.LiveActions
 import lab.oura.app.ui.LiveStatusScreen
 import lab.oura.app.ui.OuraOverlayTheme
 import lab.oura.app.ui.OuraTheme
+import lab.oura.app.ui.applySystemBars
 import lab.oura.design.OuraLabMotion
 import lab.oura.design.OuraLabSizeClass
 
@@ -52,6 +53,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applySystemBars()
         windowInfo = WindowInfoTracker.getOrCreate(this)
         val config = BackendConfig.fromBuildConfig()
         if (!config.isLive) {
