@@ -234,7 +234,7 @@ fun DetailScreen(
     val held = maxOf(backPreview, gesture)
     val scrim = if (colors.ink.red < 0.5f) OuraLabLightColors.Scrim else OuraLabDarkColors.Scrim
     val bloomFrom = origin?.takeIf { !reduced && bloom.value < 1f }
-    Column(
+    Box(
         modifier
             .fillMaxSize()
             .then(
@@ -275,307 +275,313 @@ fun DetailScreen(
                     shape = RoundedCornerShape(OuraLabRadius.Tile)
                 }
             }
-            .background(colors.ground)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = metrics.margin.trayDp())
-            .testTag("detail"),
+            .background(colors.ground),
     ) {
-        if (canvas != DetailCanvas.LANDSCAPE) {
-            Spacer(Modifier.height(OuraLabSpace.ScreenTopMa))
-        }
-        Row(Modifier.fillMaxWidth().height(OuraLabSpace.S4xl), verticalAlignment = Alignment.CenterVertically) {
-            if (backLabel != null) {
-                BasicText(
-                    "‹ $backLabel",
-                    style = type.label.copy(color = colors.ink2),
-                    modifier = Modifier.clickable(
-                        interactionSource = MutableInteractionSource(),
-                        indication = null,
-                        onClick = { closeDetail() },
-                    ).testTag("detail-back"),
-                )
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = metrics.margin.trayDp())
+                .testTag("detail"),
+        ) {
+            if (canvas != DetailCanvas.LANDSCAPE) {
+                Spacer(Modifier.height(OuraLabSpace.ScreenTopMa))
             }
-            if (metrics.controlInTopBar && !empty && block.type == "bars") {
-                if (showsOutcomePill(forestOptions)) {
+            Row(Modifier.fillMaxWidth().height(OuraLabSpace.S4xl), verticalAlignment = Alignment.CenterVertically) {
+                if (backLabel != null) {
+                    BasicText(
+                        "‹ $backLabel",
+                        style = type.label.copy(color = colors.ink2),
+                        modifier = Modifier.clickable(
+                            interactionSource = MutableInteractionSource(),
+                            indication = null,
+                            onClick = { closeDetail() },
+                        ).testTag("detail-back"),
+                    )
+                }
+                if (metrics.controlInTopBar && !empty && block.type == "bars") {
+                    if (showsOutcomePill(forestOptions)) {
+                        Spacer(Modifier.weight(1f))
+                        OutcomePill(forestOptions, outcome) {
+                            outcome = it
+                            readout = null
+                        }
+                    }
+                } else if (metrics.controlInTopBar && !empty && !early && !low && showsRange(block)) {
                     Spacer(Modifier.weight(1f))
-                    OutcomePill(forestOptions, outcome) {
-                        outcome = it
-                        readout = null
-                    }
-                }
-            } else if (metrics.controlInTopBar && !empty && !early && !low && showsRange(block)) {
-                Spacer(Modifier.weight(1f))
-                ControlPill(rangeChoices(source.size), range) {
-                    range = it
-                    readout = null
-                }
-            }
-        }
-        val stackedRange = if (block.type == "stacked" && stackedNights <= 7) "1 wk" else range
-        val kicker = detailKicker(block, hero, stackedRange, early, folded)
-        val age = freshnessLabel(stale, generatedAt, now)
-        BasicText(
-            if (age != null) "$kicker · $age" else kicker,
-            style = type.micro.copy(color = if (stale) colors.ochre else colors.ink3),
-        )
-        Spacer(Modifier.height(OuraLabSpace.Xs))
-        val title = detailHeading(hero, verdict, block.title, labelFor(block.id))
-        val showCaption = showsBlockCaption(hero, block.caption, block.n)
-        val titleStyle = (if (hero) type.titleSection else type.titleScreen).copy(color = colors.ink)
-        if (early && !empty) {
-            BasicText(title, style = titleStyle, modifier = Modifier.fillMaxWidth())
-            if (showCaption) {
-                BasicText(block.caption, style = type.caption.copy(color = colors.ink2))
-            }
-            Spacer(Modifier.height(OuraLabSpace.Xs))
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                HeaderSignalChip()
-                Spacer(Modifier.width(OuraLabSpace.S))
-                BasicText("n ${block.n}", style = type.micro.copy(color = colors.ink3))
-            }
-        } else {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    BasicText(title, style = titleStyle)
-                    if (showCaption) {
-                        BasicText(block.caption, style = type.caption.copy(color = colors.ink2))
-                    }
-                }
-                BasicText("n ${block.n}", style = type.micro.copy(color = colors.ink3))
-            }
-        }
-        val numbered = block.type == "line" || block.type == "columns" || block.type == "scatter"
-        if (!empty && !metrics.controlInTopBar && block.type == "bars" && showsOutcomePill(forestOptions)) {
-            Spacer(Modifier.height(OuraLabSpace.S))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                OutcomePill(forestOptions, outcome) {
-                    outcome = it
-                    readout = null
-                }
-            }
-        }
-        if (!empty && !metrics.controlInTopBar && block.type == "heatmap" && canvas != DetailCanvas.PORTRAIT && lagOutcomes.isNotEmpty()) {
-            Spacer(Modifier.height(OuraLabSpace.S))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                ControlPill(listOf("All") + lagOutcomes.map { lagDisplay(it, true, block.labels) }, if (outcome == "All") "All" else lagDisplay(outcome, true, block.labels)) { picked ->
-                    outcome = if (picked == "All") "All" else lagOutcomes.first { lagDisplay(it, true, block.labels) == picked }
-                    readout = null
-                }
-            }
-        }
-        if (!empty && !metrics.controlInTopBar && numbered) {
-            Spacer(Modifier.height(OuraLabSpace.S))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f)) {
-                    if (last != null && !low) {
-                        BasicText(formatMark(last), style = type.metricXl.copy(color = colors.ink))
-                        BasicText(numeralCaption(hero, block, last), style = type.caption.copy(color = colors.ink2))
-                    }
-                }
-                if (!early && !low && showsRange(block)) {
                     ControlPill(rangeChoices(source.size), range) {
                         range = it
                         readout = null
                     }
                 }
             }
-        }
-        Spacer(Modifier.height(OuraLabSpace.M))
-        val plot = detailPlotHeight(bodyWidth, metrics.plotAspect)
-        val forestRows = forestShown.sumOf { it.second.size }
-        val measurer = rememberTextMeasurer()
-        val density = LocalDensity.current.density
-        val forestFlat = forestShown.flatMap { it.second }
-        val forestFit = fitForestLabels(
-            measurer = measurer,
-            labels = forestFlat.map { forestExposureLabel(it) },
-            style = type.label,
-            density = density,
-            minWidth = FOREST_LABEL_MIN_DP,
-            cap = forestLabelCap(bodyWidth, FOREST_LABEL_MIN_DP),
-        )
-        val forestExtra = forestFit.lines.sumOf { forestRowExtra(it, type.label.lineHeight.value).toDouble() }.toFloat()
-        val forestHeadings = forestShown.count { (key, rows) -> forestOutcomeLabel(rows, key).isNotBlank() }
-        val lagContent = if (block.type == "heatmap" && !empty) {
-            val variant = if (bodyWidth >= 480f) LagVariant.MATRIX else LagVariant.FULL_STRIP
-            val model = layoutLagMap(
-                cells = shown.cells.map { LagInput(it.predictor, it.outcome, it.lag, it.n, it.rho, it.early) },
-                width = bodyWidth,
-                height = 640f,
-                variant = variant,
-                names = block.labels,
+            val stackedRange = if (block.type == "stacked" && stackedNights <= 7) "1 wk" else range
+            val kicker = detailKicker(block, hero, stackedRange, early, folded)
+            val age = freshnessLabel(stale, generatedAt, now)
+            BasicText(
+                if (age != null) "$kicker · $age" else kicker,
+                style = type.micro.copy(color = if (stale) colors.ochre else colors.ink3),
             )
-            lagBodyHeight(model)
-        } else {
-            0f
-        }
-        val showLane = readout != null && !empty && !folded &&
-            block.type != "line" && block.type != "columns"
-        val chartDp = when {
-            block.type == "bars" && !empty -> forestTileHeight(forestHeadings, forestRows, forestExtra)
-            block.type == "heatmap" && !empty -> lagContent + OuraLabSpace.TilePadding.value * 2f
-            else -> plot + OuraLabSpace.TilePadding.value * 2
-        } + if (showLane) OuraLabSpace.S3xl.value else 0f
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(chartDp.trayDp())
-                .clip(RoundedCornerShape(OuraLabRadius.Tile))
-                .background(colors.tile)
-                .border(OuraLabStroke.Hairline, colors.hairline, RoundedCornerShape(OuraLabRadius.Tile))
-                .padding(OuraLabSpace.TilePadding)
-                .testTag("detail-chart")
-                .pointerInput(block.id, shown, outcome) {
-                    detectTapGestures { offset ->
-                        readout = if (block.type == "heatmap") {
-                            lagReadoutAt(
-                                shown,
-                                outcome,
-                                offset.x,
-                                offset.y,
-                                size.width.toFloat(),
-                                size.height.toFloat(),
-                                readout != null,
-                                type.micro.fontSize.value,
-                                type.micro.lineHeight.value,
-                            )
-                        } else {
-                            snapToIndex(offset.x, seriesCount(shown), 0f, size.width.toFloat())
+            Spacer(Modifier.height(OuraLabSpace.Xs))
+            val title = detailHeading(hero, verdict, block.title, labelFor(block.id))
+            val showCaption = showsBlockCaption(hero, block.caption, block.n)
+            val titleStyle = (if (hero) type.titleSection else type.titleScreen).copy(color = colors.ink)
+            if (early && !empty) {
+                BasicText(title, style = titleStyle, modifier = Modifier.fillMaxWidth())
+                if (showCaption) {
+                    BasicText(block.caption, style = type.caption.copy(color = colors.ink2))
+                }
+                Spacer(Modifier.height(OuraLabSpace.Xs))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    HeaderSignalChip()
+                    Spacer(Modifier.width(OuraLabSpace.S))
+                    BasicText("n ${block.n}", style = type.micro.copy(color = colors.ink3))
+                }
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        BasicText(title, style = titleStyle)
+                        if (showCaption) {
+                            BasicText(block.caption, style = type.caption.copy(color = colors.ink2))
+                        }
+                    }
+                    BasicText("n ${block.n}", style = type.micro.copy(color = colors.ink3))
+                }
+            }
+            val numbered = block.type == "line" || block.type == "columns" || block.type == "scatter"
+            if (!empty && !metrics.controlInTopBar && block.type == "bars" && showsOutcomePill(forestOptions)) {
+                Spacer(Modifier.height(OuraLabSpace.S))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    OutcomePill(forestOptions, outcome) {
+                        outcome = it
+                        readout = null
+                    }
+                }
+            }
+            if (!empty && !metrics.controlInTopBar && block.type == "heatmap" && canvas != DetailCanvas.PORTRAIT && lagOutcomes.isNotEmpty()) {
+                Spacer(Modifier.height(OuraLabSpace.S))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    ControlPill(listOf("All") + lagOutcomes.map { lagDisplay(it, true, block.labels) }, if (outcome == "All") "All" else lagDisplay(outcome, true, block.labels)) { picked ->
+                        outcome = if (picked == "All") "All" else lagOutcomes.first { lagDisplay(it, true, block.labels) == picked }
+                        readout = null
+                    }
+                }
+            }
+            if (!empty && !metrics.controlInTopBar && numbered) {
+                Spacer(Modifier.height(OuraLabSpace.S))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                    Column(Modifier.weight(1f)) {
+                        if (last != null && !low) {
+                            BasicText(formatMark(last), style = type.metricXl.copy(color = colors.ink))
+                            BasicText(numeralCaption(hero, block, last), style = type.caption.copy(color = colors.ink2))
+                        }
+                    }
+                    if (!early && !low && showsRange(block)) {
+                        ControlPill(rangeChoices(source.size), range) {
+                            range = it
+                            readout = null
                         }
                     }
                 }
-                .pointerInput(block.id, shown, outcome) {
-                    detectHorizontalDragGestures { change, _ ->
-                        readout = if (block.type == "heatmap") {
-                            lagReadoutAt(
-                                shown,
-                                outcome,
-                                change.position.x,
-                                change.position.y,
-                                size.width.toFloat(),
-                                size.height.toFloat(),
-                                readout != null,
-                                type.micro.fontSize.value,
-                                type.micro.lineHeight.value,
-                            )
-                        } else {
-                            snapToIndex(change.position.x, seriesCount(shown), 0f, size.width.toFloat())
-                        }
-                    }
-                },
-        ) {
-            val text = if (empty || folded) null else readout?.let { calloutFor(shown, it) }
+            }
+            Spacer(Modifier.height(OuraLabSpace.M))
+            val plot = detailPlotHeight(bodyWidth, metrics.plotAspect)
+            val forestRows = forestShown.sumOf { it.second.size }
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current.density
+            val forestFlat = forestShown.flatMap { it.second }
+            val forestFit = fitForestLabels(
+                measurer = measurer,
+                labels = forestFlat.map { forestExposureLabel(it) },
+                style = type.label,
+                density = density,
+                minWidth = FOREST_LABEL_MIN_DP,
+                cap = forestLabelCap(bodyWidth, FOREST_LABEL_MIN_DP),
+            )
+            val forestExtra = forestFit.lines.sumOf { forestRowExtra(it, type.label.lineHeight.value).toDouble() }.toFloat()
+            val forestHeadings = forestShown.count { (key, rows) -> forestOutcomeLabel(rows, key).isNotBlank() }
+            val lagContent = if (block.type == "heatmap" && !empty) {
+                val variant = if (bodyWidth >= 480f) LagVariant.MATRIX else LagVariant.FULL_STRIP
+                val model = layoutLagMap(
+                    cells = shown.cells.map { LagInput(it.predictor, it.outcome, it.lag, it.n, it.rho, it.early) },
+                    width = bodyWidth,
+                    height = 640f,
+                    variant = variant,
+                    names = block.labels,
+                )
+                lagBodyHeight(model)
+            } else {
+                0f
+            }
+            val showLane = readout != null && !empty && !folded &&
+                block.type != "line" && block.type != "columns"
+            val chartDp = when {
+                block.type == "bars" && !empty -> forestTileHeight(forestHeadings, forestRows, forestExtra)
+                block.type == "heatmap" && !empty -> lagContent + OuraLabSpace.TilePadding.value * 2f
+                else -> plot + OuraLabSpace.TilePadding.value * 2
+            } + if (showLane) OuraLabSpace.S3xl.value else 0f
             Box(
                 Modifier
-                    .fillMaxSize()
-                    .padding(top = if (text != null && showLane) OuraLabSpace.S3xl else 0f.trayDp())
-                    .hazeSource(haze),
+                    .fillMaxWidth()
+                    .height(chartDp.trayDp())
+                    .clip(RoundedCornerShape(OuraLabRadius.Tile))
+                    .background(colors.tile)
+                    .border(OuraLabStroke.Hairline, colors.hairline, RoundedCornerShape(OuraLabRadius.Tile))
+                    .padding(OuraLabSpace.TilePadding)
+                    .testTag("detail-chart")
+                    .pointerInput(block.id, shown, outcome) {
+                        detectTapGestures { offset ->
+                            readout = if (block.type == "heatmap") {
+                                lagReadoutAt(
+                                    shown,
+                                    outcome,
+                                    offset.x,
+                                    offset.y,
+                                    size.width.toFloat(),
+                                    size.height.toFloat(),
+                                    readout != null,
+                                    type.micro.fontSize.value,
+                                    type.micro.lineHeight.value,
+                                )
+                            } else {
+                                snapToIndex(offset.x, seriesCount(shown), 0f, size.width.toFloat())
+                            }
+                        }
+                    }
+                    .pointerInput(block.id, shown, outcome) {
+                        detectHorizontalDragGestures { change, _ ->
+                            readout = if (block.type == "heatmap") {
+                                lagReadoutAt(
+                                    shown,
+                                    outcome,
+                                    change.position.x,
+                                    change.position.y,
+                                    size.width.toFloat(),
+                                    size.height.toFloat(),
+                                    readout != null,
+                                    type.micro.fontSize.value,
+                                    type.micro.lineHeight.value,
+                                )
+                            } else {
+                                snapToIndex(change.position.x, seriesCount(shown), 0f, size.width.toFloat())
+                            }
+                        }
+                    },
             ) {
-                if (empty) {
-                    RakedChart(Modifier.fillMaxSize(), emptySentence(block))
-                } else if (block.type == "bars") {
-                    if (forestShown.isEmpty()) {
-                        BasicText(
-                            "No balance rows yet.",
-                            style = LocalOuraType.current.body.copy(color = colors.ink2),
+                val text = if (empty || folded) null else readout?.let { calloutFor(shown, it) }
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(top = if (text != null && showLane) OuraLabSpace.S3xl else 0f.trayDp())
+                        .hazeSource(haze),
+                ) {
+                    if (empty) {
+                        RakedChart(Modifier.fillMaxSize(), emptySentence(block))
+                    } else if (block.type == "bars") {
+                        if (forestShown.isEmpty()) {
+                            BasicText(
+                                "No balance rows yet.",
+                                style = LocalOuraType.current.body.copy(color = colors.ink2),
+                            )
+                        } else {
+                            ForestBody(forestShown, readout, forestFit)
+                        }
+                    } else if (block.type == "line" || block.type == "columns") {
+                        DetailPlot(shown, hero, Modifier.fillMaxSize(), selected = readout)
+                    } else {
+                        val chartBlock = if (block.type == "heatmap" && outcome != "All") {
+                            shown.copy(cells = shown.cells.filter { it.outcome == outcome })
+                        } else {
+                            shown
+                        }
+                        ChartBody(
+                            chartBlock,
+                            Modifier.fillMaxSize(),
+                            hero = false,
+                            sparkline = false,
+                            footprint = ColumnsFootprint.DETAIL,
+                            selected = readout,
                         )
-                    } else {
-                        ForestBody(forestShown, readout, forestFit)
                     }
-                } else if (block.type == "line" || block.type == "columns") {
-                    DetailPlot(shown, hero, Modifier.fillMaxSize(), selected = readout)
-                } else {
-                    val chartBlock = if (block.type == "heatmap" && outcome != "All") {
-                        shown.copy(cells = shown.cells.filter { it.outcome == outcome })
-                    } else {
-                        shown
-                    }
-                    ChartBody(
-                        chartBlock,
-                        Modifier.fillMaxSize(),
-                        hero = false,
-                        sparkline = false,
-                        footprint = ColumnsFootprint.DETAIL,
-                        selected = readout,
-                    )
+                }
+                if (text != null) {
+                    CalloutChip(text, haze, colors, readout ?: 0, seriesCount(shown), bodyWidth)
                 }
             }
-            if (text != null) {
-                CalloutChip(text, haze, colors, readout ?: 0, seriesCount(shown), bodyWidth)
+            if (canvas == DetailCanvas.PORTRAIT) {
+                Spacer(Modifier.height(OuraLabSpace.CreaseMa))
             }
-        }
-        if (canvas == DetailCanvas.PORTRAIT) {
-            Spacer(Modifier.height(OuraLabSpace.CreaseMa))
-        }
-        if (!empty && !low && hero) {
-            Spacer(Modifier.height(OuraLabSpace.Gutter))
-            ZoneTile(shown.index, shown.modes)
-        }
-        val onWindow = !empty && !low && showsDerivedWindow(seriesCount(shown), seriesCount(block))
-        if (!empty && !low && !hero && block.type == "line") {
-            val place = lastNightPlace(shown.index)
-            if (place != null) {
+            if (!empty && !low && hero) {
                 Spacer(Modifier.height(OuraLabSpace.Gutter))
-                LastNightTile(place)
+                ZoneTile(shown.index, shown.modes)
             }
+            val onWindow = !empty && !low && showsDerivedWindow(seriesCount(shown), seriesCount(block))
+            if (!empty && !low && !hero && block.type == "line") {
+                val place = lastNightPlace(shown.index)
+                if (place != null) {
+                    Spacer(Modifier.height(OuraLabSpace.Gutter))
+                    LastNightTile(place)
+                }
+            }
+            if (onWindow && block.type == "columns" && block.cumulative.isNotEmpty()) {
+                Spacer(Modifier.height(OuraLabSpace.Gutter))
+                RunningTotalTile(block.cumulative)
+            }
+            if (onWindow && block.type == "columns" && block.weekdayMean.size == 7 && block.weekdayN.size == 7) {
+                Spacer(Modifier.height(OuraLabSpace.Gutter))
+                WeekdayTile(block.weekdayMean, block.weekdayN)
+            }
+            if (!empty && block.type == "scatter" && !low && block.weeklySlope != null && block.slopeLow != null && block.slopeHigh != null) {
+                Spacer(Modifier.height(OuraLabSpace.Gutter))
+                SlopeTile(block.slopeLow, block.slopeHigh, block.weeklySlope, block.ciLevel)
+            }
+            if (!empty && (block.type == "line" || block.type == "columns")) {
+                Spacer(Modifier.height(OuraLabSpace.Gutter))
+                NightsTile(shown.index.ifEmpty { shown.balance })
+            }
+            if (!empty && block.type == "scatter") {
+                Spacer(Modifier.height(OuraLabSpace.Gutter))
+                ReadingsTile(shown.kg)
+            }
+            if (!empty && block.type == "bars" && forestShown.isNotEmpty()) {
+                val flat = forestShown.flatMap { it.second }
+                val focus = flat.getOrNull(readout ?: 0) ?: flat.first()
+                Spacer(Modifier.height(OuraLabSpace.Gutter))
+                ForestFocusTile(focus)
+            }
+            if (!empty && block.type == "heatmap" && lagPair != null) {
+                Spacer(Modifier.height(OuraLabSpace.Gutter))
+                LagPairTile(lagSlots(block.cells, lagPair.first, lagPair.second))
+                Spacer(Modifier.height(OuraLabSpace.Gutter))
+                LagKeyTile()
+            }
+            val shares = if (!empty && !low && block.type == "stacked") {
+                rangeShares(block.series, block.total, block.rampOrder)
+            } else {
+                null
+            }
+            if (shares != null) {
+                Spacer(Modifier.height(OuraLabSpace.Gutter))
+                RangeShareTile(shares)
+            }
+            if (!empty && block.type == "stacked") {
+                Spacer(Modifier.height(OuraLabSpace.Gutter))
+                BandLinesTile(orderSeries(shown.series, shown.rampOrder))
+                Spacer(Modifier.height(OuraLabSpace.Gutter))
+                NightsTile(stackedPresence(shown))
+            }
+            Spacer(Modifier.height(OuraLabSpace.M))
+            BasicText(
+                detailNote(hero, block),
+                style = type.annotation.copy(color = colors.ink2, fontStyle = FontStyle.Italic),
+            )
+            Spacer(Modifier.height(OuraLabSpace.SectionGap))
         }
-        if (onWindow && block.type == "columns" && block.cumulative.isNotEmpty()) {
-            Spacer(Modifier.height(OuraLabSpace.Gutter))
-            RunningTotalTile(block.cumulative)
-        }
-        if (onWindow && block.type == "columns" && block.weekdayMean.size == 7 && block.weekdayN.size == 7) {
-            Spacer(Modifier.height(OuraLabSpace.Gutter))
-            WeekdayTile(block.weekdayMean, block.weekdayN)
-        }
-        if (!empty && block.type == "scatter" && !low && block.weeklySlope != null && block.slopeLow != null && block.slopeHigh != null) {
-            Spacer(Modifier.height(OuraLabSpace.Gutter))
-            SlopeTile(block.slopeLow, block.slopeHigh, block.weeklySlope, block.ciLevel)
-        }
-        if (!empty && (block.type == "line" || block.type == "columns")) {
-            Spacer(Modifier.height(OuraLabSpace.Gutter))
-            NightsTile(shown.index.ifEmpty { shown.balance })
-        }
-        if (!empty && block.type == "scatter") {
-            Spacer(Modifier.height(OuraLabSpace.Gutter))
-            ReadingsTile(shown.kg)
-        }
-        if (!empty && block.type == "bars" && forestShown.isNotEmpty()) {
-            val flat = forestShown.flatMap { it.second }
-            val focus = flat.getOrNull(readout ?: 0) ?: flat.first()
-            Spacer(Modifier.height(OuraLabSpace.Gutter))
-            ForestFocusTile(focus)
-        }
-        if (!empty && block.type == "heatmap" && lagPair != null) {
-            Spacer(Modifier.height(OuraLabSpace.Gutter))
-            LagPairTile(lagSlots(block.cells, lagPair.first, lagPair.second))
-            Spacer(Modifier.height(OuraLabSpace.Gutter))
-            LagKeyTile()
-        }
-        val shares = if (!empty && !low && block.type == "stacked") {
-            rangeShares(block.series, block.total, block.rampOrder)
-        } else {
-            null
-        }
-        if (shares != null) {
-            Spacer(Modifier.height(OuraLabSpace.Gutter))
-            RangeShareTile(shares)
-        }
-        if (!empty && block.type == "stacked") {
-            Spacer(Modifier.height(OuraLabSpace.Gutter))
-            BandLinesTile(orderSeries(shown.series, shown.rampOrder))
-            Spacer(Modifier.height(OuraLabSpace.Gutter))
-            NightsTile(stackedPresence(shown))
-        }
-        Spacer(Modifier.height(OuraLabSpace.M))
-        BasicText(
-            detailNote(hero, block),
-            style = type.annotation.copy(color = colors.ink2, fontStyle = FontStyle.Italic),
-        )
-        Spacer(Modifier.height(OuraLabSpace.SectionGap))
+        if (!pane) StatusBarScrim(Modifier.align(Alignment.TopStart))
     }
 }
 

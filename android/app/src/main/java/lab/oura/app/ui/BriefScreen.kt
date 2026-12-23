@@ -70,7 +70,10 @@ fun BriefScreenThemed(
     val canvas = trayCanvas(widthDp)
     val size = OuraLabSizeClass.fromWidth(widthDp.toFloat())
     OuraTheme(dark = dark, typeBase = size.typeBase, reducedMotion = reducedMotion) {
-        BriefTray(snapshot = snapshot, canvas = canvas, selection = selection, onOpenDetail = onOpenDetail)
+        Box(Modifier.fillMaxSize()) {
+            BriefTray(snapshot = snapshot, canvas = canvas, selection = selection, onOpenDetail = onOpenDetail)
+            StatusBarScrim(Modifier.align(Alignment.TopStart))
+        }
     }
 }
 
@@ -94,19 +97,23 @@ private fun BriefTray(
     BoxWithConstraints(Modifier.fillMaxSize().testTag("tray")) {
         val pane = BriefGeometry.landscapePane(maxWidth.value, maxHeight.value)
         val tiles = placed.map { if (it.role == "detail") pane else it }
-        BasicText(
-            text = kicker,
-            style = LocalOuraType.current.caption.copy(color = LocalOuraPalette.current.ink3),
-            modifier = Modifier.offset(kickerBox.x.trayDp(), kickerBox.y.trayDp()).width(kickerBox.w.trayDp()),
-        )
-        VerdictTitle(
-            text = snapshot.verdict.line,
-            styles = titleStyles(canvas),
-            modifier = Modifier
-                .offset(titleBox.x.trayDp(), titleBox.y.trayDp())
-                .width(titleBox.w.trayDp())
-                .height(titleBox.h.trayDp()),
-        )
+        val header: @Composable () -> Unit = {
+            BasicText(
+                text = kicker,
+                style = LocalOuraType.current.caption.copy(color = LocalOuraPalette.current.ink3),
+                modifier = Modifier.offset(kickerBox.x.trayDp(), kickerBox.y.trayDp()).width(kickerBox.w.trayDp()),
+            )
+            VerdictTitle(
+                text = snapshot.verdict.line,
+                styles = titleStyles(canvas),
+                modifier = Modifier
+                    .offset(titleBox.x.trayDp(), titleBox.y.trayDp())
+                    .width(titleBox.w.trayDp())
+                    .height(titleBox.h.trayDp()),
+            )
+        }
+        val headerScrolls = canvas == TrayCanvas.LANDSCAPE && !snapshot.meta.quiet
+        if (!headerScrolls) header()
         if (snapshot.meta.quiet) {
             val well = tiles.firstOrNull() ?: quietWell(canvas)
             RakedEmpty(
@@ -127,6 +134,7 @@ private fun BriefTray(
             val extra = (snapshot.blocks.size - 3).coerceAtLeast(0)
             Box(Modifier.width(466.trayDp()).fillMaxHeight().verticalScroll(trayScroll)) {
                 Box(Modifier.fillMaxWidth().height((704 + extra * 217).trayDp())) {
+                    header()
                     tiles.forEachIndexed { index, slot ->
                         if (slot.role == "detail") return@forEachIndexed
                         placeTrayTile(snapshot, canvas, slot, snapshot.blocks.getOrNull(index), index, selection, onOpenDetail)
