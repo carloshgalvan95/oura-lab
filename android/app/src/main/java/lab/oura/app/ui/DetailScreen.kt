@@ -42,6 +42,8 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
@@ -710,11 +712,37 @@ private fun OutcomePill(options: List<Pair<String, String>>, selected: String, o
 private fun ControlPill(labels: List<String>, selected: String, onSelect: (String) -> Unit) {
     val colors = LocalOuraPalette.current
     val type = LocalOuraType.current
+    val scroll = rememberScrollState()
     Row(
         Modifier
             .clip(RoundedCornerShape(OuraLabRadius.Full))
             .background(colors.sunken)
-            .horizontalScroll(rememberScrollState())
+            .drawWithContent {
+                drawContent()
+                val fade = OuraLabSpace.L.toPx()
+                if (scroll.canScrollForward) {
+                    drawRect(
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, colors.sunken),
+                            startX = size.width - fade,
+                            endX = size.width,
+                        ),
+                        topLeft = Offset(size.width - fade, 0f),
+                        size = Size(fade, size.height),
+                    )
+                }
+                if (scroll.canScrollBackward) {
+                    drawRect(
+                        Brush.horizontalGradient(
+                            listOf(colors.sunken, Color.Transparent),
+                            startX = 0f,
+                            endX = fade,
+                        ),
+                        size = Size(fade, size.height),
+                    )
+                }
+            }
+            .horizontalScroll(scroll)
             .padding(OuraLabSpace.Xs)
             .testTag("detail-range"),
         horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S2xs),
