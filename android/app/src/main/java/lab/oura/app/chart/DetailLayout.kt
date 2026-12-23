@@ -339,11 +339,24 @@ data class SlopeMark(
 fun detailLabelGap(): Float = OuraLabSpace.S.value
 
 /** Height of the forest rows plus the axis line, without the tile padding. */
-fun forestContentHeight(headings: Int, rows: Int): Float = headings * 18f + rows * 24f + 20f
+fun forestContentHeight(headings: Int, rows: Int, extra: Float = 0f): Float =
+    headings * 18f + rows * 24f + extra + 20f
 
 /** Tile height that hugs [forestContentHeight] plus the tile padding on both sides. */
-fun forestTileHeight(headings: Int, rows: Int): Float =
-    forestContentHeight(headings, rows) + OuraLabSpace.TilePadding.value * 2f
+fun forestTileHeight(headings: Int, rows: Int, extra: Float = 0f): Float =
+    forestContentHeight(headings, rows, extra) + OuraLabSpace.TilePadding.value * 2f
+
+/** Height a row gains when its label wraps: the lines it needs beyond the 24 dp row. */
+fun forestRowExtra(lines: Int, lineHeight: Float): Float = (lines * lineHeight - 24f).coerceAtLeast(0f)
+
+/** One entry per outcome that has a name to show: the key the rows carry, then the label. */
+fun forestOutcomeOptions(groups: List<Pair<String, List<lab.oura.app.snapshot.ForestTest>>>): List<Pair<String, String>> =
+    groups.map { (outcome, rows) -> outcome to forestOutcomeLabel(rows, outcome) }
+        .filter { it.second.isNotBlank() }
+        .distinctBy { it.second }
+
+/** A choice of one outcome only exists when there are at least two to choose between. */
+fun showsOutcomePill(options: List<Pair<String, String>>): Boolean = options.size >= 2
 
 /** How much of a tile is unused once the content and padding are placed. */
 fun tileSlack(tileHeight: Float, contentHeight: Float, padding: Float): Float =
@@ -602,10 +615,10 @@ fun slopeNote(anchored: Boolean, level: Float?): String {
 }
 
 fun forestExposureLabel(row: lab.oura.app.snapshot.ForestTest): String =
-    row.exposureLabel.ifBlank { row.exposure }
+    featureLabel(row.exposureLabel.ifBlank { row.exposure })
 
 fun forestOutcomeLabel(rows: List<lab.oura.app.snapshot.ForestTest>, outcome: String): String =
-    rows.firstOrNull()?.outcomeLabel?.ifBlank { outcome } ?: outcome
+    featureLabel(rows.firstOrNull()?.outcomeLabel?.ifBlank { outcome } ?: outcome)
 
 /** Ramp order is bottom to top. Names that are absent keep their array position after it. */
 fun orderSeries(series: List<lab.oura.app.snapshot.StackedSeries>, ramp: List<String>): List<lab.oura.app.snapshot.StackedSeries> {
