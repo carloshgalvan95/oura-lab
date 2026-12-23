@@ -1,6 +1,6 @@
 # Backend handlers
 
-This describes the code in `src/oura_lab/backend/` and the stack in `infra/`. The handlers are the cloud backend of [ADR 0012](adr/0012-phase-7-aws-backend.md) as plain Python behind ports. `src/oura_lab/backend/aws/` holds the boto3 adapters and the Lambda entrypoints, and `infra/` holds the CDK app that declares the resources. **Nothing is deployed.** No test touches the network, no credential is read, and synthesizing the stack needs no AWS account. Creating anything in AWS needs my explicit approval.
+This describes the code in `src/oura_lab/backend/` and the stack in `infra/`. The handlers are the cloud backend of [ADR 0012](adr/0012-phase-7-aws-backend.md) as plain Python behind ports. `src/oura_lab/backend/aws/` holds the boto3 adapters and the Lambda entrypoints, and `infra/` holds the CDK app that declares the resources. The `dev` stack (synthetic data) and the `prod` stack are deployed through the manual GitHub Actions deploy workflow with OIDC, and the Android app can run against the live read-only API. No test touches the network, no credential is read, and synthesizing the stack needs no AWS account. Deploying is done only by that workflow, and a change to what exists in AWS needs my explicit approval. No host, endpoint, account id, or resource name is written in this repository.
 
 The ADRs are still Proposed. If a decision changes, for example the token store, only the adapter behind one port changes.
 
@@ -178,7 +178,7 @@ uv run npx --yes aws-cdk@2.1151.0 synth -c env=prod --quiet
 
 The stack outputs are `ApiEndpoint`, `UserPoolId`, `UserPoolClientId`, `CognitoDomain`, `DataBucketName`, `TableName`, and `SyncFunctionName`. The app opens `{CognitoDomain}/oauth2/authorize` with an S256 challenge and exchanges the code at `{CognitoDomain}/oauth2/token`.
 
-`cdk deploy`, `bootstrap`, and a live `diff` are not part of this step.
+Deployment is done by the workflow in the section below, not by running `cdk deploy` from a workstation.
 
 Reserved concurrency on `sync` is optional. `EnvironmentConfig.sync_reserved_concurrency` is `None` for `dev` and `prod`, so the template has no `ReservedConcurrentExecutions`. An account with the default Lambda quota of 10 concurrent executions cannot reserve any, because Lambda keeps 10 unreserved. Set the field to 1 once the account quota is above 10. Without it, the single-writer guarantee rests on the DynamoDB lease, and the other caps stay in place: the Scheduler has `maximum_retry_attempts=0`, `SyncInvocationsAlarm` watches daily invocations, and the budget action still attaches the deny policy to the sync role.
 
@@ -229,4 +229,4 @@ The `infra` job in `ci.yml` runs the cloud literal check, the template tests, a 
 
 ## Next steps
 
-Step 7f-2 is the first `dev` deploy: the OIDC provider and role, the Oura app secret, and the schedule users. The deploy workflow is enabled for `dev` and `prod`. Step 7g is the first `prod` deploy, gated by the reviewers of the `prod` environment.
+The `dev` and `prod` stacks are deployed (steps 7f-2 and the `prod` deploy), always through the workflow, with the `prod` environment gated by its required reviewers. Step 7g, the release, is pending, and phase 7 stays open.

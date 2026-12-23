@@ -97,7 +97,7 @@ internal fun lagBodyHeight(model: LagMapLayout): Float {
 
 fun lagLabel(id: String, outcomes: Boolean): String {
     val table = if (outcomes) OUTCOMES else PREDICTORS
-    return table[id] ?: id.replace("_", " ").replaceFirstChar { it.uppercase() }
+    return table[id] ?: featureLabel(id)
 }
 
 /** A snapshot label wins. The local table is the fallback. */

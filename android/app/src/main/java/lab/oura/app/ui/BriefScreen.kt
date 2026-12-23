@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -38,6 +39,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.testTag
 import java.time.LocalDate
@@ -46,6 +48,7 @@ import lab.oura.app.chart.ColumnsFootprint
 import lab.oura.app.chart.HeaderSignalChip
 import lab.oura.app.chart.TileOrigin
 import lab.oura.app.chart.detailReady
+import lab.oura.app.chart.featureLabel
 import lab.oura.app.chart.formatMark
 import lab.oura.app.snapshot.ChartBlock
 import lab.oura.app.snapshot.Snapshot
@@ -62,47 +65,61 @@ fun BriefScreenThemed(
     dark: Boolean,
     reducedMotion: Boolean,
     onOpenDetail: (String, TileOrigin) -> Unit = { _, _ -> },
+    selection: PaneSelection = rememberPaneSelection(snapshot.blocks.firstOrNull()?.id.orEmpty()),
 ) {
     val canvas = trayCanvas(widthDp)
     val size = OuraLabSizeClass.fromWidth(widthDp.toFloat())
     OuraTheme(dark = dark, typeBase = size.typeBase, reducedMotion = reducedMotion) {
-        BriefTray(snapshot = snapshot, canvas = canvas, onOpenDetail = onOpenDetail)
+        Box(Modifier.fillMaxSize()) {
+            BriefTray(snapshot = snapshot, canvas = canvas, selection = selection, onOpenDetail = onOpenDetail)
+            StatusBarScrim(Modifier.align(Alignment.TopStart))
+        }
     }
 }
 
 @Composable
-private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas, onOpenDetail: (String, TileOrigin) -> Unit) {
+private fun BriefTray(
+    snapshot: Snapshot,
+    canvas: TrayCanvas,
+    selection: PaneSelection,
+    onOpenDetail: (String, TileOrigin) -> Unit,
+) {
     val heroId = snapshot.blocks.firstOrNull()?.id.orEmpty()
-    var selectedId by rememberSaveable { mutableStateOf(heroId) }
+    val selectedId = selection.selectedId
     if (canvas == TrayCanvas.LANDSCAPE) {
-        BackHandler(enabled = selectedId.isNotEmpty() && selectedId != heroId) { selectedId = heroId }
+        BackHandler(enabled = selection.backTarget != null) { selection.back() }
     }
     val earlyPhone = canvas == TrayCanvas.PHONE && snapshot.blocks.firstOrNull()?.early == true
-    val tiles = placedTiles(canvas, snapshot.blocks.size, earlyPhone && !snapshot.meta.quiet)
+    val placed = placedTiles(canvas, snapshot.blocks.size, earlyPhone && !snapshot.meta.quiet)
     val kicker = if (snapshot.meta.quiet || !earlyPhone) kickerLine(snapshot) else "Signals"
     val kickerBox = kickerBox(canvas)
     val titleBox = titleBox(canvas)
-    Box(Modifier.fillMaxSize().testTag("tray")) {
-        BasicText(
-            text = kicker,
-            style = LocalOuraType.current.caption.copy(color = LocalOuraPalette.current.ink3),
-            modifier = Modifier.offset(kickerBox.x.trayDp(), kickerBox.y.trayDp()).width(kickerBox.w.trayDp()),
-        )
-        BasicText(
-            text = snapshot.verdict.line,
-            style = titleStyle(canvas),
-            maxLines = 3,
-            modifier = Modifier
-                .offset(titleBox.x.trayDp(), titleBox.y.trayDp())
-                .width(titleBox.w.trayDp())
-                .height(titleBox.h.trayDp()),
-        )
+    BoxWithConstraints(Modifier.fillMaxSize().testTag("tray")) {
+        val pane = BriefGeometry.landscapePane(maxWidth.value, maxHeight.value)
+        val tiles = placed.map { if (it.role == "detail") pane else it }
+        val header: @Composable () -> Unit = {
+            BasicText(
+                text = kicker,
+                style = LocalOuraType.current.caption.copy(color = LocalOuraPalette.current.ink3),
+                modifier = Modifier.offset(kickerBox.x.trayDp(), kickerBox.y.trayDp()).width(kickerBox.w.trayDp()),
+            )
+            VerdictTitle(
+                text = snapshot.verdict.line,
+                styles = titleStyles(canvas),
+                modifier = Modifier
+                    .offset(titleBox.x.trayDp(), titleBox.y.trayDp())
+                    .width(titleBox.w.trayDp())
+                    .height(titleBox.h.trayDp()),
+            )
+        }
+        val headerScrolls = canvas == TrayCanvas.LANDSCAPE && !snapshot.meta.quiet
+        if (!headerScrolls) header()
         if (snapshot.meta.quiet) {
             val well = tiles.firstOrNull() ?: quietWell(canvas)
             RakedEmpty(
                 Modifier.offset(well.x.trayDp(), well.y.trayDp()).size(well.w.trayDp(), well.h.trayDp()),
             )
-            return@Box
+            return@BoxWithConstraints
         }
         if (earlyPhone) {
             EarlyChip(
@@ -117,11 +134,10 @@ private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas, onOpenDetail: (Str
             val extra = (snapshot.blocks.size - 3).coerceAtLeast(0)
             Box(Modifier.width(466.trayDp()).fillMaxHeight().verticalScroll(trayScroll)) {
                 Box(Modifier.fillMaxWidth().height((704 + extra * 217).trayDp())) {
+                    header()
                     tiles.forEachIndexed { index, slot ->
                         if (slot.role == "detail") return@forEachIndexed
-                        placeTrayTile(snapshot, canvas, slot, snapshot.blocks.getOrNull(index), index, selectedId, onOpenDetail) {
-                            selectedId = it
-                        }
+                        placeTrayTile(snapshot, canvas, slot, snapshot.blocks.getOrNull(index), index, selection, onOpenDetail)
                     }
                     snapshot.blocks.drop(3).forEachIndexed { index, block ->
                         val y = 720 + index * 217
@@ -131,17 +147,15 @@ private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas, onOpenDetail: (Str
                             TraySlot("cell", 24, y, 418, 201),
                             block,
                             index + 4,
-                            selectedId,
+                            selection,
                             onOpenDetail,
-                        ) { selectedId = it }
+                        )
                     }
                 }
             }
             tiles.forEachIndexed { index, slot ->
                 if (slot.role != "detail") return@forEachIndexed
-                placeTrayTile(snapshot, canvas, slot, snapshot.blocks.getOrNull(index), index, selectedId, onOpenDetail) {
-                    selectedId = it
-                }
+                placeTrayTile(snapshot, canvas, slot, snapshot.blocks.getOrNull(index), index, selection, onOpenDetail)
             }
         }
         if (canvas != TrayCanvas.LANDSCAPE) tiles.forEachIndexed { index, slot ->
@@ -159,16 +173,11 @@ private fun BriefTray(snapshot: Snapshot, canvas: TrayCanvas, onOpenDetail: (Str
                     }
                     .pointerInput(ready.id, canvas, selectedId) {
                         detectTapGestures {
-                            if (canvas == TrayCanvas.LANDSCAPE) {
-                                if (ready.id != selectedId) selectedId = ready.id
-                            } else {
-                                onOpenDetail(ready.id, from)
-                            }
+                            onOpenDetail(ready.id, from)
                         }
                     }
             } ?: Modifier
             when {
-                slot.role == "detail" -> LandscapePane(snapshot, selectedId, { selectedId = heroId }, frame)
                 canvas == TrayCanvas.PORTRAIT && slot.role == "hero" -> PortraitHero(block, frame.then(open))
                 else -> Tile(
                     block,
@@ -204,10 +213,10 @@ private fun placeTrayTile(
     slot: TraySlot,
     block: ChartBlock?,
     index: Int,
-    selectedId: String,
+    selection: PaneSelection,
     onOpenDetail: (String, TileOrigin) -> Unit,
-    onSelect: (String) -> Unit,
 ) {
+    val selectedId = selection.selectedId
     val frame = Modifier
         .offset(slot.x.trayDp(), slot.y.trayDp())
         .size(slot.w.trayDp(), slot.h.trayDp())
@@ -222,7 +231,7 @@ private fun placeTrayTile(
             .pointerInput(ready.id, canvas, selectedId) {
                 detectTapGestures {
                     if (canvas == TrayCanvas.LANDSCAPE) {
-                        if (ready.id != selectedId) onSelect(ready.id)
+                        selection.select(ready.id)
                     } else {
                         onOpenDetail(ready.id, from)
                     }
@@ -230,12 +239,7 @@ private fun placeTrayTile(
             }
     } ?: Modifier
     when {
-        slot.role == "detail" -> LandscapePane(
-            snapshot,
-            selectedId,
-            { onSelect(snapshot.blocks.firstOrNull()?.id.orEmpty()) },
-            frame,
-        )
+        slot.role == "detail" -> LandscapePane(snapshot, selection, slot.w.toFloat(), frame)
         canvas == TrayCanvas.PORTRAIT && slot.role == "hero" -> PortraitHero(block, frame.then(open))
         else -> Tile(
             block,
@@ -250,10 +254,20 @@ private fun placeTrayTile(
     }
 }
 
+/** Largest first. A long verdict steps down the type scale, then shrinks the last token, before it would lose words. */
 @Composable
-private fun titleStyle(canvas: TrayCanvas) = when (canvas) {
-    TrayCanvas.PORTRAIT -> LocalOuraType.current.display.copy(color = LocalOuraPalette.current.ink)
-    else -> LocalOuraType.current.titleScreen.copy(color = LocalOuraPalette.current.ink)
+private fun titleStyles(canvas: TrayCanvas): List<TextStyle> {
+    val type = LocalOuraType.current
+    val ink = LocalOuraPalette.current.ink
+    val tokens = listOf(type.display, type.titleScreen, type.titleSection, type.titleTile)
+    val shrunk = listOf(0.9f, 0.8f, 0.7f).map { factor ->
+        type.titleTile.copy(
+            fontSize = type.titleTile.fontSize * factor,
+            lineHeight = type.titleTile.lineHeight * factor,
+        )
+    }
+    val from = if (canvas == TrayCanvas.PORTRAIT) 0 else 1
+    return (tokens.drop(from) + shrunk).map { it.copy(color = ink) }
 }
 
 private fun kickerBox(canvas: TrayCanvas): TraySlot = when (canvas) {
@@ -342,29 +356,30 @@ internal fun ChartTileFrame(
 @Composable
 private fun LandscapePane(
     snapshot: Snapshot,
-    selectedId: String,
-    onBack: () -> Unit,
+    selection: PaneSelection,
+    paneWidth: Float,
     modifier: Modifier,
 ) {
     val reduced = LocalReducedMotion.current
-    val hero = snapshot.blocks.firstOrNull()
-    val selected = snapshot.blocks.firstOrNull { it.id == selectedId } ?: snapshot.blocks.first()
+    val heroId = snapshot.blocks.firstOrNull()?.id.orEmpty()
+    val backLabel = selection.backTarget?.let { paneBackLabel(it, heroId) }
     if (reduced) {
         DetailScreen(
-            block = selected,
+            block = snapshot.blocks.firstOrNull { it.id == selection.selectedId } ?: snapshot.blocks.first(),
             verdict = snapshot.verdict.line,
             widthDp = 933,
             stale = snapshot.stale,
-            onBack = onBack,
-            backLabel = labelFor(hero?.id.orEmpty()),
+            onBack = { selection.back() },
+            backLabel = backLabel,
             modifier = modifier,
             pane = true,
+            paneWidth = paneWidth,
             generatedAt = snapshot.generatedAt,
         )
     } else {
         val rise = with(androidx.compose.ui.platform.LocalDensity.current) { OuraLabSpace.Xs.roundToPx() }
         AnimatedContent(
-            targetState = selectedId,
+            targetState = selection.selectedId,
             modifier = modifier,
             transitionSpec = {
                 (fadeIn(OuraLabMotion.mistIn()) + slideInVertically { rise }) togetherWith
@@ -378,14 +393,19 @@ private fun LandscapePane(
                 verdict = snapshot.verdict.line,
                 widthDp = 933,
                 stale = snapshot.stale,
-                onBack = onBack,
-                backLabel = labelFor(hero?.id.orEmpty()),
+                onBack = { selection.back() },
+                backLabel = backLabel,
                 pane = true,
+                paneWidth = paneWidth,
                 generatedAt = snapshot.generatedAt,
             )
         }
     }
 }
+
+/** The pane opens on the hero, which is the day's finding. Going back to it reads "Today". */
+internal fun paneBackLabel(previousId: String, heroId: String): String =
+    if (previousId == heroId) "Today" else labelFor(previousId)
 
 @Composable
 private fun PortraitHero(block: ChartBlock?, modifier: Modifier) {
@@ -600,5 +620,5 @@ internal fun labelFor(id: String): String = when (id) {
     "forest" -> "Associations"
     "lagmap" -> "Lags"
     "bands" -> "Bands"
-    else -> id
+    else -> featureLabel(id)
 }

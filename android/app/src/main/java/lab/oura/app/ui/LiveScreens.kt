@@ -237,6 +237,7 @@ fun BoxScope.AccountSheet(
             .background(colors.tile)
             .pointerInput(Unit) { detectTapGestures {} }
             .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(OuraLabSpace.S2xl)
             .testTag("account-sheet"),
         verticalArrangement = Arrangement.spacedBy(OuraLabSpace.S),

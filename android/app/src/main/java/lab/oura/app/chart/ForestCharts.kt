@@ -15,6 +15,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.platform.LocalDensity
 import lab.oura.app.snapshot.ChartBlock
 import lab.oura.app.ui.LocalOuraPalette
 import lab.oura.app.ui.LocalOuraType
@@ -29,15 +32,29 @@ fun ForestChart(block: ChartBlock, modifier: Modifier, footprint: ColumnsFootpri
         val colors = LocalOuraPalette.current
         val type = LocalOuraType.current
         val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current.density
+        val labels = block.tests.map { forestExposureLabel(it) }
+        val fit = fitForestLabels(
+            measurer = measurer,
+            labels = labels,
+            style = type.micro,
+            density = density,
+            minWidth = defaultForestLabelWidth(maxWidth.value),
+            cap = forestLabelCap(maxWidth.value, defaultForestLabelWidth(maxWidth.value)),
+        )
         val model = layoutForest(
-            rows = block.tests.map {
-                ForestInput(it.exposure, it.g, it.ciLow, it.ciHigh, it.n, it.nWith, it.nWithout)
+            rows = block.tests.mapIndexed { index, it ->
+                ForestInput(
+                    labels[index], it.g, it.ciLow, it.ciHigh, it.n, it.nWith, it.nWithout,
+                    labelLines = fit.lines[index],
+                )
             },
             n = block.n,
             earlyFlag = block.early,
             width = maxWidth.value,
             height = maxHeight.value,
             labelLine = type.micro.lineHeight.value,
+            labelWidth = fit.width,
         )
         Canvas(Modifier.fillMaxSize()) {
             drawForest(model, colors, measurer, type.micro, early)
@@ -88,11 +105,31 @@ private fun DrawScope.drawForest(
         } else {
             drawCircle(colors.moss, radius, center)
         }
-        paintForest(measurer, row.exposure, row.label, label)
+        paintForestLabel(measurer, row.exposure, row.label, row.labelLines, label)
         if (row.count.right > row.count.left) paintForest(measurer, row.nText, row.count, strong)
     }
     model.less?.let { paintForest(measurer, it.text, it.box, quiet) }
     model.more?.let { paintForest(measurer, it.text, it.box, quiet) }
+}
+
+private fun DrawScope.paintForestLabel(
+    measurer: TextMeasurer,
+    text: String,
+    box: MarkRect,
+    lines: Int,
+    style: TextStyle,
+) {
+    val room = ((box.right - box.left) * density).toInt().coerceAtLeast(1)
+    val laid = measurer.measure(
+        text,
+        style,
+        overflow = TextOverflow.Ellipsis,
+        maxLines = lines.coerceAtLeast(1),
+        constraints = Constraints(maxWidth = room),
+    )
+    clipRect(box.left * density, box.top * density, box.right * density, box.bottom * density) {
+        drawText(laid, topLeft = Offset(box.left * density, box.top * density))
+    }
 }
 
 private fun DrawScope.paintForest(
