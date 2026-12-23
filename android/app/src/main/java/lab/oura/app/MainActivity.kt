@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +27,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -43,6 +46,10 @@ import lab.oura.app.ui.LiveActions
 import lab.oura.app.ui.LiveStatusScreen
 import lab.oura.app.ui.OuraOverlayTheme
 import lab.oura.app.ui.OuraTheme
+import lab.oura.app.ui.PaneSelection
+import lab.oura.app.ui.TrayCanvas
+import lab.oura.app.ui.rememberPaneSelection
+import lab.oura.app.ui.trayCanvas
 import lab.oura.app.ui.applySystemBars
 import lab.oura.design.OuraLabMotion
 import lab.oura.design.OuraLabSizeClass
@@ -150,6 +157,9 @@ private fun BriefHost(snapshot: Snapshot, account: (@Composable BoxScope.() -> U
         else -> measured.coerceAtLeast(840)
     }
     val nav = rememberNavController()
+    val heroId = current.blocks.firstOrNull()?.id.orEmpty()
+    val selection = rememberPaneSelection(heroId)
+    val expanded = trayCanvas(width) == TrayCanvas.LANDSCAPE
     var origin by remember { mutableStateOf<TileOrigin?>(null) }
     val open = if (reduced) OuraLabMotion.reduced<Float>() else OuraLabMotion.inkBloom(false)
     val close = if (reduced) OuraLabMotion.reduced<Float>() else OuraLabMotion.bloomClose()
@@ -161,6 +171,7 @@ private fun BriefHost(snapshot: Snapshot, account: (@Composable BoxScope.() -> U
                     widthDp = width,
                     dark = false,
                     reducedMotion = reduced,
+                    selection = selection,
                     onOpenDetail = { id, from ->
                         origin = from
                         nav.navigate("detail/$id")
@@ -189,6 +200,7 @@ private fun BriefHost(snapshot: Snapshot, account: (@Composable BoxScope.() -> U
             popExitTransition = { fadeOut(close) },
         ) { entry ->
             val id = entry.arguments?.getString("blockId").orEmpty()
+            if (expanded) return@composable
             val block = current.blocks.firstOrNull { it.id == id } ?: return@composable
             val size = OuraLabSizeClass.fromWidth(width.toFloat())
             OuraTheme(dark = false, typeBase = size.typeBase, reducedMotion = reduced) {
@@ -203,6 +215,38 @@ private fun BriefHost(snapshot: Snapshot, account: (@Composable BoxScope.() -> U
                     generatedAt = current.generatedAt,
                 )
             }
+        }
+    }
+
+    KeepDetailAcrossLayouts(nav, selection, heroId, expanded)
+}
+
+/**
+ * The expanded layout shows a detail in its pane, the others push a screen. When the window moves
+ * between them, for example on a rotation, the open detail follows instead of falling back to the
+ * brief.
+ */
+@Composable
+private fun KeepDetailAcrossLayouts(
+    nav: NavHostController,
+    selection: PaneSelection,
+    heroId: String,
+    expanded: Boolean,
+) {
+    var wasExpanded by rememberSaveable { mutableStateOf(expanded) }
+    LaunchedEffect(expanded) {
+        if (expanded == wasExpanded) return@LaunchedEffect
+        wasExpanded = expanded
+        if (expanded) {
+            val open = nav.currentBackStackEntry?.arguments?.getString("blockId")
+            selection.reset(heroId)
+            if (open != null) {
+                selection.select(open)
+                nav.popBackStack()
+            }
+        } else {
+            val id = selection.selectedId
+            if (id.isNotEmpty() && id != heroId) nav.navigate("detail/$id")
         }
     }
 }
