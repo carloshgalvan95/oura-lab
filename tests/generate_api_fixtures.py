@@ -494,6 +494,125 @@ def _regime(values: list[float | None]) -> dict[str, object] | None:
     return {"dir": direction, "i": present_at[onset]}
 
 
+def _association_row(
+    exposure: str,
+    outcome: str,
+    n_with: int,
+    n_without: int,
+    g: float,
+    low: float,
+    high: float,
+    *,
+    label: str | None = None,
+) -> dict[str, object]:
+    row: dict[str, object] = {
+        "exposure": exposure,
+        "outcome": outcome,
+        "n_with": n_with,
+        "n_without": n_without,
+        "n": n_with + n_without,
+        "g": g,
+        "ci_low": low,
+        "ci_high": high,
+        "p": 0.12,
+        "q": 0.24,
+        "early": n_with < 5 or n_without < 5,
+    }
+    if label is not None:
+        row["exposure_label"] = label
+    return row
+
+
+def _associations_snapshot(
+    tests: list[dict[str, object]], *, verdict: str, caption: str
+) -> dict[str, object]:
+    """Return the normal snapshot with its forest block swapped for [tests]."""
+    snapshot = _snapshot(quiet=False, stale=False, count=28, early=False)
+    verdict_block = snapshot["verdict"]
+    assert isinstance(verdict_block, dict)
+    verdict_block["line"] = verdict
+    blocks = snapshot["blocks"]
+    assert isinstance(blocks, list)
+    for block in blocks:
+        if isinstance(block, dict) and block["id"] == "forest":
+            block["tests"] = tests
+            block["title"] = "Associations"
+            block["caption"] = caption
+            block["ci_level"] = FOREST_CI_LEVEL
+    return snapshot
+
+
+def _associations_long() -> dict[str, object]:
+    """Long exposure names and machine outcome keys, as a live snapshot can send them."""
+    tests = [
+        _association_row(
+            "Late or long nap", "lat_min", 9, 13, 0.46, 0.1, 0.8, label="Late or long nap"
+        ),
+        _association_row(
+            "Steps above your median",
+            "lat_min",
+            12,
+            10,
+            -0.31,
+            -0.7,
+            0.08,
+            label="Steps above your median",
+        ),
+        _association_row("Any nap", "stress_high_min", 11, 11, 0.22, -0.2, 0.6, label="Any nap"),
+        _association_row(
+            "Habit A late in the day",
+            "stress_high_min",
+            7,
+            15,
+            0.52,
+            0.05,
+            1.0,
+            label="Habit A late in the day",
+        ),
+        _association_row("Habit B", "rhr_min", 8, 14, -0.18, -0.6, 0.3, label="Habit B"),
+        _association_row(
+            "Late or long nap", "night_h", 9, 13, -0.27, -0.7, 0.15, label="Late or long nap"
+        ),
+        _association_row("Any nap", "hrv", 11, 11, 0.12, -0.3, 0.5, label="Any nap"),
+        _association_row(
+            "Steps above your median",
+            "temp",
+            12,
+            10,
+            0.05,
+            -0.35,
+            0.45,
+            label="Steps above your median",
+        ),
+        _association_row("Habit B", "readiness", 8, 14, 0.3, -0.1, 0.7, label="Habit B"),
+    ]
+    return _associations_snapshot(
+        tests,
+        verdict=(
+            "Synthetic index moved with the band this week, and the weekly pattern held "
+            "steady across most nights without a clear break."
+        ),
+        caption=(
+            "Observed associations between daily exposures and outcomes over the last "
+            "28 days. Early signal, an association and not a cause."
+        ),
+    )
+
+
+def _associations_unusual() -> dict[str, object]:
+    """Rows with no outcome name and no exposure label, plus one named outcome."""
+    tests = [
+        _association_row("habit-a", "", 9, 13, 0.4, 0.1, 0.7),
+        _association_row("", "", 12, 10, -0.3, -0.7, 0.1),
+        _association_row("habit-b", "lat_min", 8, 14, 0.2, -0.2, 0.6),
+    ]
+    return _associations_snapshot(
+        tests,
+        verdict="Synthetic index moved with the band.",
+        caption="Observed associations between daily exposures and outcomes.",
+    )
+
+
 def _habit_label(exposure: str) -> str:
     letter = exposure.removeprefix("habit-")
     return f"Habit {letter.upper()}"
@@ -710,6 +829,8 @@ def fixtures() -> dict[str, object]:
         "empty_block.json": empty,
         "chart_short.json": _snapshot(quiet=False, stale=False, count=4, early=True),
         "detail_gaps.json": _gaps(),
+        "associations_long.json": _associations_long(),
+        "associations_unusual.json": _associations_unusual(),
         "chart_forest_one.json": {
             "schema_version": "1",
             "stale": False,
