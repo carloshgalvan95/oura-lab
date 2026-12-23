@@ -14,7 +14,7 @@ Only the latest snapshot and the app session. Android keeps the snapshot in app-
 
 ## Fixtures
 
-`tests/fixtures/api/` holds synthetic payloads from `tests/generate_api_fixtures.py`, seed 20261201. They are not a personal series. `detail_derived.json`, `detail_derived_early.json`, `detail_long_90.json`, and `detail_sparse.json` carry the optional detail keys. The other files in that directory do not.
+`tests/fixtures/api/` holds synthetic payloads from `tests/generate_api_fixtures.py`, seed 20261201. They are not a personal series. `detail_derived.json`, `detail_derived_early.json`, `detail_long_90.json`, and `detail_sparse.json` carry the optional detail keys. `associations_long.json` and `associations_unusual.json` carry long outcome and exposure labels, outcome keys without a label, and blank labels, to exercise the Android layout. The other files in that directory do not.
 
 ## Optional detail keys
 
