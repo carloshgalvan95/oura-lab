@@ -11,7 +11,7 @@ from tests.backend.backend_support import USER_A, USER_B
 
 from oura_lab.backend import keys
 from oura_lab.backend.aws.dynamodb_table import DynamoUserTable
-from oura_lab.backend.ports import OAuthState, UserRecord
+from oura_lab.backend.ports import ConsentRecord, OAuthState, UserRecord
 
 TABLE = "synthetic-table"
 STATE = "s" * 43
@@ -108,6 +108,25 @@ def test_get_consent_reads_version_scopes_and_time(
         ("daily", "heartrate"),
         1_800_000_000,
     )
+
+
+def test_put_consent_writes_the_consent_item(stubbed: tuple[DynamoUserTable, Stubber]) -> None:
+    """The record is one item under the caller's partition, with a list of scopes."""
+    table, stubber = stubbed
+    stubber.add_response(
+        "put_item",
+        {},
+        {
+            "TableName": TABLE,
+            "Item": {
+                **_key(f"USER#{USER_A}", "CONSENT"),
+                "text_version": {"S": "2026-12"},
+                "scopes": {"L": [{"S": "daily"}, {"S": "heartrate"}]},
+                "accepted_at": {"N": "1800000000"},
+            },
+        },
+    )
+    table.put_consent(USER_A, ConsentRecord("2026-12", ("daily", "heartrate"), 1_800_000_000))
 
 
 def test_mark_connected_creates_or_updates_the_profile(

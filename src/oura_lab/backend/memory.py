@@ -165,7 +165,7 @@ class MemoryUserTable:
         return item if isinstance(item, ConsentRecord) else None
 
     def put_consent(self, sub: Sub, record: ConsentRecord) -> None:
-        """Seed a consent record. No handler calls this: there is no consent endpoint."""
+        """Store the consent record, replacing any earlier one."""
         self._items[(keys.user_pk(sub), keys.CONSENT_SK)] = record
 
     def put_user(self, sub: Sub, record: UserRecord) -> None:

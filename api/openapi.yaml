@@ -97,6 +97,63 @@ paths:
               example:
                 schema_version: "1"
                 error: unauthorized
+    post:
+      operationId: recordConsent
+      summary: Record that the caller accepted the consent text now in force.
+      description: >
+        The body names the consent text version the client showed. The server
+        records consent for its configured text version and its configured
+        scopes, never for values sent by the caller. A version that is not the
+        one in force is rejected. Repeating the request for the same version
+        changes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/consent-request.schema.json
+            example:
+              text_version: "2024-01"
+      responses:
+        "200":
+          description: Consent is recorded for the current version and scopes.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/consent.schema.json
+              example:
+                schema_version: "1"
+                consented: true
+                text_version: "2024-01"
+                scopes:
+                  - daily
+        "400":
+          description: The body is not a JSON object with a text_version string.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/error.schema.json
+              example:
+                schema_version: "1"
+                error: invalid_request
+        "401":
+          description: The bearer token is missing or rejected.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/error.schema.json
+              example:
+                schema_version: "1"
+                error: unauthorized
+        "409":
+          description: The text_version is not the version now in force.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/error.schema.json
+              example:
+                schema_version: "1"
+                error: consent_version_mismatch
   /v1/oura/connect:
     post:
       operationId: startOuraConnect

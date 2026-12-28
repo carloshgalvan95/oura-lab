@@ -123,6 +123,7 @@ def test_openapi_examples_and_shape() -> None:
         "./schemas/snapshot.schema.json": _validator("snapshot.schema.json"),
         "./schemas/status.schema.json": _validator("status.schema.json"),
         "./schemas/consent.schema.json": _validator("consent.schema.json"),
+        "./schemas/consent-request.schema.json": _validator("consent-request.schema.json"),
         "./schemas/connect.schema.json": _validator("connect.schema.json"),
         "./schemas/ack.schema.json": _validator("ack.schema.json"),
         "./schemas/error.schema.json": _validator("error.schema.json"),
@@ -135,6 +136,10 @@ def test_openapi_examples_and_shape() -> None:
             for param in operation.get("parameters", []):
                 assert isinstance(param, dict)
                 assert str(param.get("name", "")).casefold() not in USER_ID_NAMES
+            request_body = operation.get("requestBody")
+            if request_body is not None:
+                content = request_body["content"]["application/json"]
+                by_ref[content["schema"]["$ref"]].validate(content["example"])
             for response in operation["responses"].values():
                 content = response["content"]["application/json"]
                 validator = by_ref[content["schema"]["$ref"]]

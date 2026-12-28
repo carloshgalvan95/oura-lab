@@ -123,7 +123,7 @@ def test_mfa_is_a_parameter(mode: str, expected: str) -> None:
 
 @pytest.mark.parametrize("env", ENVS)
 def test_http_api_routes_and_authorizers(env: str) -> None:
-    """The seven client routes use the JWT authorizer, the callback has none, and no CORS."""
+    """The eight client routes use the JWT authorizer, the callback has none, and no CORS."""
     doc = template(env=env)
     api = checks.one(doc, "AWS::ApiGatewayV2::Api")
     assert api["ProtocolType"] == "HTTP"
@@ -137,6 +137,7 @@ def test_http_api_routes_and_authorizers(env: str) -> None:
         "GET /v1/status": "JWT",
         "GET /v1/me/consent": "JWT",
         "GET /v1/blocks/{id}": "JWT",
+        "POST /v1/me/consent": "JWT",
         "POST /v1/oura/connect": "JWT",
         "POST /v1/me/disconnect": "JWT",
         "DELETE /v1/me/data": "JWT",

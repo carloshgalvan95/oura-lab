@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "required": ["text_version"],
+  "properties": {
+    "text_version": {"type": "string", "minLength": 1}
+  },
+  "unevaluatedProperties": true
+}
