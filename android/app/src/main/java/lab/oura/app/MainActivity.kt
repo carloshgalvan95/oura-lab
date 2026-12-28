@@ -121,6 +121,7 @@ private fun LiveHost(controller: LiveController) {
             disconnectOura = controller::disconnectOura,
             deleteMyData = controller::deleteMyData,
             signOut = controller::signOut,
+            acceptConsent = controller::acceptConsent,
         )
     }
     val measured = LocalConfiguration.current.screenWidthDp

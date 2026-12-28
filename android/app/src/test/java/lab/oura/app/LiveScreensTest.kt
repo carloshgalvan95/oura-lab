@@ -43,6 +43,7 @@ class LiveScreensTest {
         disconnectOura = { calls += "disconnect" },
         deleteMyData = { calls += "delete" },
         signOut = { calls += "signOut" },
+        acceptConsent = { calls += "acceptConsent" },
     )
 
     private fun status(state: LiveState, busy: Boolean = false) = compose.setContent {
@@ -74,11 +75,18 @@ class LiveScreensTest {
     }
 
     @Test
-    fun consentNeededOffersNoConnect() {
+    fun consentNeededOffersAgreeAndNoConnect() {
         status(LiveState.ConsentNeeded())
         compose.onNodeWithTag("live-consent").assertIsDisplayed()
-        compose.onNodeWithTag("refresh").assertIsDisplayed()
         assertEquals(0, compose.onAllNodesWithTag("connect-oura").fetchSemanticsNodes().size)
+        compose.onNodeWithTag("consent-accept").performClick()
+        assertEquals(listOf("acceptConsent"), calls)
+    }
+
+    @Test
+    fun consentAgreeIsDisabledWhileBusy() {
+        status(LiveState.ConsentNeeded(), busy = true)
+        compose.onNodeWithTag("consent-accept").assertIsNotEnabled()
     }
 
     @Test

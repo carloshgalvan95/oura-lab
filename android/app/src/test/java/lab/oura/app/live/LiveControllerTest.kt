@@ -203,6 +203,54 @@ class LiveControllerTest {
     }
 
     @Test
+    fun agreeingRecordsTheBundledVersionAndOnlyThenOffersConnect() {
+        signedIn()
+        var consented = false
+        routes["GET /v1/snapshot/latest"] = {
+            if (consented) reply(404, """{"schema_version":"1","error":"not_found"}""") else reply(403)
+        }
+        routes["GET /v1/status"] = { reply(200, statusBody.format("true")) }
+        routes["POST /v1/me/consent"] = {
+            consented = true
+            reply(200, """{"schema_version":"1","consented":true,"text_version":"v1","scopes":["daily"]}""")
+        }
+
+        controller.start()
+        assertTrue(controller.state is LiveState.ConsentNeeded)
+        controller.acceptConsent()
+
+        assertEquals(LiveState.NeedsOura(needsReauth = true), controller.state)
+        val request = seen.single { it.url.endsWith("/v1/me/consent") }
+        assertEquals("""{"text_version":"${ConsentText.VERSION}"}""", request.body)
+        assertEquals("application/json", request.headers["Content-Type"])
+        assertTrue(opened.isEmpty())
+    }
+
+    @Test
+    fun anOutdatedConsentTextAsksForAnUpdateAndStaysOnTheConsentScreen() {
+        signedIn()
+        routes["GET /v1/snapshot/latest"] = { reply(403) }
+        routes["POST /v1/me/consent"] = { reply(409, """{"schema_version":"1","error":"consent_version_mismatch"}""") }
+
+        controller.start()
+        controller.acceptConsent()
+
+        assertEquals(LiveState.ConsentNeeded(ConsentText.OUTDATED), controller.state)
+    }
+
+    @Test
+    fun aNetworkFailureWhileAgreeingKeepsTheConsentScreenWithANotice() {
+        signedIn()
+        routes["GET /v1/snapshot/latest"] = { reply(403) }
+        routes["POST /v1/me/consent"] = { throw java.io.IOException("offline") }
+
+        controller.start()
+        controller.acceptConsent()
+
+        assertEquals(LiveState.ConsentNeeded("Could not save your consent. Try again."), controller.state)
+    }
+
+    @Test
     fun anEndedSessionClearsTokensAndCache() {
         signedIn()
         cache.write(CachedSnapshot(snapshotBody, "\"v1\"", 1))

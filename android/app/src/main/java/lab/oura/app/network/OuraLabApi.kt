@@ -4,6 +4,8 @@ import java.io.IOException
 import java.net.URI
 import java.net.URLEncoder
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import lab.oura.app.auth.AccessTokenProvider
 import lab.oura.app.snapshot.ChartBlock
 import lab.oura.app.snapshot.ConsentPayload
@@ -20,6 +22,9 @@ enum class ApiError {
 
     /** 403. The caller has not accepted the current consent text. */
     NoConsent,
+
+    /** 409. The consent text version the app showed is not the one in force. */
+    ConsentOutdated,
 
     /** 404. Nothing stored yet, or the block id is not in the snapshot. */
     NotFound,
@@ -69,6 +74,12 @@ class OuraLabApi(
     fun consent(): ApiResult<ConsentPayload> =
         call("GET", "/v1/me/consent") { parseConsent(it.body) }
 
+    /** Records consent for the text version this app shows. The server stores its own scopes. */
+    fun recordConsent(textVersion: String): ApiResult<ConsentPayload> {
+        val body = buildJsonObject { put("text_version", textVersion) }.toString()
+        return call("POST", "/v1/me/consent", body = body) { parseConsent(it.body) }
+    }
+
     /** One block, optionally over more [days]. */
     fun block(id: String, days: Int? = null): ApiResult<ChartBlock> {
         val query = if (days == null) "" else "?days=$days"
@@ -104,13 +115,14 @@ class OuraLabApi(
         path: String,
         headers: Map<String, String> = emptyMap(),
         allowNotModified: Boolean = false,
+        body: String? = null,
         parse: (HttpResponse) -> T,
     ): ApiResult<T> {
         return try {
-            var response = send(method, path, headers, forceRefresh = false)
+            var response = send(method, path, headers, body, forceRefresh = false)
                 ?: return ApiResult.Failed(ApiError.Unauthorized, 401)
             if (response.status == 401) {
-                response = send(method, path, headers, forceRefresh = true)
+                response = send(method, path, headers, body, forceRefresh = true)
                     ?: return ApiResult.Failed(ApiError.Unauthorized, 401)
             }
             when {
@@ -119,6 +131,7 @@ class OuraLabApi(
                 response.status == 401 -> ApiResult.Failed(ApiError.Unauthorized, 401)
                 response.status == 403 -> ApiResult.Failed(ApiError.NoConsent, 403)
                 response.status == 404 -> ApiResult.Failed(ApiError.NotFound, 404)
+                response.status == 409 -> ApiResult.Failed(ApiError.ConsentOutdated, 409)
                 else -> ApiResult.Failed(ApiError.Server, response.status)
             }
         } catch (_: IOException) {
@@ -134,10 +147,12 @@ class OuraLabApi(
         method: String,
         path: String,
         extra: Map<String, String>,
+        body: String?,
         forceRefresh: Boolean,
     ): HttpResponse? {
         val token = tokens.accessToken(forceRefresh) ?: return null
-        val headers = mapOf("Authorization" to "Bearer $token", "Accept" to "application/json") + extra
-        return transport.execute(HttpRequest(method, base + path, headers))
+        val type = if (body == null) emptyMap() else mapOf("Content-Type" to "application/json")
+        val headers = mapOf("Authorization" to "Bearer $token", "Accept" to "application/json") + type + extra
+        return transport.execute(HttpRequest(method, base + path, headers, body))
     }
 }

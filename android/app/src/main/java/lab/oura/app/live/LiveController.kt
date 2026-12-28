@@ -115,6 +115,15 @@ class LiveController(
 
     fun refresh(notice: String? = null) = run(showLoading = state !is LiveState.Ready) { load(notice) }
 
+    /** Records consent for the text this build shows. The Connect Oura step only follows it. */
+    fun acceptConsent() = run(showLoading = false) {
+        when (val result = api.recordConsent(ConsentText.VERSION)) {
+            is ApiResult.Success -> load(null)
+            is ApiResult.Failed -> handleFailure(result.error, "Could not save your consent. Try again.")
+            ApiResult.NotModified -> Unit
+        }
+    }
+
     fun connectOura() = run(showLoading = false) {
         when (val result = api.connectOura()) {
             is ApiResult.Success -> {
@@ -206,6 +215,7 @@ class LiveController(
         when (error) {
             ApiError.Unauthorized -> endSession("Your session ended. Sign in again.")
             ApiError.NoConsent -> state = LiveState.ConsentNeeded()
+            ApiError.ConsentOutdated -> state = LiveState.ConsentNeeded(ConsentText.OUTDATED)
             ApiError.NotFound, ApiError.Server, ApiError.Network -> state = withNotice(fallback)
         }
     }

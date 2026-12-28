@@ -54,7 +54,7 @@ class PolishScreenshotTest {
         compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.002f),
     )
 
-    private val actions = LiveActions({}, {}, {}, {}, {}, {})
+    private val actions = LiveActions({}, {}, {}, {}, {}, {}, {})
 
     private var frame by mutableStateOf<(@Composable () -> Unit)?>(null)
     private var shots by mutableIntStateOf(0)

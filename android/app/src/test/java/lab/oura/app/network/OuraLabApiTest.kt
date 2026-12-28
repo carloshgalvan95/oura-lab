@@ -101,6 +101,7 @@ class OuraLabApiTest {
         val cases = mapOf(
             403 to ApiError.NoConsent,
             404 to ApiError.NotFound,
+            409 to ApiError.ConsentOutdated,
             500 to ApiError.Server,
             502 to ApiError.Server,
         )
@@ -176,6 +177,28 @@ class OuraLabApiTest {
             ),
             transport.requests.map { "${it.method} ${it.url}" },
         )
+    }
+
+    @Test
+    fun recordConsentPostsOnlyTheVersionAndReadsTheRecord() {
+        val consent = """{"schema_version":"1","consented":true,"text_version":"v1","scopes":["daily"]}"""
+        val transport = FakeTransport.queue(reply(200, consent))
+        val recorded = (api(transport, Tokens("a", "a", "a")).recordConsent("v1") as ApiResult.Success).value
+        assertTrue(recorded.consented)
+        assertEquals(listOf("daily"), recorded.scopes)
+        val request = transport.requests.single()
+        assertEquals("POST https://api.example.test/v1/me/consent", "${request.method} ${request.url}")
+        assertEquals("""{"text_version":"v1"}""", request.body)
+        assertEquals("application/json", request.headers["Content-Type"])
+    }
+
+    @Test
+    fun recordConsentRetriesOnceWithTheSameBodyAfterA401() {
+        val consent = """{"schema_version":"1","consented":true,"text_version":"v1","scopes":[]}"""
+        val transport = FakeTransport.queue(reply(401), reply(200, consent))
+        val result = api(transport, Tokens("stale", "fresh")).recordConsent("v1")
+        assertTrue(result is ApiResult.Success)
+        assertEquals(listOf("""{"text_version":"v1"}""", """{"text_version":"v1"}"""), transport.requests.map { it.body })
     }
 
     @Test

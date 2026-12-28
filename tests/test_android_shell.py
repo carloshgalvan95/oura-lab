@@ -51,3 +51,15 @@ def test_app_kotlin_has_no_hex_or_raw_dp_outside_generated_tokens() -> None:
         if HEX.search(text) or RAW_UNIT.search(text):
             offenders.append(str(path.relative_to(ROOT)))
     assert offenders == []
+
+
+def test_app_consent_version_matches_the_deployment_default() -> None:
+    """A build that shows another text version than the stack default is rejected by the API."""
+    from oura_lab_backend.config import EnvironmentConfig
+
+    source = (APP / "main" / "java" / "lab" / "oura" / "app" / "live" / "ConsentText.kt").read_text(
+        encoding="utf-8"
+    )
+    match = re.search(r'const val VERSION = "([^"]+)"', source)
+    assert match is not None
+    assert match.group(1) == EnvironmentConfig.__dataclass_fields__["consent_text_version"].default
