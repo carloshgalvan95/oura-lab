@@ -3,9 +3,10 @@ name: deploy
 # Enabled for dev and prod (step 7g). Production deployments are gated by the
 # required reviewers of the prod GitHub environment. AWS_DEPLOY_ROLE_ARN is a
 # repository variable. The other values are secrets and variables of the GitHub
-# environment, and none of them is written in this repository. SYNC_SUBS and
-# SCHEDULE_ENABLED are optional environment variables, and the matching CDK
-# context is passed only when the variable is not empty.
+# environment, and none of them is written in this repository. SYNC_SUBS,
+# SCHEDULE_ENABLED, SYNC_RATE_HOURS, and SYNC_DAILY_INVOCATION_LIMIT are optional
+# environment variables, and the matching CDK context is passed only when the
+# variable is not empty.
 
 "on":
   workflow_dispatch:
@@ -57,6 +58,8 @@ jobs:
           OURA_REDIRECT_URI: ${{ vars.OURA_REDIRECT_URI }}
           SYNC_SUBS: ${{ vars.SYNC_SUBS }}
           SCHEDULE_ENABLED: ${{ vars.SCHEDULE_ENABLED }}
+          SYNC_RATE_HOURS: ${{ vars.SYNC_RATE_HOURS }}
+          SYNC_DAILY_INVOCATION_LIMIT: ${{ vars.SYNC_DAILY_INVOCATION_LIMIT }}
         run: |
           context_args=()
           if [ -n "${SYNC_SUBS}" ]; then
@@ -64,6 +67,12 @@ jobs:
           fi
           if [ -n "${SCHEDULE_ENABLED}" ]; then
             context_args+=(-c "schedule_enabled=${SCHEDULE_ENABLED}")
+          fi
+          if [ -n "${SYNC_RATE_HOURS}" ]; then
+            context_args+=(-c "sync_rate_hours=${SYNC_RATE_HOURS}")
+          fi
+          if [ -n "${SYNC_DAILY_INVOCATION_LIMIT}" ]; then
+            context_args+=(-c "sync_daily_invocation_limit=${SYNC_DAILY_INVOCATION_LIMIT}")
           fi
           uv run npx --yes "aws-cdk@2.1151.0" deploy \
             -c "env=${DEPLOY_ENV}" \

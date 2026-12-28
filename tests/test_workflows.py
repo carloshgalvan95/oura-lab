@@ -68,6 +68,8 @@ def test_deploy_is_manual_and_offers_dev_and_prod() -> None:
         "OURA_REDIRECT_URI": "${{ vars.OURA_REDIRECT_URI }}",
         "SYNC_SUBS": "${{ vars.SYNC_SUBS }}",
         "SCHEDULE_ENABLED": "${{ vars.SCHEDULE_ENABLED }}",
+        "SYNC_RATE_HOURS": "${{ vars.SYNC_RATE_HOURS }}",
+        "SYNC_DAILY_INVOCATION_LIMIT": "${{ vars.SYNC_DAILY_INVOCATION_LIMIT }}",
     }
     command = " ".join(str(deploy["run"]).split())
     assert "${{" not in command
@@ -85,4 +87,10 @@ def test_deploy_is_manual_and_offers_dev_and_prod() -> None:
     assert 'context_args+=(-c "sync_subs=${SYNC_SUBS}")' in command
     assert 'if [ -n "${SCHEDULE_ENABLED}" ]' in command
     assert 'context_args+=(-c "schedule_enabled=${SCHEDULE_ENABLED}")' in command
+    assert 'if [ -n "${SYNC_RATE_HOURS}" ]' in command
+    assert 'context_args+=(-c "sync_rate_hours=${SYNC_RATE_HOURS}")' in command
+    assert 'if [ -n "${SYNC_DAILY_INVOCATION_LIMIT}" ]' in command
+    assert (
+        'context_args+=(-c "sync_daily_invocation_limit=${SYNC_DAILY_INVOCATION_LIMIT}")' in command
+    )
     assert '"${context_args[@]}"' in command
