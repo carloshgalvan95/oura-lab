@@ -25,8 +25,15 @@ fun systemBarStyle(darkSurface: Boolean): SystemBarStyle =
         SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
     }
 
-fun ComponentActivity.applySystemBars(darkSurface: Boolean = false) {
-    val style = systemBarStyle(darkSurface)
+/** Follows the system theme, which is also what [lab.oura.app.ui.OuraTheme] is given. */
+fun systemFollowingBarStyle(): SystemBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+
+/**
+ * Draws edge to edge. With no [darkSurface] the bar icons follow the system theme, so they match
+ * the ground the app paints. A value forces one style, which tests use.
+ */
+fun ComponentActivity.applySystemBars(darkSurface: Boolean? = null) {
+    val style = if (darkSurface == null) systemFollowingBarStyle() else systemBarStyle(darkSurface)
     enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
 }
 

@@ -171,15 +171,65 @@ class PolishScreenshotTest {
         account(normal, LiveState.Ready(normal), 841, "polish_account_unfolded_light")
     }
 
-    private fun tray(snapshot: Snapshot, width: Int, name: String, selection: PaneSelection? = null) {
+    @Test
+    @Config(qualifiers = "w841dp-h701dp-mdpi")
+    fun unfoldedPaneDark() {
+        val normal = load("normal_day.json")
+        val hero = normal.blocks.first().id
+        tray(normal, 841, "polish_unfolded_hero_dark", dark = true)
+        val balance = PaneSelection(hero).apply { select("stress_balance") }
+        tray(normal, 841, "polish_unfolded_balance_dark", balance, dark = true)
+        val long = load("associations_long.json")
+        tray(long, 841, "polish_unfolded_assoc_long_dark", PaneSelection(hero).apply { select("forest") }, dark = true)
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun accountOnPhoneDark() {
+        val normal = load("normal_day.json")
+        account(normal, LiveState.Ready(normal), 393, "polish_account_phone_dark", dark = true)
+        val notice = LiveState.Ready(
+            snapshot = normal,
+            needsReauth = true,
+            offline = true,
+            notice = "Could not reach the service just now. The last saved brief is shown, and a new " +
+                "sync will run when the connection returns.",
+        )
+        account(normal, notice, 393, "polish_account_notice_phone_dark", dark = true)
+        compose.onNodeWithTag("delete-data").performClick()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("src/test/snapshots/polish_account_confirm_phone_dark.png", options)
+    }
+
+    @Test
+    @Config(qualifiers = "w841dp-h701dp-mdpi")
+    fun accountUnfoldedDark() {
+        val normal = load("normal_day.json")
+        account(normal, LiveState.Ready(normal), 841, "polish_account_unfolded_dark", dark = true)
+    }
+
+    @Test
+    @Config(qualifiers = "w1000dp-h1500dp-mdpi")
+    fun associationsDetailDark() {
+        detail(load("associations_long.json"), "forest", 393, 1300, "polish_assoc_detail_phone_long_dark", dark = true)
+        detail(load("associations_unusual.json"), "forest", 393, 900, "polish_assoc_detail_phone_unusual_dark", dark = true)
+    }
+
+    private fun tray(
+        snapshot: Snapshot,
+        width: Int,
+        name: String,
+        selection: PaneSelection? = null,
+        dark: Boolean = false,
+    ) {
         show {
             if (selection == null) {
-                BriefScreenThemed(snapshot = snapshot, widthDp = width, dark = false, reducedMotion = true)
+                BriefScreenThemed(snapshot = snapshot, widthDp = width, dark = dark, reducedMotion = true)
             } else {
                 BriefScreenThemed(
                     snapshot = snapshot,
                     widthDp = width,
-                    dark = false,
+                    dark = dark,
                     reducedMotion = true,
                     selection = selection,
                 )
@@ -188,11 +238,18 @@ class PolishScreenshotTest {
         compose.onRoot().captureRoboImage("src/test/snapshots/$name.png", options)
     }
 
-    private fun detail(snapshot: Snapshot, id: String, width: Int, height: Int, name: String) {
+    private fun detail(
+        snapshot: Snapshot,
+        id: String,
+        width: Int,
+        height: Int,
+        name: String,
+        dark: Boolean = false,
+    ) {
         val block = snapshot.blocks.first { it.id == id }
         val size = OuraLabSizeClass.fromWidth(width.toFloat())
         show {
-            OuraTheme(dark = false, typeBase = size.typeBase, reducedMotion = true) {
+            OuraTheme(dark = dark, typeBase = size.typeBase, reducedMotion = true) {
                 Box(Modifier.testTag("detail-shot").width(width.trayDp()).height(height.trayDp())) {
                     DetailScreen(
                         block = block,
@@ -208,12 +265,18 @@ class PolishScreenshotTest {
         compose.onNodeWithTag("detail-shot").captureRoboImage("src/test/snapshots/$name.png", options)
     }
 
-    private fun account(snapshot: Snapshot, state: LiveState.Ready, width: Int, name: String) {
+    private fun account(
+        snapshot: Snapshot,
+        state: LiveState.Ready,
+        width: Int,
+        name: String,
+        dark: Boolean = false,
+    ) {
         val size = OuraLabSizeClass.fromWidth(width.toFloat())
         show {
             Box(Modifier.fillMaxSize()) {
-                BriefScreenThemed(snapshot = snapshot, widthDp = width, dark = false, reducedMotion = true)
-                OuraOverlayTheme(typeBase = size.typeBase, reducedMotion = true) {
+                BriefScreenThemed(snapshot = snapshot, widthDp = width, dark = dark, reducedMotion = true)
+                OuraOverlayTheme(dark = dark, typeBase = size.typeBase, reducedMotion = true) {
                     Box(Modifier.fillMaxSize()) {
                         AccountSheet(state = state, busy = false, actions = actions, onClose = {})
                     }

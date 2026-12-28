@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 from pathlib import Path
 from types import ModuleType
@@ -87,3 +88,42 @@ def test_manifest_uses_an_adaptive_icon_with_a_monochrome_layer() -> None:
         icon = (APP / "main" / "res" / "mipmap-anydpi" / f"{name}.xml").read_text(encoding="utf-8")
         for layer in ("background", "foreground", "monochrome"):
             assert f"<{layer} android:drawable=" in icon
+
+
+def _color_names(kotlin: str, owner: str) -> set[str]:
+    block = re.search(rf"object {owner} \{{(.*?)\n\}}", kotlin, re.DOTALL)
+    assert block is not None
+    return set(re.findall(r"^\s+val (\w+) =", block.group(1), re.MULTILINE))
+
+
+def test_every_light_color_has_a_dark_value_and_the_palette_maps_both() -> None:
+    """The dark set is as complete as the light set, and the palette reads both the same way."""
+    kotlin = GENERATED.read_text(encoding="utf-8")
+    light = _color_names(kotlin, "OuraLabLightColors")
+    dark = _color_names(kotlin, "OuraLabDarkColors")
+    assert light == dark
+    theme = (APP / "main" / "java" / "lab" / "oura" / "app" / "ui" / "OuraTheme.kt").read_text(
+        encoding="utf-8"
+    )
+    used_light = set(re.findall(r"OuraLabLightColors\.(\w+)", theme))
+    used_dark = set(re.findall(r"OuraLabDarkColors\.(\w+)", theme))
+    assert used_light == used_dark
+    assert used_dark <= dark
+
+
+def test_window_background_follows_the_ground_token_in_both_themes() -> None:
+    """The window paints the ground before Compose does, so a dark phone has no light flash."""
+    tokens = json.loads(
+        (ROOT / "design" / "tokens" / "design-tokens.json").read_text(encoding="utf-8")
+    )
+    res = APP / "main" / "res"
+    for folder, theme in (("values", "light"), ("values-night", "dark")):
+        colors = (res / folder / "colors.xml").read_text(encoding="utf-8")
+        match = re.search(r'<color name="oura_ground">(#[0-9A-Fa-f]{6})</color>', colors)
+        assert match is not None
+        assert match.group(1).lower() == tokens["color"][theme]["ground"]["$value"]["hex"].lower()
+        themes = (res / folder / "themes.xml").read_text(encoding="utf-8")
+        assert "@color/oura_ground" in themes
+        light_bars = "true" if theme == "light" else "false"
+        assert f'name="android:windowLightStatusBar">{light_bars}<' in themes
+        assert f'name="android:windowLightNavigationBar">{light_bars}<' in themes

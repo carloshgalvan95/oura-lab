@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -125,6 +126,7 @@ private fun LiveHost(controller: LiveController) {
         )
     }
     val measured = LocalConfiguration.current.screenWidthDp
+    val dark = isSystemInDarkTheme()
     if (state is LiveState.Ready) {
         var sheetOpen by remember { mutableStateOf(false) }
         BriefHost(
@@ -138,7 +140,7 @@ private fun LiveHost(controller: LiveController) {
         )
     } else {
         val size = OuraLabSizeClass.fromWidth(measured.toFloat())
-        OuraTheme(dark = false, typeBase = size.typeBase, reducedMotion = false) {
+        OuraTheme(dark = dark, typeBase = size.typeBase, reducedMotion = false) {
             LiveStatusScreen(state = state, busy = busy, actions = actions)
         }
     }
@@ -162,6 +164,7 @@ private fun BriefHost(snapshot: Snapshot, account: (@Composable BoxScope.() -> U
         WindowWidthSizeClass.Medium -> measured.coerceIn(600, 839)
         else -> measured.coerceAtLeast(840)
     }
+    val dark = isSystemInDarkTheme()
     val nav = rememberNavController()
     val heroId = current.blocks.firstOrNull()?.id.orEmpty()
     val selection = rememberPaneSelection(heroId)
@@ -175,7 +178,7 @@ private fun BriefHost(snapshot: Snapshot, account: (@Composable BoxScope.() -> U
                 BriefScreenThemed(
                     snapshot = current,
                     widthDp = width,
-                    dark = false,
+                    dark = dark,
                     reducedMotion = reduced,
                     selection = selection,
                     onOpenDetail = { id, from ->
@@ -190,6 +193,7 @@ private fun BriefHost(snapshot: Snapshot, account: (@Composable BoxScope.() -> U
                 Box(Modifier.fillMaxSize()) {
                     brief()
                     OuraOverlayTheme(
+                        dark = dark,
                         typeBase = OuraLabSizeClass.fromWidth(width.toFloat()).typeBase,
                         reducedMotion = reduced,
                     ) {
@@ -209,7 +213,7 @@ private fun BriefHost(snapshot: Snapshot, account: (@Composable BoxScope.() -> U
             if (expanded) return@composable
             val block = current.blocks.firstOrNull { it.id == id } ?: return@composable
             val size = OuraLabSizeClass.fromWidth(width.toFloat())
-            OuraTheme(dark = false, typeBase = size.typeBase, reducedMotion = reduced) {
+            OuraTheme(dark = dark, typeBase = size.typeBase, reducedMotion = reduced) {
                 DetailScreen(
                     block = block,
                     verdict = current.verdict.line,

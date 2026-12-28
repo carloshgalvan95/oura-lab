@@ -145,8 +145,6 @@ import java.time.Instant
 import lab.oura.app.snapshot.ChartBlock
 import lab.oura.app.snapshot.ForestTest
 import lab.oura.app.snapshot.StackedSeries
-import lab.oura.design.OuraLabDarkColors
-import lab.oura.design.OuraLabLightColors
 import lab.oura.design.OuraLabMotion
 import lab.oura.design.OuraLabRadius
 import lab.oura.design.OuraLabSpace
@@ -234,7 +232,7 @@ fun DetailScreen(
     }
     val last = source.lastOrNull { it != null }
     val held = maxOf(backPreview, gesture)
-    val scrim = if (colors.ink.red < 0.5f) OuraLabLightColors.Scrim else OuraLabDarkColors.Scrim
+    val scrim = colors.scrim
     val bloomFrom = origin?.takeIf { !reduced && bloom.value < 1f }
     Box(
         modifier
@@ -601,8 +599,8 @@ private fun CalloutChip(
     GlassCallout(
         text = text,
         hazeState = haze,
-        fill = if (colors.ink.red < 0.5f) OuraLabLightColors.GlassDense else OuraLabDarkColors.GlassDense,
-        border = if (colors.ink.red < 0.5f) OuraLabLightColors.GlassBorder else OuraLabDarkColors.GlassBorder,
+        fill = colors.glassDense,
+        border = colors.glassBorder,
         ink = colors.ink,
         style = LocalOuraType.current.label,
         modifier = Modifier.offset(left.trayDp()),

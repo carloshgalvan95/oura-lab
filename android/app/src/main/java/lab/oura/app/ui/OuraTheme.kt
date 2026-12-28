@@ -13,6 +13,7 @@ import lab.oura.design.OuraLabLightColors
 import lab.oura.design.OuraLabType
 
 data class OuraPalette(
+    val dark: Boolean,
     val ground: Color,
     val tile: Color,
     val sunken: Color,
@@ -33,10 +34,13 @@ data class OuraPalette(
     val hold: Color,
     val recover: Color,
     val scrim: Color,
+    val glassDense: Color,
+    val glassBorder: Color,
 )
 
 fun palette(dark: Boolean): OuraPalette = if (dark) {
     OuraPalette(
+        dark = true,
         ground = OuraLabDarkColors.Ground,
         tile = OuraLabDarkColors.Tile,
         sunken = OuraLabDarkColors.Sunken,
@@ -57,9 +61,12 @@ fun palette(dark: Boolean): OuraPalette = if (dark) {
         hold = OuraLabDarkColors.Hold,
         recover = OuraLabDarkColors.Recover,
         scrim = OuraLabDarkColors.Scrim,
+        glassDense = OuraLabDarkColors.GlassDense,
+        glassBorder = OuraLabDarkColors.GlassBorder,
     )
 } else {
     OuraPalette(
+        dark = false,
         ground = OuraLabLightColors.Ground,
         tile = OuraLabLightColors.Tile,
         sunken = OuraLabLightColors.Sunken,
@@ -80,6 +87,8 @@ fun palette(dark: Boolean): OuraPalette = if (dark) {
         hold = OuraLabLightColors.Hold,
         recover = OuraLabLightColors.Recover,
         scrim = OuraLabLightColors.Scrim,
+        glassDense = OuraLabLightColors.GlassDense,
+        glassBorder = OuraLabLightColors.GlassBorder,
     )
 }
 
@@ -113,12 +122,13 @@ fun OuraTheme(
 /** Palette and type only, with no ground fill. For controls drawn over a screen that has its own. */
 @Composable
 fun OuraOverlayTheme(
+    dark: Boolean,
     typeBase: Float,
     reducedMotion: Boolean,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
-        LocalOuraPalette provides palette(dark = false),
+        LocalOuraPalette provides palette(dark),
         LocalOuraType provides OuraLabType(typeBase),
         LocalReducedMotion provides reducedMotion,
         content = content,
