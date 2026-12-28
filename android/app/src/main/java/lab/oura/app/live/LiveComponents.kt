@@ -26,8 +26,9 @@ import lab.oura.app.snapshot.EncryptedSnapshotCache
 import lab.oura.app.snapshot.LiveBriefRepository
 
 /**
- * Opens https pages in a Custom Tab, and falls back to a plain view intent. The attached
- * activity is held weakly, so a rotation never leaks it.
+ * Opens https pages. [BrowserTarget.CustomTab] uses a Custom Tab and falls back to a plain view
+ * intent. [BrowserTarget.ExternalBrowser] asks for the default browser app and falls back to a
+ * plain view intent. The attached activity is held weakly, so a rotation never leaks it.
  */
 class BrowserLauncher(private val appContext: Context) : UrlOpener {
     private val main = Handler(Looper.getMainLooper())
@@ -37,29 +38,46 @@ class BrowserLauncher(private val appContext: Context) : UrlOpener {
         host = WeakReference(activity)
     }
 
-    override fun open(url: String, onFailure: () -> Unit) {
-        main.post { if (!launch(url)) onFailure() }
+    override fun open(url: String, target: BrowserTarget, onFailure: () -> Unit) {
+        main.post { if (!launch(url, target)) onFailure() }
     }
 
-    private fun launch(url: String): Boolean {
+    private fun launch(url: String, target: BrowserTarget): Boolean {
         val uri = Uri.parse(url)
         if (uri.scheme != "https") return false
         val activity = host?.get()
         val context: Context = activity ?: appContext
         val newTask = if (activity == null) Intent.FLAG_ACTIVITY_NEW_TASK else 0
-        return try {
-            val tab = CustomTabsIntent.Builder().build()
-            tab.intent.addFlags(newTask)
-            tab.launchUrl(context, uri)
-            true
-        } catch (_: ActivityNotFoundException) {
-            try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(newTask))
-                true
-            } catch (_: ActivityNotFoundException) {
-                false
-            }
+        return when (target) {
+            BrowserTarget.CustomTab -> launchCustomTab(context, uri, newTask) || launchView(context, uri, newTask, browserOnly = false)
+            BrowserTarget.ExternalBrowser ->
+                launchView(context, uri, newTask, browserOnly = true) || launchView(context, uri, newTask, browserOnly = false)
         }
+    }
+
+    private fun launchCustomTab(context: Context, uri: Uri, newTask: Int): Boolean = try {
+        val tab = CustomTabsIntent.Builder().build()
+        tab.intent.addFlags(newTask)
+        tab.launchUrl(context, uri)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    }
+
+    /**
+     * With [browserOnly] the intent resolves to the default browser app, so a verified app link
+     * handler cannot take the page and no Custom Tab hosts it. Without it, any app may answer.
+     */
+    private fun launchView(context: Context, uri: Uri, newTask: Int, browserOnly: Boolean): Boolean = try {
+        val view = Intent(Intent.ACTION_VIEW, uri).addFlags(newTask)
+        if (browserOnly) {
+            view.addCategory(Intent.CATEGORY_BROWSABLE)
+            view.selector = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER)
+        }
+        context.startActivity(view)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
     }
 }
 

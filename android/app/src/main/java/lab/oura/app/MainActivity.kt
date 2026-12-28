@@ -78,6 +78,11 @@ class MainActivity : ComponentActivity() {
         setContent { LiveHost(model.controller) }
     }
 
+    override fun onResume() {
+        super.onResume()
+        live?.controller?.onAppResumed()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

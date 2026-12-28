@@ -38,9 +38,18 @@ sealed interface LiveState {
     ) : LiveState
 }
 
+/** Where a page is shown. */
+enum class BrowserTarget {
+    /** An in-app Custom Tab. It suits a page that only needs to return a redirect. */
+    CustomTab,
+
+    /** The default browser app, outside this app. Oura's consent page needs it to be usable. */
+    ExternalBrowser,
+}
+
 /** Opens a URL in the browser on the main thread. [onFailure] runs when nothing could show it. */
 fun interface UrlOpener {
-    fun open(url: String, onFailure: () -> Unit)
+    fun open(url: String, target: BrowserTarget, onFailure: () -> Unit)
 }
 
 /**
@@ -59,6 +68,10 @@ class LiveController(
 ) {
     private val running = AtomicInteger(0)
 
+    /** True from the moment the Oura page is handed to the browser until the app hears back. */
+    @Volatile
+    private var awaitingOura = false
+
     var state: LiveState by mutableStateOf(LiveState.Loading)
         private set
 
@@ -71,7 +84,9 @@ class LiveController(
 
     fun signIn() = run(showLoading = false) {
         val url = auth.beginSignIn()
-        opener.open(url) { state = LiveState.SignedOut("No browser could open the sign-in page.") }
+        opener.open(url, BrowserTarget.CustomTab) {
+            state = LiveState.SignedOut("No browser could open the sign-in page.")
+        }
     }
 
     /** Handles a deep link. Returns true when it was one of the two callbacks. */
@@ -87,12 +102,27 @@ class LiveController(
         return true
     }
 
+    /**
+     * The external browser gives no signal when the user comes back by hand, so a return to the app
+     * after the Oura page was opened reloads the state. The return link, when it arrives first,
+     * clears the flag, so one return never reloads twice.
+     */
+    fun onAppResumed() {
+        if (!awaitingOura) return
+        awaitingOura = false
+        refresh()
+    }
+
     fun refresh(notice: String? = null) = run(showLoading = state !is LiveState.Ready) { load(notice) }
 
     fun connectOura() = run(showLoading = false) {
         when (val result = api.connectOura()) {
             is ApiResult.Success -> {
-                opener.open(result.value) { state = withNotice("No browser could open the Oura page.") }
+                awaitingOura = true
+                opener.open(result.value, BrowserTarget.ExternalBrowser) {
+                    awaitingOura = false
+                    state = withNotice("No browser could open the Oura page.")
+                }
             }
             is ApiResult.Failed -> handleFailure(result.error, "Could not start the Oura connection. Try again.")
             ApiResult.NotModified -> Unit
@@ -130,6 +160,7 @@ class LiveController(
     }
 
     private fun handleOuraReturn(link: String) {
+        awaitingOura = false
         val status = CallbackParser.queryOf(URI(link).rawQuery)["status"]
         val notice = if (status == "ok") {
             "Oura is connected. Your first brief appears after the next sync."

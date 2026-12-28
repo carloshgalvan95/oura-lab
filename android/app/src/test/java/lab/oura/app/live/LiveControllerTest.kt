@@ -36,6 +36,7 @@ class LiveControllerTest {
     private val pending = InMemoryPendingAuthStore()
     private val cache = InMemorySnapshotCache()
     private val opened = mutableListOf<String>()
+    private val targets = mutableListOf<BrowserTarget>()
     private val routes = mutableMapOf<String, () -> HttpResponse>()
     private val seen = mutableListOf<HttpRequest>()
     private val transport = FakeTransport { request ->
@@ -50,7 +51,10 @@ class LiveControllerTest {
         api = api,
         repository = LiveBriefRepository(api, cache),
         cache = cache,
-        opener = { url, _ -> opened += url },
+        opener = { url, target, _ ->
+            opened += url
+            targets += target
+        },
         cognitoRedirectUri = "ouralab://auth/callback",
         ouraReturnUri = "ouralab://oauth/oura",
         executor = { it.run() },
@@ -75,6 +79,7 @@ class LiveControllerTest {
         controller.signIn()
         val state = CallbackParser.queryOf(opened.single().substringAfter("?"))["state"]!!
         assertTrue(opened.single().startsWith("${cognito.domain}/oauth2/authorize?"))
+        assertEquals(listOf(BrowserTarget.CustomTab), targets)
 
         assertTrue(controller.handleLink("ouralab://auth/callback?code=c&state=$state"))
 
@@ -111,6 +116,53 @@ class LiveControllerTest {
 
         controller.connectOura()
         assertEquals(listOf("https://cloud.example.test/oauth/authorize?state=s"), opened)
+        assertEquals(listOf(BrowserTarget.ExternalBrowser), targets)
+    }
+
+    @Test
+    fun comingBackByHandAfterTheOuraPageReloadsTheStateOnce() {
+        signedIn()
+        var snapshotCalls = 0
+        routes["GET /v1/snapshot/latest"] = {
+            snapshotCalls++
+            reply(404)
+        }
+        routes["GET /v1/status"] = { reply(200, statusBody.format("false")) }
+        routes["POST /v1/oura/connect"] = {
+            reply(200, """{"schema_version":"1","authorize_url":"https://cloud.example.test/oauth/authorize?state=s"}""")
+        }
+
+        controller.onAppResumed()
+        assertEquals(0, snapshotCalls)
+
+        controller.connectOura()
+        controller.onAppResumed()
+        assertEquals(1, snapshotCalls)
+        assertFalse((controller.state as LiveState.NeedsOura).needsReauth)
+
+        controller.onAppResumed()
+        assertEquals(1, snapshotCalls)
+    }
+
+    @Test
+    fun theReturnLinkSettlesTheWaitSoResumingDoesNotReloadAgain() {
+        signedIn()
+        var snapshotCalls = 0
+        routes["GET /v1/snapshot/latest"] = {
+            snapshotCalls++
+            reply(404)
+        }
+        routes["GET /v1/status"] = { reply(200, statusBody.format("false")) }
+        routes["POST /v1/oura/connect"] = {
+            reply(200, """{"schema_version":"1","authorize_url":"https://cloud.example.test/oauth/authorize?state=s"}""")
+        }
+
+        controller.connectOura()
+        controller.handleLink("ouralab://oauth/oura?status=ok")
+        controller.onAppResumed()
+
+        assertEquals(1, snapshotCalls)
+        assertEquals("Oura is connected. Your first brief appears after the next sync.", (controller.state as LiveState.NeedsOura).notice)
     }
 
     @Test
