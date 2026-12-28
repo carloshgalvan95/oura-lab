@@ -63,3 +63,27 @@ def test_app_consent_version_matches_the_deployment_default() -> None:
     match = re.search(r'const val VERSION = "([^"]+)"', source)
     assert match is not None
     assert match.group(1) == EnvironmentConfig.__dataclass_fields__["consent_text_version"].default
+
+
+def test_launcher_icon_layers_are_the_generated_design_vectors() -> None:
+    """The app drawables are byte copies of the design set, so the icon cannot drift."""
+    design = ROOT / "design" / "icons" / "android"
+    drawable = APP / "main" / "res" / "drawable"
+    pairs = {
+        "ic_launcher_background.xml": "ic_launcher_background_light.xml",
+        "ic_launcher_foreground.xml": "ic_launcher_foreground_light.xml",
+        "ic_launcher_monochrome.xml": "ic_launcher_monochrome.xml",
+    }
+    for name, source in pairs.items():
+        assert (drawable / name).read_bytes() == (design / source).read_bytes()
+
+
+def test_manifest_uses_an_adaptive_icon_with_a_monochrome_layer() -> None:
+    """Both icon attributes point at adaptive icons that carry all three layers."""
+    manifest = (APP / "main" / "AndroidManifest.xml").read_text(encoding="utf-8")
+    assert 'android:icon="@mipmap/ic_launcher"' in manifest
+    assert 'android:roundIcon="@mipmap/ic_launcher_round"' in manifest
+    for name in ("ic_launcher", "ic_launcher_round"):
+        icon = (APP / "main" / "res" / "mipmap-anydpi" / f"{name}.xml").read_text(encoding="utf-8")
+        for layer in ("background", "foreground", "monochrome"):
+            assert f"<{layer} android:drawable=" in icon
