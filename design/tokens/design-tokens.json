@@ -182,6 +182,18 @@
           "hex": "#ffffff"
         }
       },
+      "cta-on-clay": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "hex": "#ffffff"
+        }
+      },
       "nav-active-pill-bg": {
         "$type": "color",
         "$value": {
@@ -200,12 +212,116 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.1373,
-            0.1255,
-            0.1098
+            0.1294,
+            0.1176,
+            0.102
           ],
-          "hex": "#23201c",
+          "hex": "#211e1a",
           "alpha": 0.045
+        }
+      },
+      "shadow-contact": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1294,
+            0.1176,
+            0.102
+          ],
+          "hex": "#211e1a",
+          "alpha": 0.04
+        }
+      },
+      "card-rim": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "hex": "#ffffff",
+          "alpha": 0.0
+        }
+      },
+      "well-shadow": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1294,
+            0.1176,
+            0.102
+          ],
+          "hex": "#211e1a",
+          "alpha": 0.07
+        }
+      },
+      "moss-wash": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.2392,
+            0.4196,
+            0.3216
+          ],
+          "hex": "#3d6b52",
+          "alpha": 0.14
+        }
+      },
+      "chip-recover": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.2392,
+            0.4196,
+            0.3216
+          ],
+          "hex": "#3d6b52",
+          "alpha": 0.1
+        }
+      },
+      "chip-hold": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.4588,
+            0.4314,
+            0.3922
+          ],
+          "hex": "#756e64",
+          "alpha": 0.1
+        }
+      },
+      "chip-push": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.6745,
+            0.3059,
+            0.1882
+          ],
+          "hex": "#ac4e30",
+          "alpha": 0.1
+        }
+      },
+      "chip-trend": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.2392,
+            0.4196,
+            0.3216
+          ],
+          "hex": "#3d6b52",
+          "alpha": 0.1
         }
       },
       "scrim": {
@@ -351,6 +467,19 @@
             "alpha": 0.85
           }
         },
+        "no-reading": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.4588,
+              0.4314,
+              0.3922
+            ],
+            "hex": "#756e64",
+            "alpha": 0.85
+          }
+        },
         "band": {
           "$type": "color",
           "$value": {
@@ -374,7 +503,7 @@
               0.1098
             ],
             "hex": "#23201c",
-            "alpha": 0.05
+            "alpha": 0.08
           }
         },
         "sleep-deep": {
@@ -435,11 +564,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.1725,
-            0.1569,
-            0.1412
+            0.0941,
+            0.0824,
+            0.0745
           ],
-          "hex": "#2c2824"
+          "hex": "#181513"
         }
       },
       "hairline": {
@@ -586,6 +715,18 @@
           "hex": "#171513"
         }
       },
+      "cta-on-clay": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0902,
+            0.0824,
+            0.0745
+          ],
+          "hex": "#171513"
+        }
+      },
       "nav-active-pill-bg": {
         "$type": "color",
         "$value": {
@@ -610,6 +751,110 @@
           ],
           "hex": "#000000",
           "alpha": 0.28
+        }
+      },
+      "shadow-contact": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hex": "#000000",
+          "alpha": 0.3
+        }
+      },
+      "card-rim": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9647,
+            0.9451,
+            0.9137
+          ],
+          "hex": "#f6f1e9",
+          "alpha": 0.07
+        }
+      },
+      "well-shadow": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hex": "#000000",
+          "alpha": 0.35
+        }
+      },
+      "moss-wash": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5255,
+            0.7216,
+            0.6039
+          ],
+          "hex": "#86b89a",
+          "alpha": 0.16
+        }
+      },
+      "chip-recover": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5255,
+            0.7216,
+            0.6039
+          ],
+          "hex": "#86b89a",
+          "alpha": 0.14
+        }
+      },
+      "chip-hold": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.6275,
+            0.5961,
+            0.549
+          ],
+          "hex": "#a0988c",
+          "alpha": 0.14
+        }
+      },
+      "chip-push": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.8784,
+            0.5373,
+            0.4196
+          ],
+          "hex": "#e0896b",
+          "alpha": 0.14
+        }
+      },
+      "chip-trend": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5255,
+            0.7216,
+            0.6039
+          ],
+          "hex": "#86b89a",
+          "alpha": 0.14
         }
       },
       "scrim": {
@@ -755,6 +1000,19 @@
             "alpha": 0.82
           }
         },
+        "no-reading": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.6275,
+              0.5961,
+              0.549
+            ],
+            "hex": "#a0988c",
+            "alpha": 0.82
+          }
+        },
         "band": {
           "$type": "color",
           "$value": {
@@ -778,7 +1036,7 @@
               0.9098
             ],
             "hex": "#f5f0e8",
-            "alpha": 0.07
+            "alpha": 0.1
           }
         },
         "sleep-deep": {
@@ -2019,6 +2277,13 @@
         "unit": "px"
       }
     },
+    "nav-icon": {
+      "$type": "dimension",
+      "$value": {
+        "value": 1.75,
+        "unit": "px"
+      }
+    },
     "selected": {
       "$type": "dimension",
       "$value": "{stroke.data-secondary}"
@@ -2035,7 +2300,7 @@
     "nav-icon": {
       "$type": "dimension",
       "$value": {
-        "value": 24,
+        "value": 20,
         "unit": "px"
       }
     },
@@ -2043,6 +2308,20 @@
       "$type": "dimension",
       "$value": {
         "value": 36,
+        "unit": "px"
+      }
+    },
+    "brand-mark": {
+      "$type": "dimension",
+      "$value": {
+        "value": 22,
+        "unit": "px"
+      }
+    },
+    "brand-mark-clear": {
+      "$type": "dimension",
+      "$value": {
+        "value": 11,
         "unit": "px"
       }
     }
@@ -2217,23 +2496,44 @@
         "value": 560,
         "unit": "px"
       }
+    },
+    "well-inset": {
+      "$type": "dimension",
+      "$value": {
+        "value": 3,
+        "unit": "px"
+      }
     }
   },
   "elevation": {
-    "$description": "A story card floats on a warm shadow and keeps a 1dp hairline border, which is the fallback when no blur is drawn. Glass is the scrub callout only.",
+    "$description": "A story card floats on two warm shadow layers (contact and ambient) and keeps a 1dp hairline border, which is the fallback when no blur is drawn. A dark card also carries a specular top rim. Glass is the scrub callout only.",
     "story-card": {
       "light": {
         "blur": {
           "$type": "dimension",
           "$value": {
-            "value": 10,
+            "value": 14,
             "unit": "px"
           }
         },
         "offset-y": {
           "$type": "dimension",
           "$value": {
+            "value": 4,
+            "unit": "px"
+          }
+        },
+        "contact-blur": {
+          "$type": "dimension",
+          "$value": {
             "value": 2,
+            "unit": "px"
+          }
+        },
+        "contact-offset-y": {
+          "$type": "dimension",
+          "$value": {
+            "value": 1,
             "unit": "px"
           }
         }
@@ -2250,6 +2550,20 @@
           "$type": "dimension",
           "$value": {
             "value": 2,
+            "unit": "px"
+          }
+        },
+        "contact-blur": {
+          "$type": "dimension",
+          "$value": {
+            "value": 2,
+            "unit": "px"
+          }
+        },
+        "contact-offset-y": {
+          "$type": "dimension",
+          "$value": {
+            "value": 1,
             "unit": "px"
           }
         }
@@ -2658,6 +2972,12 @@
       "scale-min": {
         "$type": "number",
         "$value": 0.9
+      }
+    },
+    "press": {
+      "scale": {
+        "$type": "number",
+        "$value": 0.985
       }
     }
   }

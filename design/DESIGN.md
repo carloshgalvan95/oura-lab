@@ -34,7 +34,7 @@ All values come from `tools/palette.py`. Contrast is in `palette/contrast_report
 |---|---|---|---|
 | ground | #FAF7F2 | #171513 | screen paper |
 | tile | #FFFFFF | #221F1C | story card |
-| well | #F3EDE3 | #2C2824 | plot wells, selected day |
+| well | #F3EDE3 | #181513 | plot wells, selected day (recessed below the tile in dark) |
 | hairline | #E6DFD3 | #38332D | borders, gridlines |
 | ink | #23201C | #F5F0E8 | primary text, today stone |
 | ink-2 | #59534A | #B8B0A4 | secondary text |
@@ -47,13 +47,14 @@ All values come from `tools/palette.py`. Contrast is in `palette/contrast_report
 | sand | #DDD5C6 | #3C3630 | skeletons, empty lines |
 | nav-active-pill-fg | #2F5841 | #A8D5B9 | active destination label |
 | cta-on-moss | #FFFFFF | #171513 | text on a moss button |
+| cta-on-clay | #FFFFFF | #171513 | text on a destructive clay button |
 
-Alpha roles: `nav-active-pill-bg` is moss at 14% (light) and 18% (dark). `shadow-color` is #23201C at 4.5% (light) and #000000 at 28% (dark). `scrim` is #23201C at 32% (light) and #000000 at 56% (dark). Glass tints are the ground (light) and the tile (dark) at 80% or 90%.
+Alpha roles: `nav-active-pill-bg` is moss at 14% (light) and 18% (dark). `shadow-color` (the soft ambient layer) is #211E1A at 4.5% (light) and #000000 at 28% (dark). `shadow-contact` (the tight contact layer) is #211E1A at 4% (light) and #000000 at 30% (dark). `card-rim` is #F6F1E9 at 7% in dark and absent in light. `well-shadow` is the inner top shadow of a well: #211E1A at 7% (light) and #000000 at 35% (dark). `moss-wash` is moss at 14% (light) and 16% (dark), the area under the recovery mean and the weight trend. `chip-recover`, `chip-hold`, `chip-push` and `chip-trend` are moss, stone, clay and moss at 10% (light) and 14% (dark). `scrim` is #23201C at 32% (light) and #000000 at 56% (dark). Glass tints are the ground (light) and the tile (dark) at 80% or 90%.
 
 Rules (computed by `tools/palette.py`, WCAG 2.2 relative luminance):
-- **Text.** ink, ink-2 and ink-3 pass 4.5:1 on ground, tile and well in both themes. Moss, clay, ochre and stone pass 4.5:1 on tile in both themes, so they may carry words. `nav-active-pill-fg` and `cta-on-moss` pass 4.5:1 on their pill and button.
+- **Text.** ink, ink-2 and ink-3 pass 4.5:1 on ground, tile and well in both themes. Moss, clay, ochre and stone pass 4.5:1 on tile in both themes, so they may carry words. `nav-active-pill-fg`, `cta-on-moss` and `cta-on-clay` pass 4.5:1 on their pill and button. The words of a chip (moss, ink-2, clay, moss) pass 4.5:1 on their chip tint.
 - **Graphics.** Series colors pass 3:1 against tile. Hairlines are decorative and never carry data alone.
-- **Marks with alpha.** `raw-point` is stone at 85% (light) and 82% (dark). `early-hatch` is stone at 82% (light) and 78% (dark). Both stay at or above 3.0:1 on tile and well in both themes. The dark opacity floor is 3.0:1 and `tests/test_design_system.py` enforces it.
+- **Marks with alpha.** `raw-point` is stone at 85% (light) and 82% (dark). `early-hatch` is stone at 82% (light) and 78% (dark). `no-reading` is stone at 85% (light) and 82% (dark) and draws the dash of a missing night. All three stay at or above 3.0:1 on tile and well in both themes. The hold band is ink at 8% (light) and 10% (dark) and gets dashed hold-colored edges, so it never relies on the fill alone. The dark opacity floor is 3.0:1 and `tests/test_design_system.py` enforces it.
 - **One second hue.** `indigo` is used only for the second line series. It never marks a zone.
 - **Moss and clay together.** Moss and clay may appear together in the 7-day strip, the 28-night calendar and the zone bar. Moss and clay collapse under protan and deutan simulation, so every use carries three cues: a form (circle, dot or oval), a color, and a text or legend label.
 - **Hatch.** Hatch means `early signal` and nothing else. It is 1 dp lines, a 5 dp gap, at 45 degrees, in `early-hatch`.
@@ -101,7 +102,7 @@ Rules:
 
 ## 5. Surfaces: elevated cards, a nav pill and glass
 
-**Elevated story card.** A card is `tile` with a 1 dp hairline border and a warm shadow: `shadow-color` with a 10 dp blur and 2 dp offset in light, 12 dp and 2 dp in dark. The shadow is drawn with `Paint.setShadowLayer` on the native canvas. When the layer has no blur (software rendering) the 1 dp hairline stays and carries the edge, so a card is never undefined. The dark shadow is weak by nature, so the hairline is not optional.
+**Elevated story card.** A card is `tile` with a 1 dp hairline border and two warm shadow layers: an ambient `shadow-color` (14 dp blur, 4 dp offset in light, 12 dp and 2 dp in dark) under a tight `shadow-contact` (2 dp blur, 1 dp offset in both). A dark card also draws a 1 dp specular `card-rim` along its top edge and arc. A `well` draws a 3 dp `well-shadow` gradient along its top edge, so a chart reads as pressed into the card. The shadow is drawn with `Paint.setShadowLayer` on the native canvas. When the layer has no blur (software rendering) the 1 dp hairline stays and carries the edge, so a card is never undefined. The dark shadow is weak by nature, so the hairline is not optional.
 
 **Navigation.**
 - Compact and medium: a fixed 76 dp bar above the system navigation inset. The active destination sits in a sage pill (`nav-active-pill-bg`, label `nav-active-pill-fg`). Touch targets are at least 48 x 48 dp.
@@ -150,7 +151,7 @@ Strokes are constant across classes. The detail chart is 232 dp high.
 The Recovery index has three zones. The middle band, from -0.50 to +0.75, is called **hold**. The word "your base" is not used. An index of 0.75 or more is **recover**. An index of -0.50 or less is **push**. The zone word always sits next to the figure, for example `−0.85 · push zone`.
 
 ### 9.2 Stones
-A night is a stone: a moss circle (r 4) for recover, a stone dot (r 3) for hold, a clay oval (5.5 x 2.8) for push. Shape comes first and color second. The selected day has a `well` fill and a 1.5 dp ink border. An unselected day of the 7-day strip is a framed tile: `tile` fill, a 1 dp hairline and the well radius.
+A night is a stone: a moss circle (r 4) for recover, a stone dot (r 3) for hold, a clay oval (5.5 x 2.8) for push. Shape comes first and color second. The selected day has a `well` fill, a 1.5 dp ink border and the well's inner top shadow, against the raised `tile` of an unselected day. An unselected day of the 7-day strip is a framed tile: `tile` fill, a 1 dp hairline and the well radius.
 
 ### 9.3 New components
 - **7-day strip.** Seven equal columns with a 6 dp gap. Each column is a framed tile with a one letter day, a two digit date and a stone. The latest night is selected by default. Picking a day moves the Recovery card on Today to that day (kicker, figure, zone, the marked night on the chart and the description) and opens the Recovery detail on it. Nights keeps its own chosen night, so a pick in one never moves the other.

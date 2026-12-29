@@ -35,17 +35,27 @@ object OuraLabLightColors {
     val Sand = Color(0xFFDDD5C6)
     val NavActivePillFg = Color(0xFF2F5841)
     val CtaOnMoss = Color(0xFFFFFFFF)
+    val CtaOnClay = Color(0xFFFFFFFF)
     val NavActivePillBg = Color(0x243D6B52)
-    val ShadowColor = Color(0x0B23201C)
+    val ShadowColor = Color(0x0B211E1A)
+    val ShadowContact = Color(0x0A211E1A)
+    val CardRim = Color(0x00FFFFFF)
+    val WellShadow = Color(0x12211E1A)
+    val MossWash = Color(0x243D6B52)
+    val ChipRecover = Color(0x1A3D6B52)
+    val ChipHold = Color(0x1A756E64)
+    val ChipPush = Color(0x1AAC4E30)
+    val ChipTrend = Color(0x1A3D6B52)
     val Scrim = Color(0x5223201C)
     val GlassRegular = Color(0xFFFAF7F2).copy(alpha = 0.8f)
     val GlassDense = Color(0xFFFAF7F2).copy(alpha = 0.9f)
     val GlassBorder = Color(0xFFFFFFFF).copy(alpha = 0.24f)
     val GlassHighlight = Color(0xFFFFFFFF).copy(alpha = 0.4f)
     val Band = Moss.copy(alpha = 0.18f)
-    val HoldBand = Ink.copy(alpha = 0.05f)
+    val HoldBand = Ink.copy(alpha = 0.08f)
     val EarlyRegion = Ink3.copy(alpha = 0.28f)
     val RawPoint = Stone.copy(alpha = 0.85f)
+    val NoReading = Stone.copy(alpha = 0.85f)
     val EarlyHatch = Stone.copy(alpha = 0.82f)
     val Recover = Moss
     val Hold = Stone
@@ -55,7 +65,7 @@ object OuraLabLightColors {
 object OuraLabDarkColors {
     val Ground = Color(0xFF171513)
     val Tile = Color(0xFF221F1C)
-    val Well = Color(0xFF2C2824)
+    val Well = Color(0xFF181513)
     val Hairline = Color(0xFF38332D)
     val Ink = Color(0xFFF5F0E8)
     val Ink2 = Color(0xFFB8B0A4)
@@ -68,17 +78,27 @@ object OuraLabDarkColors {
     val Sand = Color(0xFF3C3630)
     val NavActivePillFg = Color(0xFFA8D5B9)
     val CtaOnMoss = Color(0xFF171513)
+    val CtaOnClay = Color(0xFF171513)
     val NavActivePillBg = Color(0x2E86B89A)
     val ShadowColor = Color(0x47000000)
+    val ShadowContact = Color(0x4C000000)
+    val CardRim = Color(0x12F6F1E9)
+    val WellShadow = Color(0x59000000)
+    val MossWash = Color(0x2986B89A)
+    val ChipRecover = Color(0x2486B89A)
+    val ChipHold = Color(0x24A0988C)
+    val ChipPush = Color(0x24E0896B)
+    val ChipTrend = Color(0x2486B89A)
     val Scrim = Color(0x8F000000)
     val GlassRegular = Color(0xFF221F1C).copy(alpha = 0.8f)
     val GlassDense = Color(0xFF221F1C).copy(alpha = 0.9f)
     val GlassBorder = Color(0xFFF5F0E8).copy(alpha = 0.16f)
     val GlassHighlight = Color(0xFFF5F0E8).copy(alpha = 0.1f)
     val Band = Moss.copy(alpha = 0.18f)
-    val HoldBand = Ink.copy(alpha = 0.07f)
+    val HoldBand = Ink.copy(alpha = 0.1f)
     val EarlyRegion = Ink3.copy(alpha = 0.28f)
     val RawPoint = Stone.copy(alpha = 0.82f)
+    val NoReading = Stone.copy(alpha = 0.82f)
     val EarlyHatch = Stone.copy(alpha = 0.78f)
     val Recover = Moss
     val Hold = Stone
@@ -104,8 +124,17 @@ data class OuraLabPalette(
     val sand: Color,
     val navActivePillFg: Color,
     val ctaOnMoss: Color,
+    val ctaOnClay: Color,
     val navActivePillBg: Color,
     val shadowColor: Color,
+    val shadowContact: Color,
+    val cardRim: Color,
+    val wellShadow: Color,
+    val mossWash: Color,
+    val chipRecover: Color,
+    val chipHold: Color,
+    val chipPush: Color,
+    val chipTrend: Color,
     val scrim: Color,
     val glassRegular: Color,
     val glassDense: Color,
@@ -115,6 +144,7 @@ data class OuraLabPalette(
     val holdBand: Color,
     val earlyRegion: Color,
     val rawPoint: Color,
+    val noReading: Color,
     val earlyHatch: Color,
     val recover: Color,
     val hold: Color,
@@ -139,8 +169,17 @@ object OuraLabPalettes {
         sand = OuraLabLightColors.Sand,
         navActivePillFg = OuraLabLightColors.NavActivePillFg,
         ctaOnMoss = OuraLabLightColors.CtaOnMoss,
+        ctaOnClay = OuraLabLightColors.CtaOnClay,
         navActivePillBg = OuraLabLightColors.NavActivePillBg,
         shadowColor = OuraLabLightColors.ShadowColor,
+        shadowContact = OuraLabLightColors.ShadowContact,
+        cardRim = OuraLabLightColors.CardRim,
+        wellShadow = OuraLabLightColors.WellShadow,
+        mossWash = OuraLabLightColors.MossWash,
+        chipRecover = OuraLabLightColors.ChipRecover,
+        chipHold = OuraLabLightColors.ChipHold,
+        chipPush = OuraLabLightColors.ChipPush,
+        chipTrend = OuraLabLightColors.ChipTrend,
         scrim = OuraLabLightColors.Scrim,
         glassRegular = OuraLabLightColors.GlassRegular,
         glassDense = OuraLabLightColors.GlassDense,
@@ -150,6 +189,7 @@ object OuraLabPalettes {
         holdBand = OuraLabLightColors.HoldBand,
         earlyRegion = OuraLabLightColors.EarlyRegion,
         rawPoint = OuraLabLightColors.RawPoint,
+        noReading = OuraLabLightColors.NoReading,
         earlyHatch = OuraLabLightColors.EarlyHatch,
         recover = OuraLabLightColors.Recover,
         hold = OuraLabLightColors.Hold,
@@ -172,8 +212,17 @@ object OuraLabPalettes {
         sand = OuraLabDarkColors.Sand,
         navActivePillFg = OuraLabDarkColors.NavActivePillFg,
         ctaOnMoss = OuraLabDarkColors.CtaOnMoss,
+        ctaOnClay = OuraLabDarkColors.CtaOnClay,
         navActivePillBg = OuraLabDarkColors.NavActivePillBg,
         shadowColor = OuraLabDarkColors.ShadowColor,
+        shadowContact = OuraLabDarkColors.ShadowContact,
+        cardRim = OuraLabDarkColors.CardRim,
+        wellShadow = OuraLabDarkColors.WellShadow,
+        mossWash = OuraLabDarkColors.MossWash,
+        chipRecover = OuraLabDarkColors.ChipRecover,
+        chipHold = OuraLabDarkColors.ChipHold,
+        chipPush = OuraLabDarkColors.ChipPush,
+        chipTrend = OuraLabDarkColors.ChipTrend,
         scrim = OuraLabDarkColors.Scrim,
         glassRegular = OuraLabDarkColors.GlassRegular,
         glassDense = OuraLabDarkColors.GlassDense,
@@ -183,6 +232,7 @@ object OuraLabPalettes {
         holdBand = OuraLabDarkColors.HoldBand,
         earlyRegion = OuraLabDarkColors.EarlyRegion,
         rawPoint = OuraLabDarkColors.RawPoint,
+        noReading = OuraLabDarkColors.NoReading,
         earlyHatch = OuraLabDarkColors.EarlyHatch,
         recover = OuraLabDarkColors.Recover,
         hold = OuraLabDarkColors.Hold,
@@ -289,13 +339,16 @@ object OuraLabStroke {
     val HatchGap = 5.dp
     val HatchWidth = 1.dp
     val Pebble = 4.dp
+    val NavIcon = 1.75.dp
     val Selected = DataSecondary
 }
 
 object OuraLabSize {
     val ColumnMin = 10.dp
-    val NavIcon = 24.dp
+    val NavIcon = 20.dp
     val StoneSlot = 36.dp
+    val BrandMark = 22.dp
+    val BrandMarkClear = 11.dp
 }
 
 /** The zone stones: a recover circle, a hold dot and a push oval (radii in dp). */
@@ -327,14 +380,19 @@ object OuraLabChart {
     val BalanceLabelLane = 16.dp
     val RefreshSpinner = 24.dp
     val AccountColumnMax = 560.dp
+    val WellInset = 3.dp
 }
 
-/** The warm card shadow: blur and vertical offset per theme. The card also keeps its hairline border. */
+/** The two warm card shadow layers, ambient and contact: blur and vertical offset per theme. The card also keeps its hairline border. */
 object OuraLabElevation {
-    val LightBlur = 10.dp
-    val LightOffsetY = 2.dp
+    val LightBlur = 14.dp
+    val LightOffsetY = 4.dp
+    val LightContactBlur = 2.dp
+    val LightContactOffsetY = 1.dp
     val DarkBlur = 12.dp
     val DarkOffsetY = 2.dp
+    val DarkContactBlur = 2.dp
+    val DarkContactOffsetY = 1.dp
 }
 
 object OuraLabPlotAspect {
@@ -388,6 +446,8 @@ object OuraLabMotion {
     fun <T> tab() = tween<T>(ShortMs, easing = SumiOut)
     fun <T> skeletonPulse() = tween<Float>(SkeletonPulseMs, easing = Pulse)
     const val BackScaleMin = 0.9f
+    /** An interactive card under a finger. */
+    const val PressScale = 0.985f
     /** Feed card order: at most four cards are staggered, the rest arrive with the fourth. */
     fun feedDelay(index: Int): Int = index.coerceIn(0, 3) * FeedStaggerMs
     /** Stone placement order: hero first, then triads at 0, 70, 140 ms, a 100 ms pause, max 5 staggered tiles. */
