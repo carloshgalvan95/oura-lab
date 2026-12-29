@@ -39,7 +39,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.ZoneId
 import lab.oura.app.story.Freshness
@@ -80,7 +79,7 @@ fun ScreenTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 /** Size of the pull to refresh spinner. It sits in the title row, level with "Today". */
-private val RefreshSpinner = 24.dp
+private val RefreshSpinner = OuraLabChart.RefreshSpinner
 
 /**
  * The pull to refresh spinner. It does not travel with the finger: it stays in the title row, at the
@@ -98,13 +97,13 @@ private fun BoxScope.RefreshIndicator(state: PullToRefreshState, refreshing: Boo
         .size(RefreshSpinner)
         .testTag("refresh-indicator")
     if (refreshing) {
-        CircularProgressIndicator(modifier = place, color = palette.ink, strokeWidth = 2.dp, trackColor = palette.hairline)
+        CircularProgressIndicator(modifier = place, color = palette.ink, strokeWidth = OuraLabStroke.DataPrimary, trackColor = palette.hairline)
     } else {
         CircularProgressIndicator(
             progress = { progress },
             modifier = place,
             color = palette.ink,
-            strokeWidth = 2.dp,
+            strokeWidth = OuraLabStroke.DataPrimary,
             trackColor = palette.hairline,
         )
     }

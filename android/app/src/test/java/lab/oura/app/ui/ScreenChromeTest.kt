@@ -27,15 +27,15 @@ class ScreenChromeTest {
 
     @Test
     fun aPhoneFeedClearsTheBarAndTheSystemNavigationInset() {
-        assertEquals(OuraLabSpace.NavClearance + 48.dp, feedBottomPadding(inPane = false, navInset = 48.dp))
-        assertEquals(OuraLabSpace.NavClearance, feedBottomPadding(inPane = false, navInset = 0.dp))
+        assertEquals(OuraLabSpace.NavClearance + OuraLabSpace.S4xl, feedBottomPadding(inPane = false, navInset = OuraLabSpace.S4xl))
+        assertEquals(OuraLabSpace.NavClearance, feedBottomPadding(inPane = false, navInset = OuraLabSpace.S0))
     }
 
     @Test
     fun aPaneKeepsAtLeastThirtyTwoDpAboveTheGestureBar() {
-        assertTrue(feedBottomPadding(inPane = true, navInset = 0.dp) >= 32.dp)
-        assertEquals(32.dp + 24.dp, feedBottomPadding(inPane = true, navInset = 24.dp))
-        assertTrue(ScreenBottomFloor >= 32.dp)
+        assertTrue(feedBottomPadding(inPane = true, navInset = OuraLabSpace.S0) >= OuraLabSpace.S3xl)
+        assertEquals(OuraLabSpace.S3xl + OuraLabSpace.S2xl, feedBottomPadding(inPane = true, navInset = OuraLabSpace.S2xl))
+        assertTrue(ScreenBottomFloor >= OuraLabSpace.S3xl)
     }
 
     @Test

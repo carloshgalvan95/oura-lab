@@ -1,6 +1,5 @@
 package lab.oura.app.ui
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
@@ -34,8 +33,8 @@ class LagLegendTest {
 
     @Test
     fun anOppositeStoneIsClayInBothThemesAndATogetherStoneIsMoss() {
-        assertEquals(Color(0xFFAC4E30), lagStoneColor(-0.4f, OuraLabPalettes.Light))
-        assertEquals(Color(0xFFE0896B), lagStoneColor(-0.4f, OuraLabPalettes.Dark))
+        assertEquals(OuraLabPalettes.Light.clay, lagStoneColor(-0.4f, OuraLabPalettes.Light))
+        assertEquals(OuraLabPalettes.Dark.clay, lagStoneColor(-0.4f, OuraLabPalettes.Dark))
         assertEquals(OuraLabPalettes.Light.moss, lagStoneColor(0.4f, OuraLabPalettes.Light))
         assertEquals(OuraLabPalettes.Dark.moss, lagStoneColor(0f, OuraLabPalettes.Dark))
     }

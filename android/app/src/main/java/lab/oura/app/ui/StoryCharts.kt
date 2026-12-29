@@ -49,7 +49,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.max
@@ -93,18 +92,18 @@ private fun DrawScope.plotOf(padX: Dp, top: Dp, bottom: Dp, right: Dp = padX): P
 }
 
 /** The margin right of the recovery plot. The zone words sit in it, so no curve ever runs under a word. */
-internal val ZoneLabelMargin = 56.dp
+internal val ZoneLabelMargin = OuraLabChart.AxisMargin
 
-private val ZoneLabelGap = 10.dp
+private val ZoneLabelGap = OuraLabChart.AxisGap
 
 /** The margin right of a weight or balance detail plot. The axis values sit in it. */
-internal val AxisLabelMargin = 56.dp
+internal val AxisLabelMargin = OuraLabChart.AxisMargin
 
 const val WeightLegend = "Dots: readings ${StoryFormat.MIDDOT} Line: trend"
 const val BalanceLegend = "Green: recovery > stress ${StoryFormat.MIDDOT} Clay: stress > recovery"
 
 /** The dot that ends the 7-night mean curve. */
-private val CurveEndRadius = 3.5.dp
+private val CurveEndRadius = OuraLabChart.CurveEndRadius
 
 const val RecoveryLegend = "Dots: nightly ${StoryFormat.MIDDOT} Line: 7-night mean"
 
@@ -562,7 +561,7 @@ fun LagLegend(modifier: Modifier = Modifier) {
                             drawCircle(palette.ink2, OuraLabStone.HoldRadius.toPx() * 0.6f, Offset(c.x - OuraLabSpace.Xs.toPx(), c.y))
                             drawCircle(palette.ink2, OuraLabStone.RecoverRadius.toPx() * 1.1f, Offset(c.x + OuraLabSpace.Xs.toPx() / 2f, c.y))
                         }
-                        3 -> drawHatch(Offset(c.x - 6.dp.toPx(), c.y - 6.dp.toPx()), Size(12.dp.toPx(), 12.dp.toPx()), palette.earlyHatch)
+                        3 -> drawHatch(Offset(c.x - OuraLabSpace.M.toPx() / 2f, c.y - OuraLabSpace.M.toPx() / 2f), Size(OuraLabSpace.M.toPx(), OuraLabSpace.M.toPx()), palette.earlyHatch)
                         else -> drawLine(
                             palette.sand,
                             Offset(c.x - OuraLabSpace.S.toPx() * 0.75f, c.y),
@@ -818,7 +817,7 @@ fun NightCalendar(
 }
 
 /** The lane above and below the bars of the balance strip, where the chosen night writes its value. */
-private val BalanceLabelLane = 16.dp
+private val BalanceLabelLane = OuraLabChart.BalanceLabelLane
 
 /**
  * A 7 bar balance strip for the night summary. The last day is the chosen one: its weekday is bold in
@@ -855,7 +854,7 @@ fun BalanceWeekStrip(week: List<Pair<LocalDate, Float?>>, modifier: Modifier = M
                             )
                             if (isChosen) {
                                 val label = measurer.label(StoryFormat.balanceBarLabel(value), type.micro.copy(color = palette.ink, fontWeight = FontWeight.Bold))
-                                val y = if (value >= 0f) top - label.size.height - 2.dp.toPx() else top + max(h, 1f) + 2.dp.toPx()
+                                val y = if (value >= 0f) top - label.size.height - OuraLabSpace.S2xs.toPx() else top + max(h, 1f) + OuraLabSpace.S2xs.toPx()
                                 drawText(label, topLeft = Offset((center.x - label.size.width / 2f).coerceIn(0f, max(0f, size.width - label.size.width)), y))
                             }
                         }

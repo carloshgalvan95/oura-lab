@@ -51,20 +51,20 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.ZoneId
 import lab.oura.app.story.Freshness
 import lab.oura.app.story.StoryFeed
 import lab.oura.app.story.calendarCells
 import lab.oura.app.story.resolveDay
+import lab.oura.design.OuraLabChart
 import lab.oura.design.OuraLabRadius
 import lab.oura.design.OuraLabSizeClass
 import lab.oura.design.OuraLabSpace
 import lab.oura.design.OuraLabStroke
 
 /** The widest the Account column grows on an expanded window, so its lines stay short. */
-internal val AccountColumnMax = 560.dp
+internal val AccountColumnMax = OuraLabChart.AccountColumnMax
 
 /** The four places of the app. */
 enum class Destination(val label: String) {
