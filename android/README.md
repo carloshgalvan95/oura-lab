@@ -1,6 +1,6 @@
 # Android shell
 
-The app is a read-only brief tray. It draws the six chart blocks inside the existing tiles. Every tile opens a detail. Scatter shows the weekly slope and readings. Stacked shows each band on its own. Forest groups rows by outcome. The lag map is a strip on the phone and a matrix on inner portrait. By default it reads bundled fixtures and opens no connection. A build with backend settings runs in live mode.
+The app is a read-only brief tray. It draws the six chart blocks inside the existing tiles. Every tile opens a detail. When the snapshot carries the optional `domains.sleep` block (ADR 0019), Today adds a Sleep tile beside Balance that follows the 7 day strip, Nights draws the 5 minute hypnogram of the chosen night, Highlights adds a Sleep filter, and the Sleep detail has a scrubbable hypnogram with a haptic tick, a stage bar, a duration trend, and a context card. Recovery and Balance are the blocks with ids `fatigue` and `stress_balance`; no other block stands in for them. Scatter shows the weekly slope and readings. Stacked shows each band on its own. Forest groups rows by outcome. The lag map is a strip on the phone and a matrix on inner portrait. By default it reads bundled fixtures and opens no connection. A build with backend settings runs in live mode.
 
 ## Build
 
