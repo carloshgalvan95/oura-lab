@@ -255,6 +255,23 @@ def test_dev_schedule_is_disabled_by_default_and_never_retries() -> None:
     assert enabled["ScheduleExpression"] == "rate(1 hour)"
 
 
+def test_prod_sync_rate_and_invocation_alarm_follow_context() -> None:
+    """Every two hours is twelve runs a day per user, and the alarm limit moves with it."""
+    doc = template(
+        env="prod",
+        sync_subs="aaaa-1111",
+        sync_rate_hours="2",
+        sync_daily_invocation_limit="16",
+    )
+    schedule = checks.one(doc, "AWS::Scheduler::Schedule")
+    assert schedule["ScheduleExpression"] == "rate(2 hours)"
+    alarms = {
+        alarm["Properties"]["AlarmName"]: alarm["Properties"]
+        for alarm in checks.resources_of(doc, "AWS::CloudWatch::Alarm").values()
+    }
+    assert alarms["oura-lab-prod-sync-invocations"]["Threshold"] == 16
+
+
 def test_prod_has_no_schedule_until_users_are_configured() -> None:
     """User ids are private, so prod schedules nothing by default."""
     assert checks.resources_of(template(env="prod"), "AWS::Scheduler::Schedule") == {}

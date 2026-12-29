@@ -1,0 +1,172 @@
+name: release
+
+# Pushing a tag vMAJOR.MINOR.PATCH builds the signed universal release APK, configured for prod,
+# and attaches it to a GitHub Release with a SHA-256 checksum file. The signing material and the
+# prod app settings come from the "release" GitHub environment. None of them is written in this
+# repository. The build job has read-only access and the secrets. The publish job has write
+# access to contents and no secret. See docs/release.md.
+
+"on":
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Derive the version from the tag
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! [[ "${TAG}" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Tag '${TAG}' must look like vMAJOR.MINOR.PATCH, for example v0.1.0"
+            exit 1
+          fi
+          major="${BASH_REMATCH[1]}"
+          minor="${BASH_REMATCH[2]}"
+          patch="${BASH_REMATCH[3]}"
+          if [ "${major}" -gt 2000 ] || [ "${minor}" -gt 999 ] || [ "${patch}" -gt 999 ]; then
+            echo "MAJOR must be at most 2000, MINOR and PATCH at most 999"
+            exit 1
+          fi
+          {
+            echo "version=${TAG#v}"
+            echo "code=$((major * 1000000 + minor * 1000 + patch))"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Require a commit that is on main
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then
+            echo "The tagged commit is not on main. Tag a commit that has been merged."
+            exit 1
+          fi
+
+      - name: Check the signing and app settings exist
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          OURA_LAB_API_BASE_URL: ${{ vars.OURA_LAB_API_BASE_URL }}
+          OURA_LAB_COGNITO_DOMAIN: ${{ vars.OURA_LAB_COGNITO_DOMAIN }}
+          OURA_LAB_COGNITO_CLIENT_ID: ${{ vars.OURA_LAB_COGNITO_CLIENT_ID }}
+        run: |
+          missing=0
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS \
+              ANDROID_KEY_PASSWORD OURA_LAB_API_BASE_URL OURA_LAB_COGNITO_DOMAIN \
+              OURA_LAB_COGNITO_CLIENT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::${name} is not set in the release environment"
+              missing=1
+            fi
+          done
+          exit "${missing}"
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4.0.4
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6.5.0
+        with:
+          cache-read-only: true
+
+      - name: Restore the keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          umask 077
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/release.jks"
+
+      - name: Build the signed release APK
+        working-directory: android
+        env:
+          OURA_LAB_VERSION_NAME: ${{ steps.version.outputs.version }}
+          OURA_LAB_VERSION_CODE: ${{ steps.version.outputs.code }}
+          OURA_LAB_REQUIRE_RELEASE_SIGNING: "true"
+          OURA_LAB_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          OURA_LAB_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          OURA_LAB_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          OURA_LAB_API_BASE_URL: ${{ vars.OURA_LAB_API_BASE_URL }}
+          OURA_LAB_COGNITO_DOMAIN: ${{ vars.OURA_LAB_COGNITO_DOMAIN }}
+          OURA_LAB_COGNITO_CLIENT_ID: ${{ vars.OURA_LAB_COGNITO_CLIENT_ID }}
+          OURA_LAB_COGNITO_REDIRECT_URI: ${{ vars.OURA_LAB_COGNITO_REDIRECT_URI }}
+          OURA_LAB_OURA_RETURN_URI: ${{ vars.OURA_LAB_OURA_RETURN_URI }}
+        run: |
+          export OURA_LAB_KEYSTORE_FILE="${RUNNER_TEMP}/release.jks"
+          ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Verify the signature and name the files
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          apksigner="$(ls -d "${ANDROID_HOME}"/build-tools/*/apksigner | sort -V | tail -n 1)"
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          "${apksigner}" verify --verbose --print-certs "${apk}"
+          mkdir -p dist
+          cp "${apk}" "dist/oura-lab-${VERSION}.apk"
+          (cd dist && sha256sum "oura-lab-${VERSION}.apk" > "oura-lab-${VERSION}.apk.sha256")
+          cat "dist/oura-lab-${VERSION}.apk.sha256"
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/release.jks"
+
+      - name: Upload the release files
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: release-files
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the release files
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-files
+          path: dist
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          gh release create "${TAG}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --verify-tag \
+            --title "Oura Lab ${VERSION}" \
+            --generate-notes \
+            "dist/oura-lab-${VERSION}.apk" \
+            "dist/oura-lab-${VERSION}.apk.sha256"
