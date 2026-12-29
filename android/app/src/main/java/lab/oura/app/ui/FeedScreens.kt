@@ -70,8 +70,19 @@ fun ScreenTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-private fun feedPadding(margin: Dp, top: Dp) =
-    PaddingValues(start = margin, end = margin, top = top, bottom = OuraLabSpace.NavClearance)
+/** The floor below the last item of a screen that has no bottom bar: a detail, or a pane of the expanded window. */
+internal val ScreenBottomFloor = OuraLabSpace.S3xl
+
+/**
+ * The space a feed keeps below its last card. A phone feed clears the 96 dp bar clearance and the
+ * system navigation inset the bar sits above. A pane has no bar, so it keeps a fixed floor above the
+ * gesture bar instead.
+ */
+internal fun feedBottomPadding(inPane: Boolean, navInset: Dp): Dp =
+    (if (inPane) ScreenBottomFloor else OuraLabSpace.NavClearance) + navInset
+
+private fun feedPadding(margin: Dp, top: Dp, bottom: Dp) =
+    PaddingValues(start = margin, end = margin, top = top, bottom = bottom)
 
 /** The margin a feed uses: fluid by width, or none when a pane already sits inside a margin. */
 @Composable
@@ -103,6 +114,7 @@ fun TodayScreen(
     BoxWithConstraints(modifier.fillMaxSize().testTag("today")) {
         val margin = resolveMargin(maxWidth, marginOverride)
         val top = statusBarTop()
+        val bottom = feedBottomPadding(marginOverride != null, navigationBarBottom())
         PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
             val tabletop = posture as? Posture.Tabletop
             if (tabletop != null && feed.recovery != null) {
@@ -117,14 +129,14 @@ fun TodayScreen(
                     Spacer(Modifier.height(tabletop.hingeBottom - tabletop.hingeTop))
                     LazyColumn(
                         Modifier.fillMaxSize(),
-                        contentPadding = feedPadding(margin, OuraLabSpace.M),
+                        contentPadding = feedPadding(margin, OuraLabSpace.M, bottom),
                         verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
                     ) { todayItems(feed, freshness, zone, selectedDate, onSelectDate, onOpen, onRefresh, includeRecovery = false) }
                 }
             } else {
                 LazyColumn(
                     Modifier.fillMaxSize(),
-                    contentPadding = feedPadding(margin, top),
+                    contentPadding = feedPadding(margin, top, bottom),
                     verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
                 ) {
                     entering(0, "title") { ScreenTitle("Today") }
@@ -132,6 +144,7 @@ fun TodayScreen(
                 }
             }
         }
+        StatusBarScrim(Modifier.align(Alignment.TopCenter))
     }
 }
 
@@ -216,7 +229,7 @@ fun HighlightsScreen(
         val margin = resolveMargin(maxWidth, marginOverride)
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = feedPadding(margin, statusBarTop()),
+            contentPadding = feedPadding(margin, statusBarTop(), feedBottomPadding(marginOverride != null, navigationBarBottom())),
             verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
         ) {
             entering(0, "title") { ScreenTitle("Highlights") }
@@ -236,6 +249,7 @@ fun HighlightsScreen(
                 entering(2, "none") { EmptyFindings() }
             }
         }
+        StatusBarScrim(Modifier.align(Alignment.TopCenter))
     }
 }
 
@@ -293,7 +307,7 @@ fun NightsScreen(
         val recovery = feed.recovery
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = feedPadding(margin, statusBarTop()),
+            contentPadding = feedPadding(margin, statusBarTop(), feedBottomPadding(marginOverride != null, navigationBarBottom())),
             verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
         ) {
             entering(0, "title") { ScreenTitle("Nights") }
@@ -333,6 +347,7 @@ fun NightsScreen(
                 }
             }
         }
+        StatusBarScrim(Modifier.align(Alignment.TopCenter))
     }
 }
 

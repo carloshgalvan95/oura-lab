@@ -215,7 +215,7 @@ fun DetailScreen(
                 start = margin,
                 end = margin,
                 top = statusBarTop(),
-                bottom = OuraLabSpace.NavClearance,
+                bottom = ScreenBottomFloor + navigationBarBottom(),
             ),
             verticalArrangement = Arrangement.spacedBy(OuraLabSpace.L),
         ) {
@@ -237,6 +237,7 @@ fun DetailScreen(
                 }
             }
         }
+        StatusBarScrim(Modifier.align(Alignment.TopCenter))
     }
 }
 

@@ -77,6 +77,7 @@ fun AccountScreen(
     live: LiveAccount?,
     modifier: Modifier = Modifier,
     onActed: () -> Unit = {},
+    inPane: Boolean = false,
 ) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
@@ -85,7 +86,12 @@ fun AccountScreen(
         val margin = OuraLabSizeClass.marginFor(maxWidth.value)
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = margin, end = margin, top = statusBarTop(), bottom = OuraLabSpace.NavClearance),
+            contentPadding = PaddingValues(
+                start = margin,
+                end = margin,
+                top = statusBarTop(),
+                bottom = feedBottomPadding(inPane = inPane, navInset = navigationBarBottom()),
+            ),
             verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
         ) {
             item(key = "title") { ScreenTitle("Account") }
@@ -156,6 +162,7 @@ fun AccountScreen(
                 }
             }
         }
+        StatusBarScrim(Modifier.align(Alignment.TopCenter))
     }
 }
 
