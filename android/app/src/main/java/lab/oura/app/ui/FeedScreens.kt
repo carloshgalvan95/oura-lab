@@ -2,7 +2,7 @@ package lab.oura.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -31,6 +31,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -127,8 +128,8 @@ private fun feedPadding(margin: Dp, top: Dp, bottom: Dp) =
 @Composable
 private fun resolveMargin(width: Dp, override: Dp?): Dp = override ?: OuraLabSizeClass.marginFor(width.value)
 
-private fun LazyListScope.entering(index: Int, key: String, content: @Composable () -> Unit) {
-    item(key = key) { Column(Modifier.feedEnter(index)) { content() } }
+private fun LazyListScope.entering(ledger: EntranceLedger, index: Int, key: String, content: @Composable () -> Unit) {
+    item(key = key) { Column(Modifier.feedEnter(index, ledger, key)) { content() } }
 }
 
 /**
@@ -156,6 +157,7 @@ fun TodayScreen(
         val top = statusBarTop()
         val bottom = feedBottomPadding(marginOverride != null, navigationBarBottom())
         val refreshState = rememberPullToRefreshState()
+        val ledger = remember { EntranceLedger() }
         PullToRefreshBox(
             isRefreshing = refreshing,
             onRefresh = onRefresh,
@@ -170,7 +172,7 @@ fun TodayScreen(
                         Modifier.height(tabletop.hingeTop).padding(start = margin, end = margin, top = top),
                         verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
                     ) {
-                        ScreenTitle("Today")
+                        TodayTitle()
                         RecoveryCard(feed.recovery, selectedDate, { onOpen(DetailKind.Recovery) }, active = activeDetail == DetailKind.Recovery)
                     }
                     Spacer(Modifier.height(tabletop.hingeBottom - tabletop.hingeTop))
@@ -178,7 +180,7 @@ fun TodayScreen(
                         Modifier.fillMaxSize(),
                         contentPadding = feedPadding(margin, OuraLabSpace.M, bottom),
                         verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
-                    ) { todayItems(feed, freshness, zone, selectedDate, onSelectDate, onOpen, onRefresh, activeDetail, includeRecovery = false) }
+                    ) { todayItems(ledger, feed, freshness, zone, selectedDate, onSelectDate, onOpen, onRefresh, activeDetail, includeRecovery = false) }
                 }
             } else {
                 LazyColumn(
@@ -186,8 +188,8 @@ fun TodayScreen(
                     contentPadding = feedPadding(margin, top, bottom),
                     verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
                 ) {
-                    entering(0, "title") { ScreenTitle("Today") }
-                    todayItems(feed, freshness, zone, selectedDate, onSelectDate, onOpen, onRefresh, activeDetail, includeRecovery = true)
+                    entering(ledger, 0, "title") { TodayTitle() }
+                    todayItems(ledger, feed, freshness, zone, selectedDate, onSelectDate, onOpen, onRefresh, activeDetail, includeRecovery = true)
                 }
             }
         }
@@ -196,6 +198,7 @@ fun TodayScreen(
 }
 
 private fun LazyListScope.todayItems(
+    ledger: EntranceLedger,
     feed: StoryFeed,
     freshness: Freshness,
     zone: ZoneId,
@@ -206,20 +209,20 @@ private fun LazyListScope.todayItems(
     activeDetail: DetailKind?,
     includeRecovery: Boolean,
 ) {
-    if (freshness.stale) entering(1, "stale") { StaleBanner(freshness, zone, onRefresh) }
+    if (freshness.stale) entering(ledger, 1, "stale") { StaleBanner(freshness, zone, onRefresh) }
     val recovery = feed.recovery
     if (recovery != null) {
         val days = calendarCells(recovery.nights, 7)
-        entering(1, "strip") { WeekStrip(days, selectedDate ?: recovery.latest?.date, onSelectDate) }
+        entering(ledger, 1, "strip") { WeekStrip(days, selectedDate ?: recovery.latest?.date, onSelectDate) }
         val present = recovery.nights.count { it.index != null }
         if (present < CalibrationNights) {
-            entering(2, "calibrating") { CalibratingCard(present, CalibrationNights) }
+            entering(ledger, 2, "calibrating") { CalibratingCard(present, CalibrationNights) }
         } else if (includeRecovery) {
-            entering(2, "recovery") { RecoveryCard(recovery, selectedDate, { onOpen(DetailKind.Recovery) }, active = activeDetail == DetailKind.Recovery) }
+            entering(ledger, 2, "recovery") { RecoveryCard(recovery, selectedDate, { onOpen(DetailKind.Recovery) }, active = activeDetail == DetailKind.Recovery) }
         }
     }
     if (feed.weight != null || feed.balance != null) {
-        entering(3, "minis") {
+        entering(ledger, 3, "minis") {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap)) {
                 feed.weight?.let { WeightMiniCard(it, { onOpen(DetailKind.Weight) }, Modifier.weight(1f).fillMaxHeight(), activeDetail == DetailKind.Weight) }
                 feed.balance?.let { BalanceMiniCard(it, { onOpen(DetailKind.Balance) }, Modifier.weight(1f).fillMaxHeight(), activeDetail == DetailKind.Balance) }
@@ -227,9 +230,9 @@ private fun LazyListScope.todayItems(
         }
     }
     feed.associations?.let { story ->
-        entering(3, "associations") { AssociationsCard(story, { onOpen(DetailKind.Associations) }, active = activeDetail == DetailKind.Associations) }
+        entering(ledger, 3, "associations") { AssociationsCard(story, { onOpen(DetailKind.Associations) }, active = activeDetail == DetailKind.Associations) }
     }
-    feed.lags?.let { story -> entering(3, "lags") { LagsCard(story) } }
+    feed.lags?.let { story -> entering(ledger, 3, "lags") { LagsCard(story) } }
 }
 
 /** Which findings the Highlights feed shows. */
@@ -253,7 +256,7 @@ fun FilterRow(selected: HighlightFilter, onSelect: (HighlightFilter) -> Unit, mo
                     .clip(shape)
                     .background(if (on) palette.moss else palette.tile)
                     .border(OuraLabStroke.Hairline, if (on) palette.moss else palette.hairline, shape)
-                    .clickable(role = Role.Tab) { onSelect(filter) }
+                    .selectable(selected = on, role = Role.Tab) { onSelect(filter) }
                     .padding(horizontal = OuraLabSpace.L),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -276,26 +279,27 @@ fun HighlightsScreen(
 ) {
     BoxWithConstraints(modifier.fillMaxSize().testTag("highlights")) {
         val margin = resolveMargin(maxWidth, marginOverride)
+        val ledger = remember { EntranceLedger() }
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = feedPadding(margin, statusBarTop(), feedBottomPadding(marginOverride != null, navigationBarBottom())),
             verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
         ) {
-            entering(0, "title") { ScreenTitle("Highlights") }
-            entering(1, "filters") { FilterRow(filter, onFilter) }
+            entering(ledger, 0, "title") { ScreenTitle("Highlights") }
+            entering(ledger, 1, "filters") { FilterRow(filter, onFilter) }
             val recovery = feed.recovery
             if (filter != HighlightFilter.Balance) {
                 feed.associations?.let { story ->
-                    entering(2, "associations") { AssociationsCard(story, { onOpen(DetailKind.Associations) }, rows = story.rows.size, active = activeDetail == DetailKind.Associations) }
+                    entering(ledger, 2, "associations") { AssociationsCard(story, { onOpen(DetailKind.Associations) }, rows = story.rows.size, active = activeDetail == DetailKind.Associations) }
                 }
-                feed.lags?.let { story -> entering(3, "lags") { LagsCard(story, rows = story.rows.size) } }
-                if (recovery != null) entering(3, "zones") { ZoneShareCard(recovery) }
+                feed.lags?.let { story -> entering(ledger, 3, "lags") { LagsCard(story, rows = story.rows.size) } }
+                if (recovery != null) entering(ledger, 3, "zones") { ZoneShareCard(recovery) }
             }
             if (filter != HighlightFilter.Recovery) {
-                feed.balance?.let { story -> entering(3, "balance") { BalanceCard(story, onOpen = { onOpen(DetailKind.Balance) }, active = activeDetail == DetailKind.Balance) } }
+                feed.balance?.let { story -> entering(ledger, 3, "balance") { BalanceCard(story, onOpen = { onOpen(DetailKind.Balance) }, active = activeDetail == DetailKind.Balance) } }
             }
             if (feed.isEmpty && feed.associations == null && feed.lags == null) {
-                entering(2, "none") { EmptyFindings() }
+                entering(ledger, 2, "none") { EmptyFindings() }
             }
         }
         StatusBarScrim(Modifier.align(Alignment.TopCenter))
@@ -352,20 +356,21 @@ fun NightsScreen(
 ) {
     BoxWithConstraints(modifier.fillMaxSize().testTag("nights")) {
         val margin = resolveMargin(maxWidth, marginOverride)
+        val ledger = remember { EntranceLedger() }
         val recovery = feed.recovery
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = feedPadding(margin, statusBarTop(), feedBottomPadding(marginOverride != null, navigationBarBottom())),
             verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
         ) {
-            entering(0, "title") { ScreenTitle("Nights") }
+            entering(ledger, 0, "title") { ScreenTitle("Nights") }
             if (recovery == null) {
-                entering(1, "none") { EmptyFindings() }
+                entering(ledger, 1, "none") { EmptyFindings() }
                 return@LazyColumn
             }
             val cells = calendarCells(recovery.nights, 28)
             val chosen = selectedDate ?: recovery.latest?.date
-            entering(1, "calendar") {
+            entering(ledger, 1, "calendar") {
                 StoryCard(description = "Last 28 nights.") {
                     Kicker("Last 28 nights ${StoryFormat.MIDDOT} n ${recovery.n}")
                     NightCalendar(cells, chosen, onSelectDate)
@@ -373,7 +378,7 @@ fun NightsScreen(
                 }
             }
             if (showSummary && chosen != null) {
-                entering(2, "summary") { NightSummaryCard(recovery, chosen) }
+                entering(ledger, 2, "summary") { NightSummaryCard(recovery, chosen) }
             }
         }
         StatusBarScrim(Modifier.align(Alignment.TopCenter))
@@ -424,6 +429,7 @@ private fun NightSummaryCard(recovery: RecoveryStory, chosen: LocalDate, withCha
 fun NightPane(feed: StoryFeed, selectedDate: LocalDate?, modifier: Modifier = Modifier) {
     val recovery = feed.recovery
     val chosen = selectedDate ?: recovery?.latest?.date
+    val ledger = remember { EntranceLedger() }
     Box(modifier.fillMaxSize().testTag("night-pane")) {
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -431,9 +437,9 @@ fun NightPane(feed: StoryFeed, selectedDate: LocalDate?, modifier: Modifier = Mo
             verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
         ) {
             if (recovery == null || chosen == null) {
-                entering(0, "none") { EmptyFindings() }
+                entering(ledger, 0, "none") { EmptyFindings() }
             } else {
-                entering(0, "night") { NightSummaryCard(recovery, chosen, withChart = true) }
+                entering(ledger, 0, "night") { NightSummaryCard(recovery, chosen, withChart = true) }
             }
         }
         StatusBarScrim(Modifier.align(Alignment.TopCenter))

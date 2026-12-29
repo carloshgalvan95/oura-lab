@@ -41,10 +41,17 @@ Text roles ink, ink-2, ink-3 must reach 4.5:1 on every surface. Semantic text (m
 | graphic | raw-point | well | #888177 | #F3EDE3 | 3.31:1 | pass-3:1 |
 | graphic | early-hatch | tile | #8E8880 | #FFFFFF | 3.51:1 | pass-3:1 |
 | graphic | early-hatch | well | #8C857B | #F3EDE3 | 3.13:1 | pass-3:1 |
+| graphic | no-reading | tile | #8A847B | #FFFFFF | 3.71:1 | pass-3:1 |
+| graphic | no-reading | well | #888177 | #F3EDE3 | 3.31:1 | pass-3:1 |
 | text | nav-active-pill-fg | nav-pill | #2F5841 | #E4EAE7 | 6.64:1 | AA |
 | text | cta-on-moss | moss | #FFFFFF | #3D6B52 | 6.13:1 | AA |
+| text | cta-on-clay | clay | #FFFFFF | #AC4E30 | 5.4:1 | AA |
 | text | ink | stale-banner | #23201C | #F1EBE0 | 13.67:1 | AA |
 | text | ink-2 | stale-banner | #59534A | #F1EBE0 | 6.41:1 | AA |
+| text | moss | chip-recover | #3D6B52 | #ECF0EE | 5.34:1 | AA |
+| text | ink-2 | chip-hold | #59534A | #F1F0F0 | 6.69:1 | AA |
+| text | clay | chip-push | #AC4E30 | #F7EDEA | 4.7:1 | AA |
+| text | moss | chip-trend | #3D6B52 | #ECF0EE | 5.34:1 | AA |
 
 ### light: text on glass over worst-case backdrops
 
@@ -102,25 +109,25 @@ Luminance ratio between the two simulated colors. Below about 1.3:1 the pair rel
 |---|---|---|---|---|---|---|
 | text | ink | ground | #F5F0E8 | #171513 | 16.05:1 | AA |
 | text | ink | tile | #F5F0E8 | #221F1C | 14.45:1 | AA |
-| text | ink | well | #F5F0E8 | #2C2824 | 12.89:1 | AA |
+| text | ink | well | #F5F0E8 | #181513 | 16.02:1 | AA |
 | text | ink-2 | ground | #B8B0A4 | #171513 | 8.49:1 | AA |
 | text | ink-2 | tile | #B8B0A4 | #221F1C | 7.64:1 | AA |
-| text | ink-2 | well | #B8B0A4 | #2C2824 | 6.81:1 | AA |
+| text | ink-2 | well | #B8B0A4 | #181513 | 8.47:1 | AA |
 | text | ink-3 | ground | #A0988C | #171513 | 6.39:1 | AA |
 | text | ink-3 | tile | #A0988C | #221F1C | 5.75:1 | AA |
-| text | ink-3 | well | #A0988C | #2C2824 | 5.13:1 | AA |
+| text | ink-3 | well | #A0988C | #181513 | 6.37:1 | AA |
 | text | moss | ground | #86B89A | #171513 | 8.1:1 | AA |
 | text | moss | tile | #86B89A | #221F1C | 7.29:1 | AA |
-| text | moss | well | #86B89A | #2C2824 | 6.5:1 | AA |
+| text | moss | well | #86B89A | #181513 | 8.08:1 | AA |
 | text | clay | ground | #E0896B | #171513 | 6.9:1 | AA |
 | text | clay | tile | #E0896B | #221F1C | 6.21:1 | AA |
-| text | clay | well | #E0896B | #2C2824 | 5.54:1 | AA |
+| text | clay | well | #E0896B | #181513 | 6.89:1 | AA |
 | text | indigo | ground | #8EA9D6 | #171513 | 7.63:1 | AA |
 | text | indigo | tile | #8EA9D6 | #221F1C | 6.87:1 | AA |
-| text | indigo | well | #8EA9D6 | #2C2824 | 6.13:1 | AA |
+| text | indigo | well | #8EA9D6 | #181513 | 7.61:1 | AA |
 | text | ochre | ground | #E0B054 | #171513 | 9.11:1 | AA |
 | text | ochre | tile | #E0B054 | #221F1C | 8.2:1 | AA |
-| text | ochre | well | #E0B054 | #2C2824 | 7.32:1 | AA |
+| text | ochre | well | #E0B054 | #181513 | 9.09:1 | AA |
 | graphic | ink | tile | #F5F0E8 | #221F1C | 14.45:1 | pass-3:1 |
 | graphic | stone | tile | #A0988C | #221F1C | 5.75:1 | pass-3:1 |
 | graphic | moss | tile | #86B89A | #221F1C | 7.29:1 | pass-3:1 |
@@ -130,13 +137,20 @@ Luminance ratio between the two simulated colors. Below about 1.3:1 the pair rel
 | graphic | ochre | tile | #E0B054 | #221F1C | 8.2:1 | pass-3:1 |
 | graphic | ink-3 | tile | #A0988C | #221F1C | 5.75:1 | pass-3:1 |
 | graphic | raw-point | tile | #898278 | #221F1C | 4.32:1 | pass-3:1 |
-| graphic | raw-point | well | #8B8479 | #2C2824 | 3.95:1 | pass-3:1 |
+| graphic | raw-point | well | #888076 | #181513 | 4.67:1 | pass-3:1 |
 | graphic | early-hatch | tile | #847D73 | #221F1C | 4.03:1 | pass-3:1 |
-| graphic | early-hatch | well | #867F75 | #2C2824 | 3.69:1 | pass-3:1 |
+| graphic | early-hatch | well | #827B71 | #181513 | 4.35:1 | pass-3:1 |
+| graphic | no-reading | tile | #898278 | #221F1C | 4.32:1 | pass-3:1 |
+| graphic | no-reading | well | #888076 | #181513 | 4.67:1 | pass-3:1 |
 | text | nav-active-pill-fg | nav-pill | #A8D5B9 | #343B33 | 7.08:1 | AA |
 | text | cta-on-moss | moss | #171513 | #86B89A | 8.1:1 | AA |
+| text | cta-on-clay | clay | #171513 | #E0896B | 6.9:1 | AA |
 | text | ink | stale-banner | #F5F0E8 | #2F281B | 12.85:1 | AA |
 | text | ink-2 | stale-banner | #B8B0A4 | #2F281B | 6.79:1 | AA |
+| text | moss | chip-recover | #86B89A | #30342E | 5.64:1 | AA |
+| text | ink-2 | chip-hold | #B8B0A4 | #34302C | 6.1:1 | AA |
+| text | clay | chip-push | #E0896B | #3D2E27 | 4.92:1 | AA |
+| text | moss | chip-trend | #86B89A | #30342E | 5.64:1 | AA |
 
 ### dark: text on glass over worst-case backdrops
 

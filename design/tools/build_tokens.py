@@ -6,7 +6,7 @@ Run: python3 tools/build_tokens.py   (after tools/palette.py)
 """
 import json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from palette import ALPHA, MARK_ALPHA, PALETTE
+from palette import ALPHA, HOLD_BAND_ALPHA, MARK_ALPHA, PALETTE
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -47,7 +47,7 @@ LAYOUT = {"gutter": 16, "margin-compact": 18, "margin-cover": 20, "margin-medium
           "card-padding": 18, "card-gap": 14, "week-gap": 6, "crease-ma": 48, "nav-height": 76,
           "nav-clearance": 96, "rail-width": 80, "touch-target": 48}
 PLOT_ASPECT = {"compact": 1.8, "medium": 2.2, "expanded": 2.0}
-SIZE = {"column-min": 10, "nav-icon": 24, "stone-slot": 36}
+SIZE = {"column-min": 10, "nav-icon": 20, "stone-slot": 36, "brand-mark": 22, "brand-mark-clear": 11}
 RADIUS = {"none": 0, "xs": 4, "inner": 8, "cell": 12, "well": 16, "banner": 20, "mini": 22, "story": 24, "full": 999}
 # Window size classes (Android): width compact < 600, medium 600..839, expanded 840..1199.
 # The Fold8 cover (450..599) is compact with a 20 dp margin.
@@ -66,17 +66,18 @@ CHART = {"recovery-height": 160, "detail-height": 232, "mini-height": 64, "fores
          "zone-bar": 14, "week-stone-box": 36, "raw-point-radius": 2.5, "today-radius": 5, "forest-dot-radius": 4.5,
          "stat-icon": 20, "skeleton-line": 12, "banner-min": 72, "callout-lane": 32, "axis-margin": 56,
          "axis-gap": 10, "curve-end-radius": 3.5, "balance-label-lane": 16, "refresh-spinner": 24,
-         "account-column-max": 560}
+         "account-column-max": 560, "well-inset": 3}
 
 # ---------------- chart strokes ----------------
 STROKE = {"hairline": 1, "data-secondary": 1.5, "sparkline": 1.5, "data-primary": 2, "hero": 2.5,
           "point": 5, "point-halo": 1.5, "today": 9, "today-halo": 2, "dash-on": 6, "dash-off": 4,
-          "ref-dash-on": 3, "ref-dash-off": 4, "hatch-gap": 5, "hatch-width": 1, "pebble": 4}
+          "ref-dash-on": 3, "ref-dash-off": 4, "hatch-gap": 5, "hatch-width": 1, "pebble": 4, "nav-icon": 1.75}
 
 # ---------------- elevation ----------------
-# A warm shadow under a story card: blur, then the vertical offset. The card also has a hairline border,
-# which is the whole separation when the platform draws no blur.
-ELEVATION = {"light": {"blur": 10, "offset-y": 2}, "dark": {"blur": 12, "offset-y": 2}}
+# Two warm shadow layers under a story card: a tight contact layer and a soft ambient one, each a blur and a
+# vertical offset. The card also has a hairline border, which is the whole separation when the platform draws no blur.
+ELEVATION = {"light": {"blur": 14, "offset-y": 4, "contact-blur": 2, "contact-offset-y": 1},
+             "dark": {"blur": 12, "offset-y": 2, "contact-blur": 2, "contact-offset-y": 1}}
 
 # ---------------- motion ----------------
 DURATION = {"instant": 0, "quick": 120, "out": 150, "short": 200, "feed-enter": 280, "sheet": 320, "mist-in": 350,
@@ -165,7 +166,8 @@ def build_json():
             "early-hatch": color(p[marks["early-hatch"][0]], marks["early-hatch"][1]),
             "early-region": color(p["ink-3"], 0.28),
             "raw-point": color(p[marks["raw-point"][0]], marks["raw-point"][1]),
-            "band": color(p["moss"], 0.18), "hold-band": color(p["ink"], 0.05 if theme == "light" else 0.07),
+            "no-reading": color(p[marks["no-reading"][0]], marks["no-reading"][1]),
+            "band": color(p["moss"], 0.18), "hold-band": color(p["ink"], HOLD_BAND_ALPHA[theme]),
             "sleep-deep": ref("ink"), "sleep-light": ref("stone"), "sleep-rem": ref("sand"), "sleep-awake": ref("tile"),
         }
         g["brand"] = {"mark-lines": ref("ink"), "mark-stone": ref("clay")}
@@ -204,8 +206,8 @@ def build_json():
     t["chart"] = {k: dim(v) for k, v in CHART.items()}
     t["layout"]["plot-aspect"] = {"detail": {k: {"$type": "number", "$value": v} for k, v in PLOT_ASPECT.items()}}
     t["elevation"] = {
-        "$description": "A story card floats on a warm shadow and keeps a 1dp hairline border, which is the fallback when no blur is drawn. Glass is the scrub callout only.",
-        "story-card": {th: {"blur": dim(v["blur"]), "offset-y": dim(v["offset-y"])} for th, v in ELEVATION.items()},
+        "$description": "A story card floats on two warm shadow layers (contact and ambient) and keeps a 1dp hairline border, which is the fallback when no blur is drawn. A dark card also carries a specular top rim. Glass is the scrub callout only.",
+        "story-card": {th: {k: dim(x) for k, x in v.items()} for th, v in ELEVATION.items()},
         "glass-blur": dim(24),
         "max-blurred-layers": {"$type": "number", "$value": 2},
     }
@@ -233,6 +235,7 @@ def build_json():
             "skeleton-pulse": tr("{motion.duration.skeleton-pulse}", "{motion.easing.pulse}"),
         },
         "back": {"scale-min": {"$type": "number", "$value": 0.9}},
+        "press": {"scale": {"$type": "number", "$value": 0.985}},
     }
     return t
 
@@ -254,12 +257,15 @@ def build_css():
                 f"  --ol-glass-border: {hexa(gl['border'][0], gl['border'][1])};",
                 f"  --ol-glass-highlight: {hexa(gl['highlight'][0], gl['highlight'][1])};",
                 f"  --ol-band: {hexa(p['moss'], 0.18)};",
-                f"  --ol-hold-band: {hexa(p['ink'], 0.05 if theme == 'light' else 0.07)};",
+                f"  --ol-hold-band: {hexa(p['ink'], HOLD_BAND_ALPHA[theme])};",
                 f"  --ol-early-region: {hexa(p['ink-3'], 0.28)};",
                 f"  --ol-early-hatch: {hexa(p[marks['early-hatch'][0]], marks['early-hatch'][1])};",
                 f"  --ol-raw-point: {hexa(p[marks['raw-point'][0]], marks['raw-point'][1])};",
+                f"  --ol-no-reading: {hexa(p[marks['no-reading'][0]], marks['no-reading'][1])};",
                 f"  --ol-shadow-blur: {ELEVATION[theme]['blur']}px;",
-                f"  --ol-shadow-offset-y: {ELEVATION[theme]['offset-y']}px;"]
+                f"  --ol-shadow-offset-y: {ELEVATION[theme]['offset-y']}px;",
+                f"  --ol-shadow-contact-blur: {ELEVATION[theme]['contact-blur']}px;",
+                f"  --ol-shadow-contact-offset-y: {ELEVATION[theme]['contact-offset-y']}px;"]
         return out
     L += theme_vars("light")
     q = lambda fams: ", ".join(f'"{f}"' if " " in f else f for f in fams)
@@ -295,6 +301,7 @@ def build_css():
     for k, v in PLOT_ASPECT.items():
         L.append(f"  --ol-plot-aspect-detail-{k}: {v};")
     L.append("  --ol-back-scale-min: 0.9;")
+    L.append("  --ol-press-scale: 0.985;")
     for k, v in DURATION.items():
         L.append(f"  --ol-dur-{k}: {v}ms;")
     for k, v in EASING.items():
@@ -356,9 +363,10 @@ def kotlin_colors(theme):
              ("GlassBorder", f"Color(0xFF{gl['border'][0][1:].upper()}).copy(alpha = {gl['border'][1]}f)"),
              ("GlassHighlight", f"Color(0xFF{gl['highlight'][0][1:].upper()}).copy(alpha = {gl['highlight'][1]}f)"),
              ("Band", "Moss.copy(alpha = 0.18f)"),
-             ("HoldBand", f"Ink.copy(alpha = {0.05 if theme == 'light' else 0.07}f)"),
+             ("HoldBand", f"Ink.copy(alpha = {HOLD_BAND_ALPHA[theme]}f)"),
              ("EarlyRegion", "Ink3.copy(alpha = 0.28f)"),
              ("RawPoint", f"{kname(marks['raw-point'][0])}.copy(alpha = {marks['raw-point'][1]}f)"),
+             ("NoReading", f"{kname(marks['no-reading'][0])}.copy(alpha = {marks['no-reading'][1]}f)"),
              ("EarlyHatch", f"{kname(marks['early-hatch'][0])}.copy(alpha = {marks['early-hatch'][1]}f)"),
              ("Recover", "Moss"), ("Hold", "Stone"), ("Push", "Clay")]
     return rows
@@ -461,10 +469,12 @@ def build_kotlin():
     L += ["}", "", "object OuraLabChart {"]
     for k, v in CHART.items():
         L.append(f"    val {kname(k)} = {v}.dp")
-    L += ["}", "", "/** The warm card shadow: blur and vertical offset per theme. The card also keeps its hairline border. */", "object OuraLabElevation {"]
+    L += ["}", "", "/** The two warm card shadow layers, ambient and contact: blur and vertical offset per theme. The card also keeps its hairline border. */", "object OuraLabElevation {"]
     for th, v in ELEVATION.items():
         L.append(f"    val {th.capitalize()}Blur = {v['blur']}.dp")
         L.append(f"    val {th.capitalize()}OffsetY = {v['offset-y']}.dp")
+        L.append(f"    val {th.capitalize()}ContactBlur = {v['contact-blur']}.dp")
+        L.append(f"    val {th.capitalize()}ContactOffsetY = {v['contact-offset-y']}.dp")
     L += ["}", "", "object OuraLabPlotAspect {"]
     for k, v in PLOT_ASPECT.items():
         L.append(f"    const val Detail{kname(k)} = {v}f")
@@ -491,6 +501,8 @@ def build_kotlin():
           "    fun <T> tab() = tween<T>(ShortMs, easing = SumiOut)",
           "    fun <T> skeletonPulse() = tween<Float>(SkeletonPulseMs, easing = Pulse)",
           "    const val BackScaleMin = 0.9f",
+          "    /** An interactive card under a finger. */",
+          "    const val PressScale = 0.985f",
           "    /** Feed card order: at most four cards are staggered, the rest arrive with the fourth. */",
           "    fun feedDelay(index: Int): Int = index.coerceIn(0, 3) * FeedStaggerMs",
           "    /** Stone placement order: hero first, then triads at 0, 70, 140 ms, a 100 ms pause, max 5 staggered tiles. */",

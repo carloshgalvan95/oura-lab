@@ -65,6 +65,12 @@ def vector_drawable(t, layer):
     body += f'        <path android:pathData="{circle_path(DOT_X, DOT_Y, DOT_R)}" android:fillColor="{stone}"/>\n    </group>\n'
     return hdr + body + "</vector>\n"
 
+def brand_vector(layer):
+    """VectorDrawable of one in-app mark layer on the 64 unit grid. White, so the app tints it from the palette."""
+    hdr = '<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">\n'
+    path = ENSO_D if layer == "lines" else circle_path(DOT_X, DOT_Y, DOT_R)
+    return hdr + f'    <path android:pathData="{path}" android:fillColor="#FFFFFFFF"/>\n</vector>\n'
+
 def build(svg_only=False):
     out = []
     for th, t in THEMES.items():
@@ -84,6 +90,8 @@ def build(svg_only=False):
                 to_png(anyi, f"{W_}/icon-{px}-{th}.png", px)
                 to_png(mask, f"{W_}/icon-maskable-{px}-{th}.png", px)
             to_png(apple, f"{W_}/apple-touch-icon-180-{th}.png", 180)
+    write(f"{A}/brand_mark_lines.xml", brand_vector("lines"))
+    write(f"{A}/brand_mark_stone.xml", brand_vector("stone"))
     mono = write(f"{A}/ic_launcher_monochrome.svg", svg(108, mark_group("#000", "#000", 54, 54, S_ADAPT)))
     write(f"{A}/ic_launcher_monochrome.xml", vector_drawable(THEMES["light"], "monochrome"))
     if not svg_only:

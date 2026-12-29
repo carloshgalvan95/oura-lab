@@ -18,6 +18,7 @@
         "sand": "#DDD5C6",
         "nav-active-pill-fg": "#2F5841",
         "cta-on-moss": "#FFFFFF",
+        "cta-on-clay": "#FFFFFF",
         "glass-tint": "#FAF7F2"
       },
       "alpha": {
@@ -26,8 +27,40 @@
           "alpha": 0.14
         },
         "shadow-color": {
-          "base": "#23201C",
+          "base": "#211E1A",
           "alpha": 0.045
+        },
+        "shadow-contact": {
+          "base": "#211E1A",
+          "alpha": 0.04
+        },
+        "card-rim": {
+          "base": "#FFFFFF",
+          "alpha": 0.0
+        },
+        "well-shadow": {
+          "base": "#211E1A",
+          "alpha": 0.07
+        },
+        "moss-wash": {
+          "base": "moss",
+          "alpha": 0.14
+        },
+        "chip-recover": {
+          "base": "moss",
+          "alpha": 0.1
+        },
+        "chip-hold": {
+          "base": "stone",
+          "alpha": 0.1
+        },
+        "chip-push": {
+          "base": "clay",
+          "alpha": 0.1
+        },
+        "chip-trend": {
+          "base": "moss",
+          "alpha": 0.1
         },
         "scrim": {
           "base": "#23201C",
@@ -42,6 +75,10 @@
         "early-hatch": {
           "base": "stone",
           "alpha": 0.82
+        },
+        "no-reading": {
+          "base": "stone",
+          "alpha": 0.85
         }
       },
       "checks": [
@@ -343,6 +380,24 @@
           "status": "pass-3:1"
         },
         {
+          "kind": "graphic",
+          "fg": "no-reading",
+          "bg": "tile",
+          "fg_hex": "#8A847B",
+          "bg_hex": "#FFFFFF",
+          "ratio": 3.71,
+          "status": "pass-3:1"
+        },
+        {
+          "kind": "graphic",
+          "fg": "no-reading",
+          "bg": "well",
+          "fg_hex": "#888177",
+          "bg_hex": "#F3EDE3",
+          "ratio": 3.31,
+          "status": "pass-3:1"
+        },
+        {
           "kind": "text",
           "fg": "nav-active-pill-fg",
           "bg": "nav-pill",
@@ -362,6 +417,15 @@
         },
         {
           "kind": "text",
+          "fg": "cta-on-clay",
+          "bg": "clay",
+          "fg_hex": "#FFFFFF",
+          "bg_hex": "#AC4E30",
+          "ratio": 5.4,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
           "fg": "ink",
           "bg": "stale-banner",
           "fg_hex": "#23201C",
@@ -377,6 +441,42 @@
           "bg_hex": "#F1EBE0",
           "ratio": 6.41,
           "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "moss",
+          "bg": "chip-recover",
+          "fg_hex": "#3D6B52",
+          "bg_hex": "#ECF0EE",
+          "ratio": 5.34,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ink-2",
+          "bg": "chip-hold",
+          "fg_hex": "#59534A",
+          "bg_hex": "#F1F0F0",
+          "ratio": 6.69,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "clay",
+          "bg": "chip-push",
+          "fg_hex": "#AC4E30",
+          "bg_hex": "#F7EDEA",
+          "ratio": 4.7,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "moss",
+          "bg": "chip-trend",
+          "fg_hex": "#3D6B52",
+          "bg_hex": "#ECF0EE",
+          "ratio": 5.34,
+          "status": "AA"
         }
       ]
     },
@@ -384,7 +484,7 @@
       "palette": {
         "ground": "#171513",
         "tile": "#221F1C",
-        "well": "#2C2824",
+        "well": "#181513",
         "hairline": "#38332D",
         "ink": "#F5F0E8",
         "ink-2": "#B8B0A4",
@@ -397,6 +497,7 @@
         "sand": "#3C3630",
         "nav-active-pill-fg": "#A8D5B9",
         "cta-on-moss": "#171513",
+        "cta-on-clay": "#171513",
         "glass-tint": "#221F1C"
       },
       "alpha": {
@@ -407,6 +508,38 @@
         "shadow-color": {
           "base": "#000000",
           "alpha": 0.28
+        },
+        "shadow-contact": {
+          "base": "#000000",
+          "alpha": 0.3
+        },
+        "card-rim": {
+          "base": "#F6F1E9",
+          "alpha": 0.07
+        },
+        "well-shadow": {
+          "base": "#000000",
+          "alpha": 0.35
+        },
+        "moss-wash": {
+          "base": "moss",
+          "alpha": 0.16
+        },
+        "chip-recover": {
+          "base": "moss",
+          "alpha": 0.14
+        },
+        "chip-hold": {
+          "base": "stone",
+          "alpha": 0.14
+        },
+        "chip-push": {
+          "base": "clay",
+          "alpha": 0.14
+        },
+        "chip-trend": {
+          "base": "moss",
+          "alpha": 0.14
         },
         "scrim": {
           "base": "#000000",
@@ -421,6 +554,10 @@
         "early-hatch": {
           "base": "stone",
           "alpha": 0.78
+        },
+        "no-reading": {
+          "base": "stone",
+          "alpha": 0.82
         }
       },
       "checks": [
@@ -447,8 +584,8 @@
           "fg": "ink",
           "bg": "well",
           "fg_hex": "#F5F0E8",
-          "bg_hex": "#2C2824",
-          "ratio": 12.89,
+          "bg_hex": "#181513",
+          "ratio": 16.02,
           "status": "AA"
         },
         {
@@ -474,8 +611,8 @@
           "fg": "ink-2",
           "bg": "well",
           "fg_hex": "#B8B0A4",
-          "bg_hex": "#2C2824",
-          "ratio": 6.81,
+          "bg_hex": "#181513",
+          "ratio": 8.47,
           "status": "AA"
         },
         {
@@ -501,8 +638,8 @@
           "fg": "ink-3",
           "bg": "well",
           "fg_hex": "#A0988C",
-          "bg_hex": "#2C2824",
-          "ratio": 5.13,
+          "bg_hex": "#181513",
+          "ratio": 6.37,
           "status": "AA"
         },
         {
@@ -528,8 +665,8 @@
           "fg": "moss",
           "bg": "well",
           "fg_hex": "#86B89A",
-          "bg_hex": "#2C2824",
-          "ratio": 6.5,
+          "bg_hex": "#181513",
+          "ratio": 8.08,
           "status": "AA"
         },
         {
@@ -555,8 +692,8 @@
           "fg": "clay",
           "bg": "well",
           "fg_hex": "#E0896B",
-          "bg_hex": "#2C2824",
-          "ratio": 5.54,
+          "bg_hex": "#181513",
+          "ratio": 6.89,
           "status": "AA"
         },
         {
@@ -582,8 +719,8 @@
           "fg": "indigo",
           "bg": "well",
           "fg_hex": "#8EA9D6",
-          "bg_hex": "#2C2824",
-          "ratio": 6.13,
+          "bg_hex": "#181513",
+          "ratio": 7.61,
           "status": "AA"
         },
         {
@@ -609,8 +746,8 @@
           "fg": "ochre",
           "bg": "well",
           "fg_hex": "#E0B054",
-          "bg_hex": "#2C2824",
-          "ratio": 7.32,
+          "bg_hex": "#181513",
+          "ratio": 9.09,
           "status": "AA"
         },
         {
@@ -698,9 +835,9 @@
           "kind": "graphic",
           "fg": "raw-point",
           "bg": "well",
-          "fg_hex": "#8B8479",
-          "bg_hex": "#2C2824",
-          "ratio": 3.95,
+          "fg_hex": "#888076",
+          "bg_hex": "#181513",
+          "ratio": 4.67,
           "status": "pass-3:1"
         },
         {
@@ -716,9 +853,27 @@
           "kind": "graphic",
           "fg": "early-hatch",
           "bg": "well",
-          "fg_hex": "#867F75",
-          "bg_hex": "#2C2824",
-          "ratio": 3.69,
+          "fg_hex": "#827B71",
+          "bg_hex": "#181513",
+          "ratio": 4.35,
+          "status": "pass-3:1"
+        },
+        {
+          "kind": "graphic",
+          "fg": "no-reading",
+          "bg": "tile",
+          "fg_hex": "#898278",
+          "bg_hex": "#221F1C",
+          "ratio": 4.32,
+          "status": "pass-3:1"
+        },
+        {
+          "kind": "graphic",
+          "fg": "no-reading",
+          "bg": "well",
+          "fg_hex": "#888076",
+          "bg_hex": "#181513",
+          "ratio": 4.67,
           "status": "pass-3:1"
         },
         {
@@ -741,6 +896,15 @@
         },
         {
           "kind": "text",
+          "fg": "cta-on-clay",
+          "bg": "clay",
+          "fg_hex": "#171513",
+          "bg_hex": "#E0896B",
+          "ratio": 6.9,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
           "fg": "ink",
           "bg": "stale-banner",
           "fg_hex": "#F5F0E8",
@@ -755,6 +919,42 @@
           "fg_hex": "#B8B0A4",
           "bg_hex": "#2F281B",
           "ratio": 6.79,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "moss",
+          "bg": "chip-recover",
+          "fg_hex": "#86B89A",
+          "bg_hex": "#30342E",
+          "ratio": 5.64,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "ink-2",
+          "bg": "chip-hold",
+          "fg_hex": "#B8B0A4",
+          "bg_hex": "#34302C",
+          "ratio": 6.1,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "clay",
+          "bg": "chip-push",
+          "fg_hex": "#E0896B",
+          "bg_hex": "#3D2E27",
+          "ratio": 4.92,
+          "status": "AA"
+        },
+        {
+          "kind": "text",
+          "fg": "moss",
+          "bg": "chip-trend",
+          "fg_hex": "#86B89A",
+          "bg_hex": "#30342E",
+          "ratio": 5.64,
           "status": "AA"
         }
       ]

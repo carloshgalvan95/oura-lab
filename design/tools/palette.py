@@ -12,7 +12,7 @@ PALETTE = {
     "light": {
         "ground":   "#FAF7F2",  # screen paper (alabaster)
         "tile":     "#FFFFFF",  # elevated card
-        "well":     "#F3EDE3",  # sunken plot well, selected day, skeleton block
+        "well":     "#F3EDE3",  # sunken plot well, selected day, skeleton block (darker than the tile in dark)
         "hairline": "#E6DFD3",  # 1dp card border and gridline
         "ink":      "#23201C",  # primary text, today stone
         "ink-2":    "#59534A",  # secondary text
@@ -25,12 +25,13 @@ PALETTE = {
         "sand":     "#DDD5C6",  # skeleton pulse, empty-state lines
         "nav-active-pill-fg": "#2F5841",  # label and icon on the active nav pill
         "cta-on-moss": "#FFFFFF",  # text on a moss button
+        "cta-on-clay": "#FFFFFF",  # text on a destructive clay button
         "glass-tint": "#FAF7F2",
     },
     "dark": {
         "ground":   "#171513",
         "tile":     "#221F1C",
-        "well":     "#2C2824",
+        "well":     "#181513",
         "hairline": "#38332D",
         "ink":      "#F5F0E8",
         "ink-2":    "#B8B0A4",
@@ -43,6 +44,7 @@ PALETTE = {
         "sand":     "#3C3630",
         "nav-active-pill-fg": "#A8D5B9",
         "cta-on-moss": "#171513",
+        "cta-on-clay": "#171513",
         "glass-tint": "#221F1C",
     },
 }
@@ -51,20 +53,40 @@ PALETTE = {
 ALPHA = {
     "light": {
         "nav-active-pill-bg": ("moss", 0.14),
-        "shadow-color": ("#23201C", 0.045),
+        "shadow-color": ("#211E1A", 0.045),    # soft ambient layer under a card
+        "shadow-contact": ("#211E1A", 0.04),   # tight contact layer under a card
+        "card-rim": ("#FFFFFF", 0.0),          # specular top rim, dark cards only
+        "well-shadow": ("#211E1A", 0.07),      # inner top shadow of a well
+        "moss-wash": ("moss", 0.14),           # area under the recovery mean and the weight trend
+        "chip-recover": ("moss", 0.10),
+        "chip-hold": ("stone", 0.10),
+        "chip-push": ("clay", 0.10),
+        "chip-trend": ("moss", 0.10),
         "scrim": ("#23201C", 0.32),
     },
     "dark": {
         "nav-active-pill-bg": ("moss", 0.18),
         "shadow-color": ("#000000", 0.28),
+        "shadow-contact": ("#000000", 0.30),
+        "card-rim": ("#F6F1E9", 0.07),
+        "well-shadow": ("#000000", 0.35),
+        "moss-wash": ("moss", 0.16),
+        "chip-recover": ("moss", 0.14),
+        "chip-hold": ("stone", 0.14),
+        "chip-push": ("clay", 0.14),
+        "chip-trend": ("moss", 0.14),
         "scrim": ("#000000", 0.56),
     },
 }
+# Text on a chip: the chip role -> the palette role of its words. Each pair must reach 4.5:1 on the chip.
+CHIP_TEXT = {"chip-recover": "moss", "chip-hold": "ink-2", "chip-push": "clay", "chip-trend": "moss"}
+# The hold band is a fill over the well. Dashed edges in the hold color carry the rest of the contrast.
+HOLD_BAND_ALPHA = {"light": 0.08, "dark": 0.10}
 # Marks drawn over a tile or a well: role -> (palette role, alpha). The dark alphas are the floor
 # that keeps these marks at 3:1 or more on both surfaces.
 MARK_ALPHA = {
-    "light": {"raw-point": ("stone", 0.85), "early-hatch": ("stone", 0.82)},
-    "dark": {"raw-point": ("stone", 0.82), "early-hatch": ("stone", 0.78)},
+    "light": {"raw-point": ("stone", 0.85), "early-hatch": ("stone", 0.82), "no-reading": ("stone", 0.85)},
+    "dark": {"raw-point": ("stone", 0.82), "early-hatch": ("stone", 0.78), "no-reading": ("stone", 0.82)},
 }
 GLASS_ALPHA = {"regular": 0.80, "dense": 0.90}  # dense when glass carries secondary text
 
@@ -123,8 +145,11 @@ def run():
                     ok_all = False
         pill = blend(p["moss"], p["tile"], ALPHA[theme]["nav-active-pill-bg"][1])
         banner = blend(p["ochre"], p["ground"], 0.08 if theme == "light" else 0.12)
+        chips = tuple((CHIP_TEXT[name], name, blend(p.get(ALPHA[theme][name][0], ALPHA[theme][name][0]), p["tile"], ALPHA[theme][name][1]))
+                      for name in CHIP_TEXT)
         for fg, bg, bg_hex in (("nav-active-pill-fg", "nav-pill", pill), ("cta-on-moss", "moss", p["moss"]),
-                               ("ink", "stale-banner", banner), ("ink-2", "stale-banner", banner)):
+                               ("cta-on-clay", "clay", p["clay"]),
+                               ("ink", "stale-banner", banner), ("ink-2", "stale-banner", banner)) + chips:
             r = ratio(p[fg], bg_hex)
             rows.append({"kind": "text", "fg": fg, "bg": bg, "fg_hex": p[fg], "bg_hex": bg_hex, "ratio": round(r, 2),
                          "status": "AA" if r >= 4.5 else "FAIL"})

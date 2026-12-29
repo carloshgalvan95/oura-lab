@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -128,7 +129,7 @@ fun RangePills(selected: DetailRange, onSelect: (DetailRange) -> Unit, modifier:
                         .clip(shape)
                         .background(if (on) palette.moss else palette.tile)
                         .border(OuraLabStroke.Hairline, if (on) palette.moss else palette.hairline, shape)
-                        .clickable(enabled = open, role = Role.Tab) { onSelect(range) }
+                        .selectable(selected = on, enabled = open, role = Role.Tab) { onSelect(range) }
                         .testTag("range-${range.name.lowercase()}"),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -231,6 +232,7 @@ fun DetailScreen(
     val type = LocalOuraType.current
     var range by rememberSaveable(kind) { mutableStateOf(DetailRange.Month) }
     var selected by remember(kind, range) { mutableStateOf<Int?>(null) }
+    val ledger = remember { EntranceLedger() }
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(selected) { if (selected != null) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
     BoxWithConstraints(modifier.fillMaxSize().testTag("detail-${kind.name.lowercase()}")) {
@@ -252,7 +254,7 @@ fun DetailScreen(
                 }
             }
             item(key = "body") {
-                Column(Modifier.feedEnter(0), verticalArrangement = Arrangement.spacedBy(OuraLabSpace.L)) {
+                Column(Modifier.feedEnter(0, ledger, "body"), verticalArrangement = Arrangement.spacedBy(OuraLabSpace.L)) {
                     when (kind) {
                         DetailKind.Recovery -> RecoveryDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it })
                         DetailKind.Weight -> WeightDetail(feed, range, selected, onBack != null, { range = it }, { selected = it })

@@ -114,11 +114,7 @@ fun RecoveryCard(
         if (index != null && night.zone != null) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) {
                 BasicText(StoryFormat.signed(index, 2), style = type.metricXl.copy(color = palette.ink))
-                BasicText(
-                    "${StoryFormat.MIDDOT} ${night.zone.word} zone",
-                    style = type.body.copy(color = palette.ink2),
-                    modifier = Modifier.padding(bottom = OuraLabSpace.Xs),
-                )
+                ZoneChip(night.zone, Modifier.padding(bottom = OuraLabSpace.Xs))
             }
         } else {
             BasicText("No reading", style = type.metricXl.copy(color = palette.ink3))
@@ -142,10 +138,12 @@ fun WeightMiniCard(story: WeightStory, onOpen: () -> Unit, modifier: Modifier = 
     StoryCard(modifier = modifier, radius = OuraLabRadius.Mini, onClick = onOpen, description = "Weight. Opens the detail.", active = active) {
         Kicker("Weight")
         BasicText(story.last?.let(StoryFormat::kg) ?: "No reading", style = type.metricL.copy(color = palette.ink))
-        BasicText(
-            story.weeklySlope?.let(StoryFormat::weeklyKg) ?: "Trend needs more nights",
-            style = type.caption.copy(color = palette.ink2),
-        )
+        val trend = story.weeklySlope?.let(StoryFormat::weeklyKg)
+        if (trend != null) {
+            TrendPill(trend)
+        } else {
+            BasicText("Trend needs more nights", style = type.caption.copy(color = palette.ink2))
+        }
         Well { WeightChart(story, FeedWindow, Modifier.height(OuraLabChart.MiniHeight)) }
     }
 }
@@ -217,11 +215,7 @@ fun CalibratingCard(collected: Int, needed: Int, modifier: Modifier = Modifier) 
             Row(Modifier.fillMaxWidth().padding(OuraLabSpace.M), horizontalArrangement = Arrangement.SpaceEvenly) {
                 repeat(needed) { i ->
                     Canvas(Modifier.size(OuraLabSize.StoneSlot).clearAndSetSemantics { }) {
-                        if (i < collected) {
-                            drawStone(Zone.Hold, center, palette, 1.4f)
-                        } else {
-                            drawStone(Zone.Hold, center, palette, 1.4f, hollow = true)
-                        }
+                        drawStone(Zone.Hold, center, palette, 1.4f, hollow = i >= collected, tint = palette.moss)
                     }
                 }
             }

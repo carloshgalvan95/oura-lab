@@ -89,12 +89,12 @@ def test_palette_contrast_thresholds() -> None:
 
 
 def test_mark_alphas_keep_the_dark_opacity_floor() -> None:
-    """Raw points and the early-signal hatch stay at 3:1 on tile and well, in both themes."""
+    """Raw points, the early-signal hatch and the no-reading mark stay at 3:1 on tile and well."""
     report = json.loads((DESIGN / "palette" / "contrast.json").read_text(encoding="utf-8"))
     tokens = json.loads((DESIGN / "tokens" / "design-tokens.json").read_text(encoding="utf-8"))
     expected = {
-        "light": {"raw-point": 0.85, "early-hatch": 0.82},
-        "dark": {"raw-point": 0.82, "early-hatch": 0.78},
+        "light": {"raw-point": 0.85, "early-hatch": 0.82, "no-reading": 0.85},
+        "dark": {"raw-point": 0.82, "early-hatch": 0.78, "no-reading": 0.82},
     }
     for theme, marks in expected.items():
         for name, alpha in marks.items():
@@ -145,3 +145,33 @@ def test_visual_manifest_matches_files() -> None:
     digest = hashlib.sha256(generated.read_bytes()).hexdigest()
     expected.append(f"{digest}  {Path(os.path.relpath(generated, DESIGN)).as_posix()}")
     assert manifest == expected
+
+
+def test_chips_and_destructive_button_keep_text_at_aa() -> None:
+    """Zone chips, the trend pill and the clay button carry words, so each pair reaches 4.5:1."""
+    report = json.loads((DESIGN / "palette" / "contrast.json").read_text(encoding="utf-8"))
+    wanted = {"chip-recover", "chip-hold", "chip-push", "chip-trend", "clay"}
+    for name, theme in report["themes"].items():
+        rows = [c for c in theme["checks"] if c["bg"] in wanted and c["kind"] == "text"]
+        assert {row["bg"] for row in rows} == wanted, name
+        assert all(row["ratio"] >= 4.5 for row in rows), name
+
+
+def test_dark_well_is_recessed_below_its_card() -> None:
+    """In dark the plot well is darker than the tile it sits in, so charts read as pressed in."""
+    tokens = json.loads((DESIGN / "tokens" / "design-tokens.json").read_text(encoding="utf-8"))
+    dark = tokens["color"]["dark"]
+    light = tokens["color"]["light"]
+    assert dark["well"]["$value"]["hex"] < dark["tile"]["$value"]["hex"]
+    assert light["well"]["$value"]["hex"] < light["tile"]["$value"]["hex"]
+    assert dark["card-rim"]["$value"]["alpha"] > 0
+    assert light["card-rim"]["$value"].get("alpha", 1.0) == 0
+
+
+def test_bundled_fraunces_is_static_so_no_optical_axes_are_set() -> None:
+    """The app packages static Fraunces instances. A variable font would need FontVariation axes."""
+    for name in ("Fraunces-Medium-latin.ttf", "Fraunces-SemiBold-latin.ttf"):
+        data = (DESIGN / "fonts" / name).read_bytes()
+        table_count = int.from_bytes(data[4:6], "big")
+        tags = {data[12 + 16 * i : 16 + 16 * i] for i in range(table_count)}
+        assert b"fvar" not in tags, f"{name} became variable: set opsz, SOFT and WONK in the app"

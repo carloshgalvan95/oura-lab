@@ -79,6 +79,14 @@ def test_launcher_icon_layers_are_the_generated_design_vectors() -> None:
         assert (drawable / name).read_bytes() == (design / source).read_bytes()
 
 
+def test_brand_mark_layers_are_the_generated_design_vectors() -> None:
+    """The in-app enso is drawn from byte copies of the generated vectors."""
+    design = ROOT / "design" / "icons" / "android"
+    drawable = APP / "main" / "res" / "drawable"
+    for name in ("brand_mark_lines.xml", "brand_mark_stone.xml"):
+        assert (drawable / name).read_bytes() == (design / name).read_bytes()
+
+
 def test_manifest_uses_an_adaptive_icon_with_a_monochrome_layer() -> None:
     """Both icon attributes point at adaptive icons that carry all three layers."""
     manifest = (APP / "main" / "AndroidManifest.xml").read_text(encoding="utf-8")

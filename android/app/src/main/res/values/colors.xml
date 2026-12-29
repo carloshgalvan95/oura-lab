@@ -16,7 +16,16 @@
     <color name="oura_sand">#DDD5C6</color>
     <color name="oura_nav_active_pill_fg">#2F5841</color>
     <color name="oura_cta_on_moss">#FFFFFF</color>
+    <color name="oura_cta_on_clay">#FFFFFF</color>
     <color name="oura_nav_active_pill_bg">#243D6B52</color>
-    <color name="oura_shadow_color">#0B23201C</color>
+    <color name="oura_shadow_color">#0B211E1A</color>
+    <color name="oura_shadow_contact">#0A211E1A</color>
+    <color name="oura_card_rim">#00FFFFFF</color>
+    <color name="oura_well_shadow">#12211E1A</color>
+    <color name="oura_moss_wash">#243D6B52</color>
+    <color name="oura_chip_recover">#1A3D6B52</color>
+    <color name="oura_chip_hold">#1A756E64</color>
+    <color name="oura_chip_push">#1AAC4E30</color>
+    <color name="oura_chip_trend">#1A3D6B52</color>
     <color name="oura_scrim">#5223201C</color>
 </resources>

@@ -1,10 +1,13 @@
 package lab.oura.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,19 +16,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import lab.oura.app.live.ConsentText
 import lab.oura.app.live.LiveState
 import lab.oura.design.OuraLabChart
+import lab.oura.design.OuraLabRadius
 import lab.oura.design.OuraLabSizeClass
 import lab.oura.design.OuraLabSpace
+import lab.oura.design.OuraLabStroke
 
 /** What the live screens can ask for. The activity wires these to the controller. */
 class LiveActions(
@@ -93,7 +103,11 @@ fun LiveStatusScreen(state: LiveState, busy: Boolean, actions: LiveActions) {
     }
 }
 
-/** A feed-shaped skeleton: well blocks with a pulse, steady when motion is reduced. */
+/**
+ * A feed-shaped skeleton: well blocks with a pulse, steady when motion is reduced. It keeps the
+ * geometry the ready feed has, the title row, the bar clearance and a placeholder for the bar
+ * itself, so the move to the ready feed does not shift anything.
+ */
 @Composable
 fun LoadingScreen(modifier: Modifier = Modifier) {
     val palette = LocalOuraPalette.current
@@ -103,10 +117,10 @@ fun LoadingScreen(modifier: Modifier = Modifier) {
             Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(horizontal = margin, vertical = OuraLabSpace.S),
+                .padding(start = margin, end = margin, top = OuraLabSpace.S, bottom = feedBottomPadding(false, navigationBarBottom())),
             verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
         ) {
-            ScreenTitle("Today")
+            TodayTitle()
             StoryCard(description = "Loading your brief.") {
                 SkeletonLine(0.3f)
                 SkeletonLine(0.55f)
@@ -115,6 +129,35 @@ fun LoadingScreen(modifier: Modifier = Modifier) {
             StoryCard(description = null) {
                 SkeletonLine(0.4f)
                 SkeletonWell(OuraLabChart.MiniHeight)
+            }
+        }
+        NavBarSkeleton(Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/** The 76 dp bar as four pulsing pills, so the bar's height is already taken while loading. */
+@Composable
+private fun NavBarSkeleton(modifier: Modifier = Modifier) {
+    val palette = LocalOuraPalette.current
+    val alpha = skeletonAlpha()
+    Box(
+        modifier
+            .fillMaxWidth()
+            .background(palette.tile)
+            .drawBehind { drawLine(palette.hairline, Offset.Zero, Offset(size.width, 0f), OuraLabStroke.Hairline.toPx()) }
+            .testTag("loading-bar"),
+    ) {
+        Row(Modifier.navigationBarsPadding().height(OuraLabSpace.NavHeight).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            repeat(Destination.entries.size) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        Modifier
+                            .size(width = OuraLabSpace.S5xl, height = OuraLabSpace.S3xl)
+                            .graphicsLayer { this.alpha = alpha }
+                            .clip(RoundedCornerShape(OuraLabRadius.Full))
+                            .background(palette.sand),
+                    )
+                }
             }
         }
     }
