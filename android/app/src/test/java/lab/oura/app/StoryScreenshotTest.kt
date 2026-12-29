@@ -3,7 +3,10 @@ package lab.oura.app
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -247,6 +250,39 @@ class StoryScreenshotTest {
     @Config(qualifiers = "w933dp-h704dp-mdpi")
     fun fold8AccountUnfoldedLight() = shell(
         "d3_fold8_account_unfolded_light", dark = false, width = Dp(933f), at = Destination.Account, live = true,
+        posture = Posture.Flat(Dp(466.5f), Dp(0f)),
+    )
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailSleepPhoneLight() = shell("d3_detail_sleep_phone_light", dark = false, width = Dp(393f), detail = DetailKind.Sleep)
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailSleepPhoneDark() = shell("d3_detail_sleep_phone_dark", dark = true, width = Dp(393f), detail = DetailKind.Sleep)
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailSleepScrubPhoneLight() {
+        shell("d3_detail_sleep_scrub_phone_light", dark = false, width = Dp(393f), detail = DetailKind.Sleep, capture = false)
+        compose.onNodeWithTag("hypnogram").performTouchInput { down(Offset(width * 0.45f, height * 0.5f)); up() }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("src/test/snapshots/d3_detail_sleep_scrub_phone_light.png", options)
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun highlightsSleepFilterPhoneLight() {
+        shell("d3_highlights_sleep_phone_light", dark = false, width = Dp(393f), at = Destination.Highlights, capture = false)
+        compose.onNode(hasText("Sleep")).performClick()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("src/test/snapshots/d3_highlights_sleep_phone_light.png", options)
+    }
+
+    @Test
+    @Config(qualifiers = "w933dp-h704dp-mdpi")
+    fun fold8SleepDetailUnfoldedLight() = shell(
+        "d3_fold8_sleep_detail_unfolded_light", dark = false, width = Dp(933f), detail = DetailKind.Sleep,
         posture = Posture.Flat(Dp(466.5f), Dp(0f)),
     )
 }

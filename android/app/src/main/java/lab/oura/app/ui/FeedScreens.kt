@@ -2,6 +2,8 @@ package lab.oura.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,9 +48,11 @@ import lab.oura.app.story.Freshness
 import lab.oura.app.story.StoryFeed
 import lab.oura.app.story.StoryFormat
 import lab.oura.app.story.RecoveryStory
+import lab.oura.app.story.SleepStory
 import lab.oura.app.story.StoryCopy
 import lab.oura.app.story.balanceWeek
 import lab.oura.app.story.calendarCells
+import lab.oura.app.story.durationWords
 import lab.oura.app.story.sevenNightMean
 import lab.oura.design.OuraLabChart
 import lab.oura.design.OuraLabRadius
@@ -62,6 +66,7 @@ enum class DetailKind(val title: String) {
     Associations("Associations"),
     Weight("Weight"),
     Balance("Balance"),
+    Sleep("Sleep"),
 }
 
 /** The nights a recovery series needs before the index is drawn. */
@@ -221,13 +226,16 @@ private fun LazyListScope.todayItems(
             entering(ledger, 2, "recovery") { RecoveryCard(recovery, selectedDate, { onOpen(DetailKind.Recovery) }, active = activeDetail == DetailKind.Recovery) }
         }
     }
-    if (feed.weight != null || feed.balance != null) {
+    if (feed.sleep != null || feed.balance != null) {
         entering(ledger, 3, "minis") {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap)) {
-                feed.weight?.let { WeightMiniCard(it, { onOpen(DetailKind.Weight) }, Modifier.weight(1f).fillMaxHeight(), activeDetail == DetailKind.Weight) }
+                feed.sleep?.let { SleepMiniCard(it, selectedDate, { onOpen(DetailKind.Sleep) }, Modifier.weight(1f).fillMaxHeight(), activeDetail == DetailKind.Sleep) }
                 feed.balance?.let { BalanceMiniCard(it, { onOpen(DetailKind.Balance) }, Modifier.weight(1f).fillMaxHeight(), activeDetail == DetailKind.Balance) }
             }
         }
+    }
+    feed.weight?.let { story ->
+        entering(ledger, 3, "weight") { WeightMiniCard(story, { onOpen(DetailKind.Weight) }, Modifier.fillMaxWidth(), activeDetail == DetailKind.Weight) }
     }
     feed.associations?.let { story ->
         entering(ledger, 3, "associations") { AssociationsCard(story, { onOpen(DetailKind.Associations) }, active = activeDetail == DetailKind.Associations) }
@@ -240,13 +248,17 @@ enum class HighlightFilter(val label: String) {
     All("All findings"),
     Recovery("Recovery"),
     Balance("Balance"),
+    Sleep("Sleep"),
 }
 
 @Composable
 fun FilterRow(selected: HighlightFilter, onSelect: (HighlightFilter) -> Unit, modifier: Modifier = Modifier) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) {
+    Row(
+        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("filter-row"),
+        horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S),
+    ) {
         HighlightFilter.entries.forEach { filter ->
             val shape = RoundedCornerShape(OuraLabRadius.Full)
             val on = filter == selected
@@ -288,15 +300,18 @@ fun HighlightsScreen(
             entering(ledger, 0, "title") { ScreenTitle("Highlights") }
             entering(ledger, 1, "filters") { FilterRow(filter, onFilter) }
             val recovery = feed.recovery
-            if (filter != HighlightFilter.Balance) {
+            if (filter == HighlightFilter.All || filter == HighlightFilter.Recovery) {
                 feed.associations?.let { story ->
                     entering(ledger, 2, "associations") { AssociationsCard(story, { onOpen(DetailKind.Associations) }, rows = story.rows.size, active = activeDetail == DetailKind.Associations) }
                 }
                 feed.lags?.let { story -> entering(ledger, 3, "lags") { LagsCard(story, rows = story.rows.size) } }
                 if (recovery != null) entering(ledger, 3, "zones") { ZoneShareCard(recovery) }
             }
-            if (filter != HighlightFilter.Recovery) {
+            if (filter == HighlightFilter.All || filter == HighlightFilter.Balance) {
                 feed.balance?.let { story -> entering(ledger, 3, "balance") { BalanceCard(story, onOpen = { onOpen(DetailKind.Balance) }, active = activeDetail == DetailKind.Balance) } }
+            }
+            if (filter == HighlightFilter.All || filter == HighlightFilter.Sleep) {
+                feed.sleep?.let { story -> entering(ledger, 3, "sleep") { SleepHighlightsCard(story, { onOpen(DetailKind.Sleep) }, active = activeDetail == DetailKind.Sleep) } }
             }
             if (feed.isEmpty && feed.associations == null && feed.lags == null) {
                 entering(ledger, 2, "none") { EmptyFindings() }
@@ -378,7 +393,7 @@ fun NightsScreen(
                 }
             }
             if (showSummary && chosen != null) {
-                entering(ledger, 2, "summary") { NightSummaryCard(recovery, chosen) }
+                entering(ledger, 2, "summary") { NightSummaryCard(recovery, chosen, feed.sleep) }
             }
         }
         StatusBarScrim(Modifier.align(Alignment.TopCenter))
@@ -390,7 +405,7 @@ fun NightsScreen(
  * where the night sits against the hold band, which is what the right pane of an expanded window shows.
  */
 @Composable
-private fun NightSummaryCard(recovery: RecoveryStory, chosen: LocalDate, withChart: Boolean = false) {
+private fun NightSummaryCard(recovery: RecoveryStory, chosen: LocalDate, sleep: SleepStory?, withChart: Boolean = false) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
     val night = recovery.nightOn(chosen)
@@ -405,6 +420,7 @@ private fun NightSummaryCard(recovery: RecoveryStory, chosen: LocalDate, withCha
                 BasicText("${StoryFormat.MIDDOT} ${night.zone.word} zone", style = type.body.copy(color = palette.ink2), modifier = Modifier.padding(bottom = OuraLabSpace.Xs))
             }
         }
+        if (sleep != null) SleepNightBlock(sleep, chosen)
         if (withChart) {
             Well(Modifier.fillMaxWidth()) {
                 Column {
@@ -439,10 +455,27 @@ fun NightPane(feed: StoryFeed, selectedDate: LocalDate?, modifier: Modifier = Mo
             if (recovery == null || chosen == null) {
                 entering(ledger, 0, "none") { EmptyFindings() }
             } else {
-                entering(ledger, 0, "night") { NightSummaryCard(recovery, chosen, withChart = true) }
+                entering(ledger, 0, "night") { NightSummaryCard(recovery, chosen, feed.sleep, withChart = true) }
             }
         }
         StatusBarScrim(Modifier.align(Alignment.TopCenter))
+    }
+}
+
+/** The sleep of one night on the Nights screen: time asleep and the night in 5 minute steps. */
+@Composable
+private fun SleepNightBlock(sleep: SleepStory, chosen: LocalDate) {
+    val night = sleep.nightOn(chosen)
+    SummaryLine("Time asleep", night?.totalMin?.let(::durationWords) ?: "no reading")
+    if (night?.phases != null) {
+        Well(Modifier.fillMaxWidth()) {
+            Column {
+                Hypnogram(night, sleep.stepMin, Modifier.height(OuraLabChart.RecoveryHeight))
+                ChartLegend(HypnogramLegend)
+            }
+        }
+    } else if (night != null) {
+        SummaryLine("Hypnogram", "not carried for this night")
     }
 }
 

@@ -175,7 +175,7 @@ fun GlassCallout(text: String, hazeState: HazeState, modifier: Modifier = Modifi
  * the same frame, so it never trails the finger.
  */
 @Composable
-private fun ScrubWell(
+internal fun ScrubWell(
     count: Int,
     selected: Int?,
     callout: String?,
@@ -259,6 +259,7 @@ fun DetailScreen(
                         DetailKind.Recovery -> RecoveryDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it })
                         DetailKind.Weight -> WeightDetail(feed, range, selected, onBack != null, { range = it }, { selected = it })
                         DetailKind.Balance -> BalanceDetail(feed, range, selected, onBack != null, { range = it }, { selected = it })
+                        DetailKind.Sleep -> SleepDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it })
                         DetailKind.Associations -> AssociationsDetail(feed)
                     }
                     BasicText(DETAIL_DISCLAIMER, style = type.annotation.copy(color = palette.ink2))
@@ -271,7 +272,7 @@ fun DetailScreen(
 
 /** The kicker and the numeral. In a pane the card beside it already shows the numeral, so [numeral] is off. */
 @Composable
-private fun HeroBlock(hero: DetailHero, numeral: Boolean = true) {
+internal fun HeroBlock(hero: DetailHero, numeral: Boolean = true) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
     Column(verticalArrangement = Arrangement.spacedBy(OuraLabSpace.Xs)) {
@@ -285,7 +286,7 @@ private fun HeroBlock(hero: DetailHero, numeral: Boolean = true) {
 
 /** A detail's chart card: the headline in the serif, then the chart well. */
 @Composable
-private fun ChartCard(title: String, content: @Composable () -> Unit) {
+internal fun ChartCard(title: String, content: @Composable () -> Unit) {
     StoryCard {
         BasicText(title, style = LocalOuraType.current.titleCard.copy(color = LocalOuraPalette.current.ink))
         content()
@@ -435,6 +436,6 @@ private fun AssociationsDetail(feed: StoryFeed) {
 }
 
 @Composable
-private fun NoReading() {
+internal fun NoReading() {
     BasicText("No reading yet", style = LocalOuraType.current.titleCard.copy(color = LocalOuraPalette.current.ink))
 }

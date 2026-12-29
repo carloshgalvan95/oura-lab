@@ -90,7 +90,7 @@ import lab.oura.design.OuraLabStone
 import lab.oura.design.OuraLabStroke
 
 /** The plot rectangle of a chart and the two maps from data to pixels. */
-private class Plot(val left: Float, val top: Float, val width: Float, val height: Float) {
+internal class Plot(val left: Float, val top: Float, val width: Float, val height: Float) {
     val right: Float get() = left + width
     val bottom: Float get() = top + height
 
@@ -102,17 +102,17 @@ private class Plot(val left: Float, val top: Float, val width: Float, val height
         top + (max - value.coerceIn(min, max)) / (max - min) * height
 }
 
-private fun Density.plotIn(size: Size, padX: Dp, top: Dp, bottom: Dp, right: Dp = padX): Plot {
+internal fun Density.plotIn(size: Size, padX: Dp, top: Dp, bottom: Dp, right: Dp = padX): Plot {
     val left = padX.toPx()
     return Plot(left, top.toPx(), size.width - left - right.toPx(), size.height - top.toPx() - bottom.toPx())
 }
 
-private fun DrawScope.plotOf(padX: Dp, top: Dp, bottom: Dp, right: Dp = padX): Plot = plotIn(size, padX, top, bottom, right)
+internal fun DrawScope.plotOf(padX: Dp, top: Dp, bottom: Dp, right: Dp = padX): Plot = plotIn(size, padX, top, bottom, right)
 
 /** The margin right of the recovery plot. The zone words sit in it, so no curve ever runs under a word. */
 internal val ZoneLabelMargin = OuraLabChart.AxisMargin
 
-private val ZoneLabelGap = OuraLabChart.AxisGap
+internal val ZoneLabelGap = OuraLabChart.AxisGap
 
 /** The margin right of a weight or balance detail plot. The axis values sit in it. */
 internal val AxisLabelMargin = OuraLabChart.AxisMargin
@@ -125,7 +125,7 @@ private val CurveEndRadius = OuraLabChart.CurveEndRadius
 
 const val RecoveryLegend = "Dots: nightly ${StoryFormat.MIDDOT} Line: 7-night mean"
 
-private fun TextMeasurer.label(text: String, style: TextStyle) = measure(text, style, maxLines = 1)
+internal fun TextMeasurer.label(text: String, style: TextStyle) = measure(text, style, maxLines = 1)
 
 /** Index of the night under [x], given the plot spans [left] to [right] across [count] nights. */
 fun scrubIndex(x: Float, left: Float, right: Float, count: Int): Int {
@@ -202,13 +202,13 @@ internal fun axisBottomMargin(base: Dp, labelHeight: Dp): Dp = max(base.value, (
 internal fun zoneBarHeight(base: Dp, textHeight: Dp): Dp = max(base.value, textHeight.value).dp
 
 @Composable
-private fun axisBottom(base: Dp, style: TextStyle, measurer: TextMeasurer): Dp {
+internal fun axisBottom(base: Dp, style: TextStyle, measurer: TextMeasurer): Dp {
     val density = LocalDensity.current
     val lineHeight = remember(style, density) { with(density) { measurer.label("Mon 00", style).size.height.toDp() } }
     return axisBottomMargin(base, lineHeight)
 }
 
-private fun DrawScope.drawAxisLabel(
+internal fun DrawScope.drawAxisLabel(
     measurer: TextMeasurer,
     text: String,
     style: TextStyle,
@@ -223,7 +223,7 @@ private fun DrawScope.drawAxisLabel(
 }
 
 /** Axis values in the right margin, each centered on its height and kept inside the canvas. */
-private fun DrawScope.drawAxisTicks(measurer: TextMeasurer, style: TextStyle, plot: Plot, ticks: List<Pair<String, Float>>) {
+internal fun DrawScope.drawAxisTicks(measurer: TextMeasurer, style: TextStyle, plot: Plot, ticks: List<Pair<String, Float>>) {
     ticks.forEach { (text, y) ->
         val layout = measurer.label(text, style)
         val top = (y - layout.size.height / 2f).coerceIn(0f, max(0f, size.height - layout.size.height))
@@ -231,7 +231,7 @@ private fun DrawScope.drawAxisTicks(measurer: TextMeasurer, style: TextStyle, pl
     }
 }
 
-private fun DrawScope.drawDateAxis(
+internal fun DrawScope.drawDateAxis(
     measurer: TextMeasurer,
     dates: List<LocalDate>,
     style: TextStyle,
@@ -389,7 +389,7 @@ private fun DrawScope.drawMarked(center: Offset, color: Color, palette: OuraLabP
     drawCircle(color, radius * 0.55f, center)
 }
 
-private fun DrawScope.drawSelection(plot: Plot, index: Int, count: Int, y: Float?, palette: OuraLabPalette) {
+internal fun DrawScope.drawSelection(plot: Plot, index: Int, count: Int, y: Float?, palette: OuraLabPalette) {
     val x = plot.x(index, count)
     drawLine(palette.ink3, Offset(x, plot.top), Offset(x, plot.bottom), OuraLabStroke.Hairline.toPx())
     if (y != null) {

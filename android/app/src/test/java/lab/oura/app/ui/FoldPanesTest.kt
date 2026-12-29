@@ -75,10 +75,20 @@ class FoldPanesTest {
         open(Destination.Today)
         compose.onAllNodes(markedCards).assertCountEquals(1)
         compose.onAllNodes(markedCards)[0].assert(hasContentDescription("Recovery", substring = true))
-        compose.onNode(hasContentDescription("Weight. Opens the detail", substring = true)).performClick()
+        compose.onNode(hasContentDescription("Sleep, ", substring = true) and hasContentDescription("Opens the detail", substring = true)).performClick()
         compose.waitForIdle()
         compose.onAllNodes(markedCards).assertCountEquals(1)
-        compose.onAllNodes(markedCards)[0].assert(hasContentDescription("Weight", substring = true))
+        compose.onAllNodes(markedCards)[0].assert(hasContentDescription("Sleep", substring = true))
+    }
+
+    @Test
+    fun theSleepDetailOpensInTheRightPaneWithItsCardMarkedOnTheLeft() {
+        compose.setContent { ShellHarness.Shell(Dp(933f), unfolded, startDetail = DetailKind.Sleep) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("detail-sleep").assertExists()
+        compose.onNodeWithTag("hypnogram").assertExists()
+        compose.onAllNodes(markedCards).assertCountEquals(1)
+        compose.onAllNodes(markedCards)[0].assert(hasContentDescription("Sleep", substring = true))
     }
 
     @Test
