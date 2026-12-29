@@ -136,6 +136,10 @@ class UserTable(Protocol):
         """Return the stored consent, or None."""
         ...
 
+    def put_consent(self, sub: Sub, record: ConsentRecord) -> None:
+        """Store the consent record, replacing any earlier one."""
+        ...
+
     def acquire_lease(self, sub: Sub, owner: str, now: float, ttl_seconds: int) -> bool:
         """Take the sync lease when it is free or expired. Return whether it was taken."""
         ...

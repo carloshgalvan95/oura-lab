@@ -79,7 +79,7 @@ class LiveBriefRepository(
                     cache.clear()
                     BriefLoad.NoSnapshot
                 }
-                ApiError.Server, ApiError.Network -> fallback(saved)
+                ApiError.Server, ApiError.Network, ApiError.ConsentOutdated -> fallback(saved)
             }
         }
     }

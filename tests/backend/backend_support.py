@@ -38,6 +38,7 @@ SCHEMAS = ROOT / "api" / "schemas"
 FIXTURES = ROOT / "tests" / "fixtures" / "api"
 
 CONSENT_VERSION = "2026-12"
+OURA_SCOPES = ("daily", "heartrate")
 APP_RETURN_URI = "example-app://return"
 STATE_TTL = 600
 LEASE_TTL = 360
@@ -154,6 +155,7 @@ class World:
             clock=self.clock,
             random=self.random,
             consent_text_version=CONSENT_VERSION,
+            oura_scopes=OURA_SCOPES,
             app_return_uri=APP_RETURN_URI,
             state_ttl_seconds=STATE_TTL,
             log=self.log,
@@ -202,7 +204,7 @@ class World:
 
     def consent(self, sub: Sub, version: str = CONSENT_VERSION) -> None:
         """Seed a consent record."""
-        self.table.put_consent(sub, ConsentRecord(version, ("daily", "heartrate"), 1))
+        self.table.put_consent(sub, ConsentRecord(version, OURA_SCOPES, 1))
 
     def snapshot(self, sub: Sub, name: str = "normal_day.json") -> dict[str, Any]:
         """Seed a latest snapshot from a fixture."""

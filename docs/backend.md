@@ -19,7 +19,7 @@ The ADRs are still Proposed. If a decision changes, for example the token store,
 | `settings.py` | Settings read from environment variables. |
 | `oura_oauth.py` | The authorize URL, PKCE `S256`, and the code exchange over `oura_lab.http`. |
 | `api_read.py` | Lambda `api-read`. |
-| `oura_connect.py` | Lambda `oura-connect`. |
+| `oura_connect.py` | Lambda `oura-connect`: consent write, connect start, and the Oura callback. |
 | `me_delete.py` | Lambda `me-delete`. |
 | `sync_job.py` | Lambda `sync`. |
 | `snapshot_builder.py` | `WarehouseSnapshotBuilder`, the real `SnapshotBuilder`. It imports DuckDB, so only the sync image uses it. |
@@ -29,7 +29,7 @@ A handler is a plain function `handler(event, deps)` over an API Gateway HTTP AP
 
 ## Routes
 
-Bodies are checked against `api/schemas/` in the tests and carry `schema_version` `"1"`. The seven client routes are the paths in `api/openapi.yaml`.
+Bodies are checked against `api/schemas/` in the tests and carry `schema_version` `"1"`. The eight client routes are the paths in `api/openapi.yaml`.
 
 | Route | Lambda | Success | Errors |
 | --- | --- | --- | --- |
@@ -37,6 +37,7 @@ Bodies are checked against `api/schemas/` in the tests and carry `schema_version
 | `GET /v1/status` | api-read | 200, `status` | 401 |
 | `GET /v1/me/consent` | api-read | 200, `consent` | 401 |
 | `GET /v1/blocks/{id}` | api-read | 200, `chart-block` plus `schema_version` | 401, 403, 404 |
+| `POST /v1/me/consent` | oura-connect | 200, `consent` | 400 `invalid_request`, 401, 409 `consent_version_mismatch` |
 | `POST /v1/oura/connect` | oura-connect | 200, `connect` | 401, 403 |
 | `POST /v1/me/disconnect` | me-delete | 200, `ack` | 401 |
 | `DELETE /v1/me/data` | me-delete | 200, `ack` | 401 |
@@ -54,7 +55,7 @@ The callback has no token. It learns the user from the stored `state` only.
 
 ## Consent
 
-Consent is current when the stored record's `text_version` equals the version configured for the deployment. There is no consent write endpoint in the contract, so no handler writes consent. Tests seed records through the fake table. How the app records consent is decided before the Android network step.
+Consent is current when the stored record's `text_version` equals the version configured for the deployment. `POST /v1/me/consent` records it. The body is a JSON object with one field, `text_version`, the version of the text the client showed. The handler stores a record for the version configured for the deployment (`OURA_LAB_CONSENT_VERSION`) and the scopes configured for it (`OURA_LAB_OURA_SCOPES`), stamped with the injected clock. Nothing else in the body is read, so a caller cannot choose scopes or a user. A body that is not a JSON object with a non-empty `text_version` string is a 400 `invalid_request`. A version other than the one in force is a 409 `consent_version_mismatch` and stores nothing. The request is idempotent: when the stored record already has the current version and the configured scopes, nothing is written, the first `accepted_at` stays, and the response is the same. A record with an older version or different scopes is replaced. The route lives in `oura-connect`, which already writes the table, so no role gains a permission. The body and the submitted version are never logged.
 
 `GET /v1/me/consent` returns the current text version always. `scopes` is the stored list when consent is current, otherwise empty.
 
@@ -212,7 +213,7 @@ The `infra` job in `ci.yml` runs the cloud literal check, the template tests, a 
 
 `scripts/check_cloud_literals.py` scans `infra/`, `.github/workflows/`, and `src/oura_lab/backend/aws/` for account ids, ARNs with an account id, Cognito pool ids, and domain names. It never prints the matched value.
 
-`.github/workflows/deploy.yml` is enabled for `dev` (step 7f-2) and `prod` (step 7g). It runs on `workflow_dispatch` only and has no job condition on the environment. The job declares `environment: ${{ inputs.environment }}`, so GitHub injects that environment's secrets and variables and the OIDC token carries the `sub` claim for the selected environment of this repository. The required reviewers of the `prod` GitHub environment gate production deployments. The role comes from the repository variable `AWS_DEPLOY_ROLE_ARN`, and the account id is masked in the logs. Each environment holds the secrets `LOG_SALT` and `BUDGET_ALERT_EMAIL` and the variables `APP_RETURN_URI`, `COGNITO_CALLBACK_URI`, and `OURA_REDIRECT_URI`. The deploy step reads them through step `env` and passes them as the CloudFormation parameters `LogSalt`, `BudgetAlertEmail`, `AppReturnUri`, `CognitoCallbackUri`, and `OuraRedirectUri`, with `--require-approval never`. The optional environment variables `SYNC_SUBS` and `SCHEDULE_ENABLED` become the CDK context `sync_subs` and `schedule_enabled` only when they are not empty, so an environment that leaves them unset deploys with the stack defaults. Creating the OIDC provider, the role, and the environment values is done outside this repository.
+`.github/workflows/deploy.yml` is enabled for `dev` (step 7f-2) and `prod` (step 7g). It runs on `workflow_dispatch` only and has no job condition on the environment. The job declares `environment: ${{ inputs.environment }}`, so GitHub injects that environment's secrets and variables and the OIDC token carries the `sub` claim for the selected environment of this repository. The required reviewers of the `prod` GitHub environment gate production deployments. The role comes from the repository variable `AWS_DEPLOY_ROLE_ARN`, and the account id is masked in the logs. Each environment holds the secrets `LOG_SALT` and `BUDGET_ALERT_EMAIL` and the variables `APP_RETURN_URI`, `COGNITO_CALLBACK_URI`, and `OURA_REDIRECT_URI`. The deploy step reads them through step `env` and passes them as the CloudFormation parameters `LogSalt`, `BudgetAlertEmail`, `AppReturnUri`, `CognitoCallbackUri`, and `OuraRedirectUri`, with `--require-approval never`. The optional environment variables `SYNC_SUBS`, `SCHEDULE_ENABLED`, `SYNC_RATE_HOURS`, and `SYNC_DAILY_INVOCATION_LIMIT` become the CDK context `sync_subs`, `schedule_enabled`, `sync_rate_hours` (default 12), and `sync_daily_invocation_limit` (default 6) only when they are not empty, so an environment that leaves them unset deploys with the stack defaults. Creating the OIDC provider, the role, and the environment values is done outside this repository.
 
 ## Known limits
 
@@ -225,7 +226,6 @@ The `infra` job in `ci.yml` runs the cloud literal check, the template tests, a 
 - The image uses the boto3 of the Lambda base image, not the pinned development version.
 - The snapshot is built in the sync Lambda from the warehouse. A very long history makes one run slower, and the initial backfill is a single invocation: one too long for the Lambda timeout is still not handled, and nothing is uploaded until the run finishes, so the next run starts the backfill again.
 - Cognito Hosted UI domain prefixes are unique per region. The prefix is the resource prefix plus the account id, so a collision is unlikely and would fail the deploy rather than reuse another domain.
-- There is no consent write endpoint, so a deployed stack has no way to record consent yet.
 
 ## Next steps
 

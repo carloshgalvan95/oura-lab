@@ -104,6 +104,18 @@ class DynamoUserTable:
             accepted_at=_number(item, "accepted_at"),
         )
 
+    def put_consent(self, sub: Sub, record: ConsentRecord) -> None:
+        """Store the consent record, replacing any earlier one."""
+        self._client.put_item(
+            TableName=self._table,
+            Item={
+                **_key(keys.user_pk(sub), keys.CONSENT_SK),
+                "text_version": {"S": record.text_version},
+                "scopes": {"L": [{"S": scope} for scope in record.scopes]},
+                "accepted_at": {"N": str(record.accepted_at)},
+            },
+        )
+
     def acquire_lease(self, sub: Sub, owner: str, now: float, ttl_seconds: int) -> bool:
         """Take the sync lease when it is free or expired. Return whether it was taken."""
         current = int(now)

@@ -13,7 +13,13 @@ from oura_lab.backend.ports import Clock
 SCHEMA_VERSION = "1"
 Response = dict[str, object]
 RouteFn = Callable[[Event, RunLog], Response]
-ErrorCode = Literal["unauthorized", "no_consent", "not_found"]
+ErrorCode = Literal[
+    "unauthorized",
+    "no_consent",
+    "not_found",
+    "invalid_request",
+    "consent_version_mismatch",
+]
 
 _BASE_HEADERS = {"cache-control": "no-store"}
 

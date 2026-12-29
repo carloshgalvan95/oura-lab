@@ -39,6 +39,7 @@ def _deps() -> ConnectDeps:
         clock=clock,
         random=SystemRandom(),
         consent_text_version=backend.consent_text_version,
+        oura_scopes=backend.oura_scopes,
         app_return_uri=backend.app_return_uri,
         state_ttl_seconds=backend.state_ttl_seconds,
         log=wiring.log_config(backend),

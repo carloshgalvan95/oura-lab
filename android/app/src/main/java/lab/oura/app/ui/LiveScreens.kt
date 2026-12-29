@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import lab.oura.app.live.ConsentText
 import lab.oura.app.live.LiveState
 import lab.oura.design.OuraLabRadius
 import lab.oura.design.OuraLabSpace
@@ -47,6 +48,7 @@ class LiveActions(
     val disconnectOura: () -> Unit,
     val deleteMyData: () -> Unit,
     val signOut: () -> Unit,
+    val acceptConsent: () -> Unit,
 )
 
 /** Every state of live mode that is not the brief itself. */
@@ -92,12 +94,14 @@ fun LiveStatusScreen(state: LiveState, busy: Boolean, actions: LiveActions) {
         }
         is LiveState.ConsentNeeded -> StatusFrame(
             kicker = "Oura Lab",
-            title = "Consent is needed",
-            body = "This account has not accepted the current consent text, and the app cannot record consent yet.",
+            title = ConsentText.TITLE,
+            body = ConsentText.INTRO,
             notice = state.notice,
             tag = "live-consent",
+            sections = ConsentText.SECTIONS,
+            footnote = ConsentText.VERSION_LINE,
         ) {
-            OuraButton("Refresh", primary = true, enabled = !busy, onClick = actions.refresh, tag = "refresh")
+            OuraButton("I agree", primary = true, enabled = !busy, onClick = actions.acceptConsent, tag = "consent-accept")
             OuraButton("Sign out", primary = false, enabled = !busy, onClick = actions.signOut, tag = "sign-out")
         }
         is LiveState.Failure -> StatusFrame(
@@ -121,6 +125,8 @@ private fun StatusFrame(
     body: String?,
     notice: String?,
     tag: String,
+    sections: List<Pair<String, String>> = emptyList(),
+    footnote: String? = null,
     actions: @Composable () -> Unit,
 ) {
     val colors = LocalOuraPalette.current
@@ -148,6 +154,13 @@ private fun StatusFrame(
             if (notice != null) {
                 BasicText(notice, style = type.caption.copy(color = colors.ochre), modifier = Modifier.testTag("live-notice"))
             }
+            sections.forEach { (heading, text) ->
+                Column(verticalArrangement = Arrangement.spacedBy(OuraLabSpace.Xs)) {
+                    BasicText(heading, style = type.label.copy(color = colors.ink))
+                    BasicText(text, style = type.body.copy(color = colors.ink2))
+                }
+            }
+            if (footnote != null) BasicText(footnote, style = type.caption.copy(color = colors.ink3))
             Spacer(Modifier.height(OuraLabSpace.S))
             Column(verticalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) { actions() }
         }

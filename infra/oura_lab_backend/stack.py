@@ -468,6 +468,7 @@ class BackendStack(Stack):
             ("/v1/status", get, read),
             ("/v1/me/consent", get, read),
             ("/v1/blocks/{id}", get, read),
+            ("/v1/me/consent", post, connect),
             ("/v1/oura/connect", post, connect),
             ("/v1/me/disconnect", post, delete),
             ("/v1/me/data", remove, delete),
