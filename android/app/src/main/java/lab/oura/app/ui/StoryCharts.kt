@@ -9,6 +9,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +41,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -65,6 +68,7 @@ import lab.oura.design.OuraLabChart
 import lab.oura.design.OuraLabPalette
 import lab.oura.design.OuraLabRadius
 import lab.oura.design.OuraLabSpace
+import lab.oura.design.OuraLabStone
 import lab.oura.design.OuraLabStroke
 
 /** The plot rectangle of a chart and the two maps from data to pixels. */
@@ -473,7 +477,66 @@ private fun DrawScope.drawForestRow(row: AssociationRow, palette: OuraLabPalette
     }
 }
 
-/** The lag stone map: one row per pair, three columns for 0, 1 and 2 days later. */
+/** Every encoding of the lag map, in the order the legend shows them. */
+val LagLegendItems: List<String> = listOf(
+    "Circle: together",
+    "Oval: opposite",
+    "Size: strength",
+    "Hatched: early signal",
+    "Dash: too few nights",
+)
+
+/** The words of the lag legend as one line, for a screen reader. */
+val LagLegendWords: String = LagLegendItems.joinToString(" ${StoryFormat.MIDDOT} ")
+
+/** A key under the lag map. Each entry has a small drawing of its mark. It wraps on a narrow window. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun LagLegend(modifier: Modifier = Modifier) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    FlowRow(
+        modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics {
+                contentDescription = LagLegendWords
+                testTag = "lag-legend"
+            },
+        horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.M),
+        verticalArrangement = Arrangement.spacedBy(OuraLabSpace.Xs),
+    ) {
+        LagLegendItems.forEachIndexed { i, text ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.Xs)) {
+                Canvas(Modifier.size(width = OuraLabSpace.L, height = OuraLabSpace.L)) {
+                    val c = center
+                    when (i) {
+                        0 -> drawCircle(palette.moss, OuraLabStone.RecoverRadius.toPx(), c)
+                        1 -> drawOval(
+                            palette.clay,
+                            Offset(c.x - OuraLabStone.PushRx.toPx(), c.y - OuraLabStone.PushRy.toPx()),
+                            Size(OuraLabStone.PushRx.toPx() * 2, OuraLabStone.PushRy.toPx() * 2),
+                        )
+                        2 -> {
+                            drawCircle(palette.ink2, OuraLabStone.HoldRadius.toPx() * 0.6f, Offset(c.x - OuraLabSpace.Xs.toPx(), c.y))
+                            drawCircle(palette.ink2, OuraLabStone.RecoverRadius.toPx() * 1.1f, Offset(c.x + OuraLabSpace.Xs.toPx() / 2f, c.y))
+                        }
+                        3 -> drawHatch(Offset(c.x - 6.dp.toPx(), c.y - 6.dp.toPx()), Size(12.dp.toPx(), 12.dp.toPx()), palette.earlyHatch)
+                        else -> drawLine(
+                            palette.sand,
+                            Offset(c.x - OuraLabSpace.S.toPx() * 0.75f, c.y),
+                            Offset(c.x + OuraLabSpace.S.toPx() * 0.75f, c.y),
+                            OuraLabStroke.DataPrimary.toPx(),
+                            StrokeCap.Round,
+                        )
+                    }
+                }
+                BasicText(text, style = type.micro.copy(color = palette.ink2))
+            }
+        }
+    }
+}
+
+/** The lag stone map: one row per pair, three columns for 0, 1 and 2 days later, then its legend. */
 @Composable
 fun LagStoneMap(rows: List<LagRow>, modifier: Modifier = Modifier) {
     val palette = LocalOuraPalette.current
@@ -515,6 +578,7 @@ fun LagStoneMap(rows: List<LagRow>, modifier: Modifier = Modifier) {
                 }
             }
         }
+        LagLegend(Modifier.padding(top = OuraLabSpace.Xs))
     }
 }
 
@@ -530,13 +594,16 @@ private fun lagWords(label: String, lag: Int, rho: Float?, n: Int, early: Boolea
     return "$label, $timing, $reading, n $n" + if (early) ", early signal" else ""
 }
 
-/** A round moss stone for a positive rho and a flat ink stone for a negative one, area by |rho|. */
+/** Moss for a positive rho and clay for a negative one, the same pair Recovery and Balance use. */
+internal fun lagStoneColor(rho: Float, palette: OuraLabPalette): Color = if (rho >= 0f) palette.moss else palette.clay
+
+/** A round moss stone for a positive rho and a flat clay oval for a negative one, area by |rho|. */
 private fun DrawScope.drawLagStone(rho: Float, hollow: Boolean, palette: OuraLabPalette) {
     val maxRadius = size.height * 0.36f
     val radius = maxRadius * sqrt(abs(rho).coerceIn(0.08f, 1f))
     val rx = if (rho >= 0f) radius else radius * 1.5f
     val ry = if (rho >= 0f) radius else radius / 1.5f
-    val color = if (rho >= 0f) palette.moss else palette.ink2
+    val color = lagStoneColor(rho, palette)
     val topLeft = Offset(center.x - rx, center.y - ry)
     if (hollow) {
         drawOval(palette.well, topLeft, Size(rx * 2, ry * 2))
