@@ -37,6 +37,23 @@ fun deepLinkParts(setting: String, uri: String): Triple<String, String, String> 
     return Triple(scheme, host, parsed.path.orEmpty().ifEmpty { "/" })
 }
 
+fun versionCodeSetting(): Int {
+    val raw = backendSetting("OURA_LAB_VERSION_CODE", "1")
+    val code = raw.toIntOrNull()
+    require(code != null && code >= 1) { "OURA_LAB_VERSION_CODE must be a positive integer" }
+    return code
+}
+
+val releaseSigningNames = listOf(
+    "OURA_LAB_KEYSTORE_FILE",
+    "OURA_LAB_KEYSTORE_PASSWORD",
+    "OURA_LAB_KEY_ALIAS",
+    "OURA_LAB_KEY_PASSWORD",
+)
+val releaseSigning = releaseSigningNames.associateWith { backendSetting(it) }
+val releaseSigningMissing = releaseSigning.filterValues { it.isEmpty() }.keys
+val releaseSigningRequired = backendSetting("OURA_LAB_REQUIRE_RELEASE_SIGNING") == "true"
+
 val cognitoRedirectUri = backendSetting("OURA_LAB_COGNITO_REDIRECT_URI", "ouralab://auth/callback")
 val ouraReturnUri = backendSetting("OURA_LAB_OURA_RETURN_URI", "ouralab://oauth/oura")
 
@@ -89,8 +106,8 @@ android {
         applicationId = "lab.oura.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.0.0"
+        versionCode = versionCodeSetting()
+        versionName = backendSetting("OURA_LAB_VERSION_NAME", "0.0.0")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "OURA_LAB_API_BASE_URL", buildConfigString(backendSetting("OURA_LAB_API_BASE_URL")))
@@ -109,6 +126,17 @@ android {
         manifestPlaceholders["ouraPath"] = oura.third
     }
 
+    signingConfigs {
+        if (releaseSigningMissing.isEmpty()) {
+            create("release") {
+                storeFile = file(releaseSigning.getValue("OURA_LAB_KEYSTORE_FILE"))
+                storePassword = releaseSigning.getValue("OURA_LAB_KEYSTORE_PASSWORD")
+                keyAlias = releaseSigning.getValue("OURA_LAB_KEY_ALIAS")
+                keyPassword = releaseSigning.getValue("OURA_LAB_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -116,6 +144,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
 
@@ -167,6 +196,34 @@ dependencies {
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.compose.ui.test.junit4)
+}
+
+/**
+ * A release build is signed only when all four signing settings are present. With none of them
+ * the release variant stays unsigned (the pull request build). A partial set, a missing file, or
+ * OURA_LAB_REQUIRE_RELEASE_SIGNING=true without the settings stops the release build. Debug builds
+ * never reach this task.
+ */
+val checkReleaseSigning = tasks.register("checkReleaseSigning") {
+    val missing = releaseSigningMissing
+    val required = releaseSigningRequired
+    val keystore = releaseSigning.getValue("OURA_LAB_KEYSTORE_FILE").takeIf { it.isNotEmpty() }
+        ?.let { file(it) }
+    doFirst {
+        val partial = missing.isNotEmpty() && missing.size < releaseSigningNames.size
+        if (partial || (required && missing.isNotEmpty())) {
+            throw GradleException(
+                "Release signing is incomplete. Missing: ${missing.joinToString(", ")}",
+            )
+        }
+        if (missing.isEmpty() && keystore?.isFile != true) {
+            throw GradleException("OURA_LAB_KEYSTORE_FILE does not point to a file")
+        }
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(checkReleaseSigning)
 }
 
 tasks.named("preBuild").configure {

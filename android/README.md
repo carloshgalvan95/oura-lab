@@ -12,6 +12,8 @@ From `android/`:
 
 Java 21 and an Android SDK are required. `compileSdk` is 37.2. `targetSdk` is 37. `minSdk` is 33. `applicationId` is `lab.oura.app`. Do not commit `local.properties`, a keystore, or a signing config.
 
+A signed release build for the owner's phone is cut from a `v*` tag by the `release` workflow. See [docs/release.md](../docs/release.md) for the keystore, the GitHub secrets and variables, the version scheme, and the install through Obtainium. The release variant has R8 off. `./gradlew :app:assembleRelease` without signing settings produces an unsigned APK, which is what the pull request workflow builds.
+
 `recordRoborazziDebug` rewrites the goldens under `app/src/test/snapshots/`. Record only when the layout change is intentional, then run verify twice.
 
 ## Live mode

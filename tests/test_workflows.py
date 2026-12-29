@@ -68,6 +68,8 @@ def test_deploy_is_manual_and_offers_dev_and_prod() -> None:
         "OURA_REDIRECT_URI": "${{ vars.OURA_REDIRECT_URI }}",
         "SYNC_SUBS": "${{ vars.SYNC_SUBS }}",
         "SCHEDULE_ENABLED": "${{ vars.SCHEDULE_ENABLED }}",
+        "SYNC_RATE_HOURS": "${{ vars.SYNC_RATE_HOURS }}",
+        "SYNC_DAILY_INVOCATION_LIMIT": "${{ vars.SYNC_DAILY_INVOCATION_LIMIT }}",
     }
     command = " ".join(str(deploy["run"]).split())
     assert "${{" not in command
@@ -85,4 +87,57 @@ def test_deploy_is_manual_and_offers_dev_and_prod() -> None:
     assert 'context_args+=(-c "sync_subs=${SYNC_SUBS}")' in command
     assert 'if [ -n "${SCHEDULE_ENABLED}" ]' in command
     assert 'context_args+=(-c "schedule_enabled=${SCHEDULE_ENABLED}")' in command
+    assert 'if [ -n "${SYNC_RATE_HOURS}" ]' in command
+    assert 'context_args+=(-c "sync_rate_hours=${SYNC_RATE_HOURS}")' in command
+    assert 'if [ -n "${SYNC_DAILY_INVOCATION_LIMIT}" ]' in command
+    assert (
+        'context_args+=(-c "sync_daily_invocation_limit=${SYNC_DAILY_INVOCATION_LIMIT}")' in command
+    )
     assert '"${context_args[@]}"' in command
+
+
+def test_release_runs_on_version_tags_and_only_publish_can_write() -> None:
+    """A tag starts it, the signing job is read only, and only publish has contents write."""
+    workflow = _load("release.yml")
+    triggers = workflow[True] if True in workflow else workflow["on"]
+    assert triggers == {"push": {"tags": ["v*"]}}
+    assert _permissions(workflow) == {"contents": "read"}
+    jobs = workflow["jobs"]
+    assert _permissions(jobs["build"]) == {"contents": "read"}
+    assert jobs["build"]["environment"] == "release"
+    assert _permissions(jobs["publish"]) == {"contents": "write"}
+    assert "environment" not in jobs["publish"]
+    assert "id-token" not in _permissions(jobs["build"])
+
+
+def test_release_secrets_stay_out_of_the_publish_job_and_out_of_run_scripts() -> None:
+    """Secrets and variables arrive through step env, never inline in a script."""
+    jobs = _load("release.yml")["jobs"]
+    publish = " ".join(str(step) for step in jobs["publish"]["steps"])
+    assert "secrets." not in publish
+    for job in jobs.values():
+        for step in job["steps"]:
+            assert "${{" not in str(step.get("run", "")), step.get("name")
+    build = {step["name"]: step for step in jobs["build"]["steps"]}
+    env = build["Build the signed release APK"]["env"]
+    assert env["OURA_LAB_REQUIRE_RELEASE_SIGNING"] == "true"
+    for name in (
+        "OURA_LAB_API_BASE_URL",
+        "OURA_LAB_COGNITO_DOMAIN",
+        "OURA_LAB_COGNITO_CLIENT_ID",
+        "OURA_LAB_COGNITO_REDIRECT_URI",
+        "OURA_LAB_OURA_RETURN_URI",
+    ):
+        assert env[name] == f"${{{{ vars.{name} }}}}"
+    for name in ("OURA_LAB_KEYSTORE_PASSWORD", "OURA_LAB_KEY_ALIAS", "OURA_LAB_KEY_PASSWORD"):
+        assert str(env[name]).startswith("${{ secrets.ANDROID_")
+
+
+def test_android_ci_builds_the_release_variant_without_signing_settings() -> None:
+    """The pull request build catches R8 breakage and never receives a secret."""
+    workflow = _load("android.yml")
+    assert _permissions(workflow) == {"contents": "read"}
+    steps = {step["name"]: step for step in workflow["jobs"]["android"]["steps"]}
+    step = steps["Build the release variant unsigned"]
+    assert ":app:assembleRelease" in step["run"]
+    assert "env" not in step
