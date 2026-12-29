@@ -63,6 +63,9 @@ import lab.oura.app.story.StoryFormat
 import lab.oura.app.story.WeightStory
 import lab.oura.app.story.Zone
 import lab.oura.app.story.ZoneShare
+import lab.oura.app.story.axisTicks
+import lab.oura.app.story.balanceExtent
+import lab.oura.app.story.weightDomain
 import lab.oura.app.story.monotoneSpline
 import lab.oura.app.story.recoveryDomain
 import lab.oura.design.OuraLabChart
@@ -92,6 +95,12 @@ private fun DrawScope.plotOf(padX: Dp, top: Dp, bottom: Dp, right: Dp = padX): P
 internal val ZoneLabelMargin = 56.dp
 
 private val ZoneLabelGap = 10.dp
+
+/** The margin right of a weight or balance detail plot. The axis values sit in it. */
+internal val AxisLabelMargin = 56.dp
+
+const val WeightLegend = "Dots: readings ${StoryFormat.MIDDOT} Line: trend"
+const val BalanceLegend = "Green: recovery > stress ${StoryFormat.MIDDOT} Clay: stress > recovery"
 
 /** The dot that ends the 7-night mean curve. */
 private val CurveEndRadius = 3.5.dp
@@ -138,6 +147,15 @@ private fun DrawScope.drawAxisLabel(
     val layout = measurer.label(text, style)
     val x = (anchorX - layout.size.width * align).coerceIn(plot.left, max(plot.left, plot.right - layout.size.width))
     drawText(layout, topLeft = Offset(x, y))
+}
+
+/** Axis values in the right margin, each centered on its height and kept inside the canvas. */
+private fun DrawScope.drawAxisTicks(measurer: TextMeasurer, style: TextStyle, plot: Plot, ticks: List<Pair<String, Float>>) {
+    ticks.forEach { (text, y) ->
+        val layout = measurer.label(text, style)
+        val top = (y - layout.size.height / 2f).coerceIn(0f, max(0f, size.height - layout.size.height))
+        drawText(layout, topLeft = Offset(plot.right + ZoneLabelGap.toPx(), top))
+    }
 }
 
 private fun DrawScope.drawDateAxis(
@@ -302,7 +320,8 @@ fun WeightChart(
     val values = story.kg.takeLast(window)
     val present = values.filterNotNull()
     val description = story.last?.let { "Weight chart. Last ${StoryFormat.kg(it)}. n ${story.n}." } ?: "Weight chart, no readings"
-    val scrubModifier = if (onScrub == null) Modifier else Modifier.scrub(values.size, OuraLabSpace.M, onScrub)
+    val rightMargin = if (detail) AxisLabelMargin else OuraLabSpace.M
+    val scrubModifier = if (onScrub == null) Modifier else Modifier.scrub(values.size, OuraLabSpace.M, onScrub, rightMargin)
     Canvas(
         modifier
             .fillMaxWidth()
@@ -310,13 +329,12 @@ fun WeightChart(
             .semantics { contentDescription = description },
     ) {
         val bottom = if (detail) OuraLabSpace.S2xl else OuraLabSpace.S
-        val plot = plotOf(OuraLabSpace.M, OuraLabSpace.S + topLane, bottom)
+        val plot = plotOf(OuraLabSpace.M, OuraLabSpace.S + topLane, bottom, rightMargin)
         if (present.isEmpty()) return@Canvas
-        val lo = present.min()
-        val hi = present.max()
-        val pad = max((hi - lo) * 0.15f, 0.02f)
-        val min = lo - pad
-        val maxV = hi + pad
+        val (min, maxV) = weightDomain(values) ?: return@Canvas
+        if (detail) {
+            drawAxisTicks(measurer, type.micro.copy(color = palette.ink3), plot, axisTicks(min, maxV).map { StoryFormat.kg(it) to plot.y(it, min, maxV) })
+        }
         if (story.early) drawHatch(Offset(plot.left, plot.top), Size(plot.width, plot.height), palette.earlyHatch)
         values.forEachIndexed { i, kg ->
             if (kg != null) drawCircle(palette.rawPoint, OuraLabChart.RawPointRadius.toPx(), Offset(plot.x(i, values.size), plot.y(kg, min, maxV)))
@@ -375,7 +393,8 @@ fun BalanceChart(
     val dates = story.dates.takeLast(window)
     val values = story.values.takeLast(window)
     val description = story.last?.let { "Balance chart. Last night ${StoryFormat.minutes(it)}. n ${story.n}." } ?: "Balance chart, no readings"
-    val scrubModifier = if (onScrub == null) Modifier else Modifier.scrub(values.size, OuraLabSpace.M, onScrub)
+    val rightMargin = if (detail) AxisLabelMargin else OuraLabSpace.M
+    val scrubModifier = if (onScrub == null) Modifier else Modifier.scrub(values.size, OuraLabSpace.M, onScrub, rightMargin)
     Canvas(
         modifier
             .fillMaxWidth()
@@ -383,8 +402,8 @@ fun BalanceChart(
             .semantics { contentDescription = description },
     ) {
         val bottom = if (detail) OuraLabSpace.S2xl else OuraLabSpace.S
-        val plot = plotOf(OuraLabSpace.M, OuraLabSpace.S + topLane, bottom)
-        val extent = max(values.filterNotNull().maxOfOrNull { abs(it) } ?: 1f, 1f)
+        val plot = plotOf(OuraLabSpace.M, OuraLabSpace.S + topLane, bottom, rightMargin)
+        val extent = balanceExtent(values)
         val mid = plot.top + plot.height / 2f
         val slot = plot.width / values.size.coerceAtLeast(1)
         val barWidth = max(slot * 0.62f, 1f)
@@ -409,7 +428,11 @@ fun BalanceChart(
             }
         }
         drawLine(palette.ink3, Offset(plot.left, mid), Offset(plot.right, mid), OuraLabStroke.Hairline.toPx())
-        if (detail) drawDateAxis(measurer, dates, type.micro.copy(color = palette.ink3), plot, "Latest")
+        if (detail) {
+            val ticks = listOf(extent, 0f, -extent).map { StoryFormat.balanceTick(it) to mid - it / extent * (plot.height / 2f) }
+            drawAxisTicks(measurer, type.micro.copy(color = palette.ink3), plot, ticks)
+            drawDateAxis(measurer, dates, type.micro.copy(color = palette.ink3), plot, "Latest")
+        }
     }
 }
 

@@ -441,7 +441,7 @@ fun NightPane(feed: StoryFeed, selectedDate: LocalDate?, modifier: Modifier = Mo
 }
 
 @Composable
-private fun SummaryLine(label: String, value: String) {
+internal fun SummaryLine(label: String, value: String) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

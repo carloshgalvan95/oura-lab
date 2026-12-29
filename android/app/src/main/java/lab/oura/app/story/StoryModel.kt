@@ -349,6 +349,19 @@ fun balanceSplit(values: List<Float?>): BalanceSplit {
     )
 }
 
+/** [count] evenly spaced axis values from [low] to [high], the first at [low]. */
+fun axisTicks(low: Float, high: Float, count: Int = 3): List<Float> {
+    require(count >= 2) { "an axis needs at least two ticks" }
+    return (0 until count).map { low + (high - low) * it / (count - 1) }
+}
+
+/** The weight axis: the range of the readings with 15% of padding each side, at least 0.02 kg. Null with no reading. */
+fun weightDomain(values: List<Float?>): Pair<Float, Float>? {
+    val range = valueRange(values) ?: return null
+    val pad = max((range.high - range.low) * 0.15f, 0.02f)
+    return (range.low - pad) to (range.high + pad)
+}
+
 /** The whole minutes a balance chart spans on each side of zero. At least 1, so a flat week still draws a scale. */
 fun balanceExtent(values: List<Float?>): Float =
     max(kotlin.math.ceil(values.filterNotNull().maxOfOrNull { abs(it) } ?: 0f), 1f)
@@ -486,6 +499,9 @@ object StoryFormat {
     }
 
     fun minutes(value: Float): String = "${signed(value, 0)} min"
+
+    /** A balance axis tick: zero is bare, any other value carries its sign and unit. */
+    fun balanceTick(value: Float): String = if (value == 0f) "0" else minutes(value)
 
     fun kg(value: Float): String = "${plain(value, 2)} kg"
 

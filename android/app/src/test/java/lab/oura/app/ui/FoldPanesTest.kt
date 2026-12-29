@@ -80,4 +80,11 @@ class FoldPanesTest {
         compose.onAllNodes(markedCards).assertCountEquals(1)
         compose.onAllNodes(markedCards)[0].assert(hasContentDescription("Weight", substring = true))
     }
+
+    @Test
+    fun theDetailPaneDoesNotRepeatTheHeroNumeral() {
+        open(Destination.Today)
+        compose.onAllNodes(hasTestTag("hero-numeral")).assertCountEquals(0)
+        compose.onNodeWithTag("hero-kicker").assertExists()
+    }
 }

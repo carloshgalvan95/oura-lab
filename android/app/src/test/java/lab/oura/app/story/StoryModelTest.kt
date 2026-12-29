@@ -312,4 +312,27 @@ class StoryModelTest {
             StoryCopy.balanceDetailTitle(BalanceSplit(12, 14, 2, -1f)),
         )
     }
+
+    @Test
+    fun axisTicksRunFromTheLowToTheHighInEvenSteps() {
+        assertEquals(listOf(60f, 61f, 62f), axisTicks(60f, 62f))
+        assertEquals(listOf(0f, 5f, 10f, 15f, 20f), axisTicks(0f, 20f, 5).map { it })
+    }
+
+    @Test
+    fun theWeightDomainPadsTheRangeAndNeverCollapses() {
+        val (low, high) = weightDomain(listOf(70f, null, 72f))!!
+        assertEquals(69.7f, low, 0.001f)
+        assertEquals(72.3f, high, 0.001f)
+        val (flatLow, flatHigh) = weightDomain(listOf(70f, 70f))!!
+        assertEquals(0.04f, flatHigh - flatLow, 0.0001f)
+        assertNull(weightDomain(listOf(null, null)))
+    }
+
+    @Test
+    fun aBalanceTickIsBareAtZeroAndSignedOtherwise() {
+        assertEquals("0", StoryFormat.balanceTick(0f))
+        assertEquals("+23 min", StoryFormat.balanceTick(23f))
+        assertEquals("\u2212" + "23 min", StoryFormat.balanceTick(-23f))
+    }
 }
