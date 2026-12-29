@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -424,7 +425,7 @@ private fun NightSummaryCard(recovery: RecoveryStory, chosen: LocalDate, withCha
 fun NightPane(feed: StoryFeed, selectedDate: LocalDate?, modifier: Modifier = Modifier) {
     val recovery = feed.recovery
     val chosen = selectedDate ?: recovery?.latest?.date
-    BoxWithConstraints(modifier.fillMaxSize().testTag("night-pane")) {
+    Box(modifier.fillMaxSize().testTag("night-pane")) {
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = feedPadding(OuraLabSpace.S0, statusBarTop(), feedBottomPadding(true, navigationBarBottom())),

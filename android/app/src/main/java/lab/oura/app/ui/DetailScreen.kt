@@ -186,7 +186,7 @@ private fun ScrubWell(
     val haze = rememberHazeState()
     Well(modifier.fillMaxWidth()) {
         Column {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth()) {
                 chart(Modifier.height(OuraLabChart.DetailHeight).hazeSource(haze))
                 if (selected != null && callout != null) {
                     GlassCallout(
