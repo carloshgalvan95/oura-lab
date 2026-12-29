@@ -136,7 +136,7 @@ All numbers are for the Fold8 and should be checked on the real device (section 
 
 | Aspect | compact | medium | expanded |
 |---|---|---|---|
-| Recovery chart height | 176 dp | 176 dp | 232 dp in the detail pane |
+| Recovery chart height | 160 dp | 160 dp | 232 dp in the detail pane |
 | Mini chart height | 64 dp | 64 dp | 64 dp |
 | X ticks | 2 or 3 | 3 to 5 | 5 to 7 |
 | Chart text | 11 sp | 11 sp | 12 sp |

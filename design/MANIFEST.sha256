@@ -105,4 +105,4 @@ bdf4c22802eaf804f998195871c6b8938aac2ac14b2d78a8bd66a6f1eced833b  fonts/OFL-Frau
 41fba056279be5f45ff9a99e44b7b53897b42732f5806d8e666e0ab49ac6bd38  fonts/OFL-ShipporiMincho.txt
 1a96ace70c48462ab945f2a800f43cc0083619a8cc4580a5b65651151639928d  fonts/README.md
 0ed3da947a52b7122b0c41e9786180f73581f0759d7466e350d6d7de2ddbaed2  fonts/ShipporiMincho-Medium-latin.ttf
-4f6af03f3bb0a5aba790f565cbe51152da2e2b0ea6983d30142c6cd5d69e2ddf  ../android/app/src/main/java/lab/oura/design/OuraLabTokens.kt
+dde44e47108114bff3297b79c9b9d574fd798fe8ea9675f57a6aea19f8e26156  ../android/app/src/main/java/lab/oura/design/OuraLabTokens.kt

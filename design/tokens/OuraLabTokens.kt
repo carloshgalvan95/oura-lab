@@ -307,7 +307,7 @@ object OuraLabStone {
 }
 
 object OuraLabChart {
-    val RecoveryHeight = 176.dp
+    val RecoveryHeight = 160.dp
     val DetailHeight = 232.dp
     val MiniHeight = 64.dp
     val ForestRow = 44.dp

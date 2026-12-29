@@ -62,7 +62,7 @@ SIZE_CLASSES = {
 # Marks of the story feed. The three stones are the zone code: a recover circle, a hold dot and a push oval.
 STONE = {"recover-radius": 4, "hold-radius": 3, "push-rx": 5.5, "push-ry": 2.8}
 # Chart sizes that are not a space step. Plots are fluid in width, fixed in height.
-CHART = {"recovery-height": 176, "detail-height": 232, "mini-height": 64, "forest-row": 44, "lag-row": 48,
+CHART = {"recovery-height": 160, "detail-height": 232, "mini-height": 64, "forest-row": 44, "lag-row": 48,
          "zone-bar": 14, "week-stone-box": 36, "raw-point-radius": 2.5, "today-radius": 5, "forest-dot-radius": 4.5,
          "stat-icon": 20, "skeleton-line": 12, "banner-min": 72, "callout-lane": 32}
 

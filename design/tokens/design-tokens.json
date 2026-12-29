@@ -2081,7 +2081,7 @@
     "recovery-height": {
       "$type": "dimension",
       "$value": {
-        "value": 176,
+        "value": 160,
         "unit": "px"
       }
     },
