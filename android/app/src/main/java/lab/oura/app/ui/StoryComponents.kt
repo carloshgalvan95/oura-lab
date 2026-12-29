@@ -1,10 +1,16 @@
 package lab.oura.app.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,11 +18,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -27,20 +36,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag as semanticsTestTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.Canvas
+import lab.oura.app.R
 import lab.oura.app.story.Zone
 import lab.oura.design.OuraLabChart
 import lab.oura.design.OuraLabMotion
@@ -50,6 +64,11 @@ import lab.oura.design.OuraLabSize
 import lab.oura.design.OuraLabSpace
 import lab.oura.design.OuraLabStone
 import lab.oura.design.OuraLabStroke
+
+/** The spring a selection or a press settles with. Reduced motion takes the short fade instead. */
+@Composable
+internal fun <T> stoneSpec(): AnimationSpec<T> =
+    if (LocalReducedMotion.current) OuraLabMotion.reduced() else OuraLabMotion.stoneSpring()
 
 /**
  * A story card. It is elevated, holds one finding, and opens a detail when [onClick] is given. When
@@ -64,7 +83,18 @@ fun StoryCard(
     active: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val tap = if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val press by animateFloatAsState(
+        targetValue = if (pressed && onClick != null && !LocalReducedMotion.current) OuraLabMotion.PressScale else 1f,
+        animationSpec = stoneSpec(),
+        label = "card-press",
+    )
+    val tap = if (onClick == null) {
+        Modifier
+    } else {
+        Modifier.clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
+    }
     val label = if (description == null && !active) Modifier else Modifier.semantics {
         if (description != null) contentDescription = description
         if (active) selected = true
@@ -72,6 +102,10 @@ fun StoryCard(
     val marked = if (active) Modifier.border(OuraLabStroke.Selected, LocalOuraPalette.current.ink, RoundedCornerShape(radius)) else Modifier
     Column(
         modifier
+            .graphicsLayer {
+                scaleX = press
+                scaleY = press
+            }
             .storyCardElevation(radius)
             .then(marked)
             .then(tap)
@@ -98,7 +132,8 @@ fun Well(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(
         modifier
             .clip(RoundedCornerShape(OuraLabRadius.Well))
-            .background(LocalOuraPalette.current.well),
+            .background(LocalOuraPalette.current.well)
+            .wellInnerShadow(),
     ) {
         content()
     }
@@ -152,12 +187,22 @@ fun EarlyChip(modifier: Modifier = Modifier) {
     }
 }
 
-/** The zone stone: a recover circle, a hold dot, a push oval. [scale] only grows the three radii. */
-fun DrawScope.drawStone(zone: Zone, center: Offset, palette: OuraLabPalette, scale: Float = 1f, hollow: Boolean = false) {
+/**
+ * The zone stone: a recover circle, a hold dot, a push oval. [scale] only grows the three radii. A
+ * [tint] replaces the zone color, which the calibration row uses to draw hold-sized dots in moss.
+ */
+fun DrawScope.drawStone(
+    zone: Zone,
+    center: Offset,
+    palette: OuraLabPalette,
+    scale: Float = 1f,
+    hollow: Boolean = false,
+    tint: Color? = null,
+) {
     when (zone) {
-        Zone.Recover -> drawStoneShape(center, OuraLabStone.RecoverRadius.toPx() * scale, OuraLabStone.RecoverRadius.toPx() * scale, palette.recover, hollow)
-        Zone.Hold -> drawStoneShape(center, OuraLabStone.HoldRadius.toPx() * scale, OuraLabStone.HoldRadius.toPx() * scale, palette.hold, hollow)
-        Zone.Push -> drawStoneShape(center, OuraLabStone.PushRx.toPx() * scale, OuraLabStone.PushRy.toPx() * scale, palette.push, hollow)
+        Zone.Recover -> drawStoneShape(center, OuraLabStone.RecoverRadius.toPx() * scale, OuraLabStone.RecoverRadius.toPx() * scale, tint ?: palette.recover, hollow)
+        Zone.Hold -> drawStoneShape(center, OuraLabStone.HoldRadius.toPx() * scale, OuraLabStone.HoldRadius.toPx() * scale, tint ?: palette.hold, hollow)
+        Zone.Push -> drawStoneShape(center, OuraLabStone.PushRx.toPx() * scale, OuraLabStone.PushRy.toPx() * scale, tint ?: palette.push, hollow)
     }
 }
 
@@ -180,11 +225,19 @@ fun StoneMark(zone: Zone?, modifier: Modifier = Modifier, scale: Float = 1f) {
             .size(OuraLabSize.StoneSlot)
             .clearAndSetSemantics { },
     ) {
-        if (zone != null) drawStone(zone, center, palette, scale)
+        if (zone != null) {
+            drawStone(zone, center, palette, scale)
+        } else {
+            val half = OuraLabSpace.Xs.toPx() * scale
+            drawLine(palette.noReading, Offset(center.x - half, center.y), Offset(center.x + half, center.y), OuraLabStroke.DataPrimary.toPx(), StrokeCap.Round)
+        }
     }
 }
 
-/** A pill button. Primary is moss with the on-moss ink, the others are hairline outlined. */
+/**
+ * A pill button. Primary is moss with the on-moss ink, the others are hairline outlined. A
+ * [destructive] button is clay with the on-clay ink, so it never reads as the safe primary action.
+ */
 @Composable
 fun OuraButton(
     label: String,
@@ -193,18 +246,20 @@ fun OuraButton(
     onClick: () -> Unit,
     tag: String,
     modifier: Modifier = Modifier,
+    destructive: Boolean = false,
 ) {
     val palette = LocalOuraPalette.current
     val shape = RoundedCornerShape(OuraLabRadius.Full)
-    val fill = if (primary) palette.moss else Color.Transparent
-    val ink = if (primary) palette.ctaOnMoss else palette.ink
+    val filled = primary || destructive
+    val fill = if (destructive) palette.clay else if (primary) palette.moss else Color.Transparent
+    val ink = if (destructive) palette.ctaOnClay else if (primary) palette.ctaOnMoss else palette.ink
     Box(
         modifier
             .fillMaxWidth()
             .heightIn(min = OuraLabSpace.TouchTarget)
             .clip(shape)
             .background(fill)
-            .then(if (primary) Modifier else Modifier.border(OuraLabStroke.Hairline, palette.hairline, shape))
+            .then(if (filled) Modifier else Modifier.border(OuraLabStroke.Hairline, palette.hairline, shape))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .testTag(tag),
         contentAlignment = Alignment.Center,
@@ -286,16 +341,94 @@ fun SkeletonWell(height: Dp, modifier: Modifier = Modifier) {
     )
 }
 
-/** Fade and rise on first composition. Reduced motion is a 120 ms crossfade with no rise. */
+/**
+ * The feed items that have already played their entrance. A screen holds one ledger above its lazy
+ * list, so an item that scrolls off and back composes again without arriving a second time.
+ */
+class EntranceLedger {
+    private val played = HashSet<String>()
+
+    /** True the first time [key] is claimed, false for every later claim. */
+    fun claim(key: String): Boolean = played.add(key)
+}
+
+/**
+ * Fade and rise on first composition. With a [ledger] and a [key] the entrance plays once per
+ * ledger, so a card that returns to view is already in place. Reduced motion is a 120 ms crossfade
+ * with no rise.
+ */
 @Composable
-fun Modifier.feedEnter(index: Int): Modifier {
+fun Modifier.feedEnter(index: Int, ledger: EntranceLedger? = null, key: String? = null): Modifier {
     val reduced = LocalReducedMotion.current
-    val progress = remember { Animatable(0f) }
+    val play = remember { if (ledger == null || key == null) true else ledger.claim(key) }
+    val progress = remember { Animatable(if (play) 0f else 1f) }
     LaunchedEffect(Unit) {
-        progress.animateTo(1f, if (reduced) OuraLabMotion.reduced() else OuraLabMotion.feedEnter(index))
+        if (play) progress.animateTo(1f, if (reduced) OuraLabMotion.reduced() else OuraLabMotion.feedEnter(index))
     }
     return graphicsLayer {
         alpha = progress.value
         translationY = if (reduced) 0f else (1f - progress.value) * OuraLabSpace.S.toPx()
+    }
+}
+
+/** The zone chip tint of a night: a soft wash of its zone color. */
+fun zoneChipTint(zone: Zone, palette: OuraLabPalette): Color = when (zone) {
+    Zone.Recover -> palette.chipRecover
+    Zone.Hold -> palette.chipHold
+    Zone.Push -> palette.chipPush
+}
+
+/** The words of a zone chip. Each stays at 4.5:1 on its own tint. */
+fun zoneChipInk(zone: Zone, palette: OuraLabPalette): Color = when (zone) {
+    Zone.Recover -> palette.moss
+    Zone.Hold -> palette.ink2
+    Zone.Push -> palette.clay
+}
+
+@Composable
+private fun TonalCapsule(text: String, tint: Color, ink: Color, tag: String, modifier: Modifier = Modifier) {
+    BasicText(
+        text,
+        style = LocalOuraType.current.bodyStrong.copy(color = ink),
+        maxLines = 1,
+        modifier = modifier
+            .clip(RoundedCornerShape(OuraLabRadius.Full))
+            .background(tint)
+            .padding(horizontal = OuraLabSpace.M, vertical = OuraLabSpace.Xs)
+            .testTag(tag),
+    )
+}
+
+/** The zone of a night, as a capsule tinted with that zone. */
+@Composable
+fun ZoneChip(zone: Zone, modifier: Modifier = Modifier) {
+    val palette = LocalOuraPalette.current
+    TonalCapsule("${zone.word} zone", zoneChipTint(zone, palette), zoneChipInk(zone, palette), "zone-chip", modifier)
+}
+
+/** The weekly weight trend, as a moss capsule. */
+@Composable
+fun TrendPill(text: String, modifier: Modifier = Modifier) {
+    val palette = LocalOuraPalette.current
+    TonalCapsule(text, palette.chipTrend, palette.moss, "trend-pill", modifier)
+}
+
+/** The enso beside a screen title, drawn from the generated mark layers and tinted from the palette. */
+@Composable
+fun BrandMark(modifier: Modifier = Modifier) {
+    val palette = LocalOuraPalette.current
+    Box(modifier.size(OuraLabSize.BrandMark).clearAndSetSemantics { semanticsTestTag = "brand-mark" }) {
+        Image(painterResource(R.drawable.brand_mark_lines), null, Modifier.fillMaxSize(), colorFilter = ColorFilter.tint(palette.ink))
+        Image(painterResource(R.drawable.brand_mark_stone), null, Modifier.fillMaxSize(), colorFilter = ColorFilter.tint(palette.clay))
+    }
+}
+
+/** The Today title with the enso after it, kept [OuraLabSize.BrandMarkClear] away from the word. */
+@Composable
+fun TodayTitle(modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        ScreenTitle("Today")
+        Spacer(Modifier.width(OuraLabSize.BrandMarkClear))
+        BrandMark()
     }
 }

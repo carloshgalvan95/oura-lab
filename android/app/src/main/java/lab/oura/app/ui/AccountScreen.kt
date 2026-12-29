@@ -2,7 +2,7 @@ package lab.oura.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
@@ -56,7 +56,7 @@ fun ThemeSelector(selected: ThemePreference, onSelect: (ThemePreference) -> Unit
                     .clip(shape)
                     .background(if (on) palette.moss else palette.tile)
                     .border(OuraLabStroke.Hairline, if (on) palette.moss else palette.hairline, shape)
-                    .clickable(role = Role.RadioButton) { onSelect(option) }
+                    .selectable(selected = on, role = Role.RadioButton) { onSelect(option) }
                     .testTag("theme-${option.name.lowercase()}"),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
@@ -103,7 +103,7 @@ fun AccountScreen(
                     AccountLine("Last sync", freshness.lastSync?.let { StoryFormat.stamp(it, zone) } ?: "not recorded", "last-sync")
                     AccountLine("Cached nights", cachedNights(feed).toString(), "cached-nights")
                     if (live?.state?.offline == true) {
-                        BasicText("Showing the last saved brief. The network did not answer.", style = type.caption.copy(color = palette.ochre))
+                        BasicText(OfflineNotice, style = type.caption.copy(color = palette.ochre))
                     }
                     live?.state?.notice?.let {
                         BasicText(it, style = type.caption.copy(color = palette.ink2), modifier = Modifier.testTag("live-notice"))
@@ -127,7 +127,7 @@ fun AccountScreen(
                                 "This deletes your stored data and your account. It cannot be undone.",
                                 style = type.body.copy(color = palette.ink2),
                             )
-                            OuraButton("Delete everything", primary = true, enabled = !busy, tag = "delete-confirm", onClick = {
+                            OuraButton("Delete everything", primary = false, destructive = true, enabled = !busy, tag = "delete-confirm", onClick = {
                                 confirmDelete = false
                                 onActed()
                                 actions.deleteMyData()
@@ -177,3 +177,6 @@ private fun AccountLine(label: String, value: String, tag: String) {
         BasicText(value, style = type.bodyStrong.copy(color = palette.ink), modifier = Modifier.testTag(tag))
     }
 }
+
+/** What the app says when the network did not answer and the cached brief is shown. */
+const val OfflineNotice = "Showing the last saved brief. The network did not answer."
