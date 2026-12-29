@@ -712,7 +712,7 @@ fun NightsLegend(modifier: Modifier = Modifier) {
     }
 }
 
-/** The seven day strip. Each column is a day: letter, date and stone. The chosen day has a well fill and an ink border. */
+/** The seven day strip. Each column is a framed day: letter, date and stone. The chosen day has a well fill and a 1.5 dp ink border. */
 @Composable
 fun WeekStrip(
     days: List<Pair<LocalDate, Night?>>,
@@ -731,7 +731,12 @@ fun WeekStrip(
                 Modifier
                     .weight(1f)
                     .clip(shape)
-                    .then(if (isSelected) Modifier.background(palette.well).border(OuraLabStroke.Selected, palette.ink, shape) else Modifier)
+                    .background(if (isSelected) palette.well else palette.tile)
+                    .border(
+                        if (isSelected) OuraLabStroke.Selected else OuraLabStroke.Hairline,
+                        if (isSelected) palette.ink else palette.hairline,
+                        shape,
+                    )
                     .androidClickable(words, isSelected, onClick = { onSelect(date) })
                     .padding(vertical = OuraLabSpace.S),
                 horizontalAlignment = Alignment.CenterHorizontally,
