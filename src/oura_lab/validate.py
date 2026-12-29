@@ -289,6 +289,54 @@ _NEW_BLOCK_KEYS = frozenset(
     }
 )
 _ALIGNED_KEYS = frozenset({"ewma", "modes", "stress_min", "recovery_min", "cumulative", "total"})
+# ADR 0019: the personal hub keeps factual Oura metrics out of the brief rules by living under
+# `domains`, and every key of a domain is listed here. A key that is not listed is rejected, and the
+# Oura app field names in DEFAULT_APP_METRICS stay rejected inside a domain as well.
+HUB_DOMAIN_KEYS = {
+    "sleep": frozenset(
+        {
+            "id",
+            "n",
+            "early",
+            "days",
+            "title",
+            "caption",
+            "total_sleep_min",
+            "bedtime_start",
+            "bedtime_end",
+            "latency_min",
+            "efficiency_pct",
+            "deep_min",
+            "rem_min",
+            "light_min",
+            "awake_min",
+            "nap_count",
+            "nap_min",
+            "oura_window_start_min",
+            "oura_window_end_min",
+            "hypnogram",
+            "hypnogram_step_min",
+        }
+    )
+}
+HUB_MAX_NIGHTS = 90
+HUB_HYPNOGRAM_NIGHTS = 28
+HUB_HYPNOGRAM_STEP_MIN = 5
+HUB_HYPNOGRAM_MAX_STEPS = 288
+_HUB_MINUTE_SERIES = (
+    "total_sleep_min",
+    "latency_min",
+    "deep_min",
+    "rem_min",
+    "light_min",
+    "awake_min",
+    "nap_count",
+    "nap_min",
+)
+_HUB_CLOCK_SERIES = ("bedtime_start", "bedtime_end")
+_HUB_WINDOW_SERIES = ("oura_window_start_min", "oura_window_end_min")
+_HUB_PHASE = re.compile(r"^[1-4]+$")
+_HUB_MINUTES_PER_DAY = 1440
 _ZONE_NAMES = frozenset({"push", "hold", "recover"})
 
 
@@ -322,6 +370,7 @@ def validate_snapshot(
     _walk_snapshot_keys(document, metrics, issues)
     _check_generated_at(document.get("generated_at"), issues)
     _check_ranges(document.get("ranges"), issues)
+    _check_domains(document.get("domains"), active, issues)
     blocks = document.get("blocks")
     if isinstance(blocks, list):
         for index, block in enumerate(blocks):
@@ -1024,6 +1073,153 @@ def _check_ranges(value: object, issues: list[Issue]) -> None:
             numbers.append(whole)
         if not ok or numbers != sorted(set(numbers)):
             issues.append(Issue(f"ranges for '{key}' must be an ascending list"))
+
+
+def _check_domains(value: object, rules: Rules, issues: list[Issue]) -> None:
+    if value is None:
+        return
+    mapping = _mapping(value)
+    if mapping is None:
+        issues.append(Issue("domains must be an object"))
+        return
+    for name, item in mapping.items():
+        if name not in HUB_DOMAIN_KEYS:
+            issues.append(Issue(f"unknown hub domain '{name}'"))
+            continue
+        domain = _mapping(item)
+        if domain is None:
+            issues.append(Issue(f"domain '{name}' must be an object"))
+            continue
+        for key in sorted(set(domain) - HUB_DOMAIN_KEYS[name]):
+            issues.append(Issue(f"domain '{name}' key '{key}' is not in the hub contract"))
+        _check_snapshot_block(domain, name, issues)
+        _check_snapshot_words(domain, name, rules, issues)
+        if name == "sleep":
+            _check_sleep_domain(domain, issues)
+
+
+def _check_sleep_domain(domain: Mapping[str, object], issues: list[Issue]) -> None:
+    if domain.get("id") != "sleep":
+        issues.append(Issue("domain 'sleep' must have the id 'sleep'"))
+    days = _hub_days(domain.get("days"), issues)
+    if days is None:
+        return
+    for key in _HUB_MINUTE_SERIES:
+        _check_hub_numbers(domain, key, len(days), 0.0, float(_HUB_MINUTES_PER_DAY), issues)
+    _check_hub_numbers(domain, "efficiency_pct", len(days), 0.0, 100.0, issues, optional=True)
+    for key in _HUB_WINDOW_SERIES:
+        _check_hub_numbers(
+            domain,
+            key,
+            len(days),
+            -float(_HUB_MINUTES_PER_DAY),
+            float(_HUB_MINUTES_PER_DAY),
+            issues,
+            optional=True,
+        )
+    for key in _HUB_CLOCK_SERIES:
+        _check_hub_clock(domain, key, len(days), issues)
+    _check_hypnogram(domain, len(days), issues)
+
+
+def _hub_days(value: object, issues: list[Issue]) -> list[str] | None:
+    if not isinstance(value, list) or not value:
+        issues.append(Issue("domain 'sleep' needs a non-empty days list"))
+        return None
+    if len(value) > HUB_MAX_NIGHTS:
+        issues.append(Issue(f"domain 'sleep' carries more than {HUB_MAX_NIGHTS} nights"))
+    parsed: list[str] = []
+    for item in value:
+        try:
+            if not isinstance(item, str):
+                raise ValueError
+            datetime.strptime(item, "%Y-%m-%d")
+        except ValueError:
+            issues.append(Issue("domain 'sleep' days must be ISO dates"))
+            return None
+        parsed.append(item)
+    if parsed != sorted(set(parsed)):
+        issues.append(Issue("domain 'sleep' days must be ascending and unique"))
+    return parsed
+
+
+def _check_hub_numbers(
+    domain: Mapping[str, object],
+    key: str,
+    count: int,
+    low: float,
+    high: float,
+    issues: list[Issue],
+    *,
+    optional: bool = False,
+) -> None:
+    if key not in domain:
+        if not optional:
+            issues.append(Issue(f"domain 'sleep' is missing {key}"))
+        return
+    series = domain[key]
+    if not isinstance(series, list) or len(series) != count:
+        issues.append(Issue(f"domain 'sleep' {key} must align with days"))
+        return
+    for item in series:
+        if item is None:
+            continue
+        if not _finite_number(item) or not low <= float(item) <= high:
+            issues.append(Issue(f"domain 'sleep' {key} has a value outside {low:g} to {high:g}"))
+            return
+
+
+def _check_hub_clock(
+    domain: Mapping[str, object],
+    key: str,
+    count: int,
+    issues: list[Issue],
+) -> None:
+    if key not in domain:
+        issues.append(Issue(f"domain 'sleep' is missing {key}"))
+        return
+    series = domain[key]
+    if not isinstance(series, list) or len(series) != count:
+        issues.append(Issue(f"domain 'sleep' {key} must align with days"))
+        return
+    for item in series:
+        if item is None:
+            continue
+        try:
+            if not isinstance(item, str):
+                raise ValueError
+            parsed = datetime.fromisoformat(item)
+        except ValueError:
+            issues.append(Issue(f"domain 'sleep' {key} must be ISO 8601 with an offset"))
+            return
+        if parsed.tzinfo is None or parsed.tzinfo.utcoffset(parsed) is None:
+            issues.append(Issue(f"domain 'sleep' {key} must be ISO 8601 with an offset"))
+            return
+
+
+def _check_hypnogram(domain: Mapping[str, object], count: int, issues: list[Issue]) -> None:
+    if "hypnogram" not in domain:
+        return
+    if domain.get("hypnogram_step_min") != HUB_HYPNOGRAM_STEP_MIN:
+        issues.append(Issue("domain 'sleep' hypnogram_step_min must be 5"))
+    series = domain["hypnogram"]
+    if not isinstance(series, list) or len(series) != count:
+        issues.append(Issue("domain 'sleep' hypnogram must align with days"))
+        return
+    oldest = count - HUB_HYPNOGRAM_NIGHTS
+    for position, item in enumerate(series):
+        if item is None:
+            continue
+        if position < oldest:
+            issues.append(Issue("domain 'sleep' hypnogram is limited to the latest 28 nights"))
+            return
+        if (
+            not isinstance(item, str)
+            or len(item) > HUB_HYPNOGRAM_MAX_STEPS
+            or _HUB_PHASE.fullmatch(item) is None
+        ):
+            issues.append(Issue("domain 'sleep' hypnogram codes must be 1 to 4"))
+            return
 
 
 def _check_snapshot_block(block: Mapping[str, object], name: str, issues: list[Issue]) -> None:

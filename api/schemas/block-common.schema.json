@@ -1,4 +1,5 @@
 {
+  "$comment": "ADR 0019: chart blocks never carry Oura app fields or proprietary scores. The personal hub facts live under domains, which has its own schema and the same forbidden names.",
   "type": "object",
   "required": ["id", "n", "early"],
   "properties": {
@@ -19,6 +20,9 @@
         "thead",
         "tbody",
         "score",
+        "sleep_score",
+        "readiness_score",
+        "activity_score",
         "steps",
         "average_hrv",
         "average_heart_rate",

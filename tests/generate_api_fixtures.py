@@ -54,6 +54,109 @@ def _line(block_id: str, count: int, *, early: bool) -> dict[str, object]:
     }
 
 
+HUB_HYPNOGRAM_NIGHTS = 28
+HUB_STEP_MIN = 5
+
+
+def _night_phases(rng: random.Random) -> str:
+    """One synthetic 5 minute hypnogram: 4 or 5 cycles, deep early and REM late."""
+    phases: list[str] = ["4"] * rng.randint(1, 5)
+    for cycle in range(rng.randint(4, 5)):
+        phases += ["2"] * rng.randint(3, 6)
+        phases += ["1"] * max(1, rng.randint(6, 9) - 2 * cycle)
+        phases += ["2"] * rng.randint(1, 3)
+        phases += ["3"] * min(rng.randint(3, 5) + 2 * cycle, 14)
+        if rng.random() < 0.35:
+            phases += ["4"] * rng.randint(1, 2)
+    phases += ["2"] * rng.randint(1, 3)
+    phases += ["4"] * rng.randint(1, 2)
+    return "".join(phases)
+
+
+def _sleep_domain(
+    count: int,
+    *,
+    early: bool,
+    drop: frozenset[int] = frozenset(),
+    extras: bool = True,
+) -> dict[str, object]:
+    """Synthetic `domains.sleep`: one row per night, same seed for every window size."""
+    rng = random.Random(SEED + 1900)
+    first = date(2024, 6, 1)
+    rows: list[dict[str, object]] = []
+    for index in range(count):
+        phases = _night_phases(rng)
+        start_minute = -90 + rng.randint(-45, 75)
+        window_jitter = rng.randint(-30, 30)
+        nap = index % 6 == 4
+        nap_min = float(rng.randint(22, 48)) if nap else 0.0
+        if index in drop:
+            continue
+        night = first + timedelta(days=index)
+        start = (
+            f"{(night - timedelta(days=1)).isoformat()}T"
+            f"{((start_minute + 1440) // 60) % 24:02d}:{(start_minute + 1440) % 60:02d}:00+02:00"
+        )
+        span = len(phases) * HUB_STEP_MIN
+        end_minute = start_minute + 1440 + span
+        end_day = night - timedelta(days=1) + timedelta(days=end_minute // 1440)
+        hour, minute = divmod(end_minute % 1440, 60)
+        end = f"{end_day.isoformat()}T{hour:02d}:{minute:02d}:00+02:00"
+        deep = float(phases.count("1") * HUB_STEP_MIN)
+        light = float(phases.count("2") * HUB_STEP_MIN)
+        rem = float(phases.count("3") * HUB_STEP_MIN)
+        awake = float(phases.count("4") * HUB_STEP_MIN)
+        total = deep + light + rem
+        rows.append(
+            {
+                "day": night.isoformat(),
+                "total": total,
+                "start": start,
+                "end": end,
+                "latency": float(len(phases) - len(phases.lstrip("4"))) * HUB_STEP_MIN,
+                "efficiency": round(100.0 * total / span, 1),
+                "deep": deep,
+                "rem": rem,
+                "light": light,
+                "awake": awake,
+                "naps": 1 if nap else 0,
+                "nap_min": nap_min,
+                "window_start": float(-90 + window_jitter) if index % 9 != 7 else None,
+                "window_end": float(-90 + window_jitter + 60) if index % 9 != 7 else None,
+                "phases": phases,
+            }
+        )
+    oldest_with_hypnogram = max(0, len(rows) - HUB_HYPNOGRAM_NIGHTS)
+    domain: dict[str, object] = {
+        "id": "sleep",
+        "n": len(rows),
+        "early": early,
+        "days": [row["day"] for row in rows],
+        "title": "Sleep",
+        "caption": f"n {len(rows)} nights in this window." + (" Early signal." if early else ""),
+        "total_sleep_min": [row["total"] for row in rows],
+        "bedtime_start": [row["start"] for row in rows],
+        "bedtime_end": [row["end"] for row in rows],
+        "latency_min": [row["latency"] for row in rows],
+        "deep_min": [row["deep"] for row in rows],
+        "rem_min": [row["rem"] for row in rows],
+        "light_min": [row["light"] for row in rows],
+        "awake_min": [row["awake"] for row in rows],
+        "nap_count": [row["naps"] for row in rows],
+        "nap_min": [row["nap_min"] for row in rows],
+    }
+    if extras:
+        domain["efficiency_pct"] = [row["efficiency"] for row in rows]
+        domain["oura_window_start_min"] = [row["window_start"] for row in rows]
+        domain["oura_window_end_min"] = [row["window_end"] for row in rows]
+        domain["hypnogram"] = [
+            row["phases"] if position >= oldest_with_hypnogram else None
+            for position, row in enumerate(rows)
+        ]
+        domain["hypnogram_step_min"] = HUB_STEP_MIN
+    return domain
+
+
 def _kg(count: int) -> list[float | None]:
     """A rising series with noise and gaps. Null is a missing night, not zero."""
     rng = random.Random(SEED + 41)
@@ -332,6 +435,7 @@ def _snapshot(*, quiet: bool, stale: bool, count: int, early: bool) -> dict[str,
         "meta": {"slot": "weekday_morning", "quiet": quiet},
         "verdict": {"mode": mode, "line": line},
         "blocks": _blocks(count, early=early),
+        "domains": {"sleep": _sleep_domain(count, early=early)},
     }
 
 
@@ -352,6 +456,7 @@ def _gaps() -> dict[str, object]:
     balance[18] = None
     columns["balance"] = balance
     blocks[2] = columns
+    payload["domains"] = {"sleep": _sleep_domain(28, early=False, drop=frozenset({4, 11, 19}))}
     return payload
 
 
@@ -797,6 +902,14 @@ def _derived_snapshot(
     }
     if ranges is not None:
         payload["ranges"] = ranges
+    payload["domains"] = {
+        "sleep": _sleep_domain(
+            count,
+            early=early,
+            drop=frozenset() if null_at is None else frozenset({null_at}),
+            extras=include_base,
+        )
+    }
     return payload
 
 

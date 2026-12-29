@@ -288,3 +288,149 @@ def test_remaining_snapshot_edges() -> None:
     assert isinstance(blocks, list)
     blocks[0] = "not-a-block"
     assert any("must be an object" in issue.message for issue in validate_snapshot(broken).issues)
+
+
+def _sleep() -> dict[str, object]:
+    domains = _derived()["domains"]
+    assert isinstance(domains, dict)
+    domain = domains["sleep"]
+    assert isinstance(domain, dict)
+    return domain
+
+
+def _with_domain(domain: dict[str, object]) -> dict[str, object]:
+    payload = _derived()
+    payload["domains"] = {"sleep": domain}
+    return payload
+
+
+def _messages(domain: dict[str, object]) -> list[str]:
+    return [issue.message for issue in validate_snapshot(_with_domain(domain)).issues]
+
+
+def test_sleep_domain_fixtures_pass_and_carry_the_hub_keys() -> None:
+    """The hub domain is valid as committed, and the validator reads it."""
+    sleep = _sleep()
+    assert validate_snapshot(_with_domain(sleep)).ok
+    assert sleep["id"] == "sleep"
+    assert sleep["hypnogram_step_min"] == 5
+
+
+def test_a_domain_cannot_carry_a_key_outside_the_hub_contract() -> None:
+    """ADR 0019: the key list is closed, and app field names stay forbidden."""
+    extra = _sleep()
+    extra["resting_note"] = [1]
+    assert any("resting_note" in message for message in _messages(extra))
+
+    scored = _sleep()
+    scored["score"] = [80] * len(scored["days"])  # type: ignore[arg-type]
+    messages = _messages(scored)
+    assert any("duplicates an Oura app field" in message for message in messages)
+    assert any("not in the hub contract" in message for message in messages)
+
+    renamed = _sleep()
+    renamed["efficiency"] = [90] * len(renamed["days"])  # type: ignore[arg-type]
+    assert any("duplicates an Oura app field" in message for message in _messages(renamed))
+
+    table = _sleep()
+    table["headers"] = ["a"]
+    assert any("table-like" in message for message in _messages(table))
+
+
+def test_unknown_domains_and_shapes_are_rejected() -> None:
+    """Only listed domains, as objects, are accepted."""
+    payload = _derived()
+    payload["domains"] = {"cardio": _sleep()}
+    assert any("unknown hub domain" in i.message for i in validate_snapshot(payload).issues)
+    payload["domains"] = {"sleep": []}
+    assert any("must be an object" in i.message for i in validate_snapshot(payload).issues)
+    payload["domains"] = []
+    assert any("domains must be an object" in i.message for i in validate_snapshot(payload).issues)
+
+
+def test_sleep_domain_arrays_align_and_stay_in_range() -> None:
+    """A short array, an impossible value, and a missing series each fail."""
+    short = _sleep()
+    short["deep_min"] = [30.0]
+    assert any("deep_min must align" in message for message in _messages(short))
+
+    wild = _sleep()
+    wild["efficiency_pct"][0] = 140.0  # type: ignore[index]
+    assert any("efficiency_pct has a value" in message for message in _messages(wild))
+
+    missing = _sleep()
+    del missing["latency_min"]
+    assert any("missing latency_min" in message for message in _messages(missing))
+
+    negative = _sleep()
+    negative["total_sleep_min"][0] = -5.0  # type: ignore[index]
+    assert any("total_sleep_min has a value" in message for message in _messages(negative))
+
+    wrong_id = _sleep()
+    wrong_id["id"] = "rest"
+    assert any("id 'sleep'" in message for message in _messages(wrong_id))
+
+
+def test_sleep_domain_days_and_clock_values_are_checked() -> None:
+    """Days are ascending ISO dates, at most 90, and bedtimes carry an offset."""
+    unordered = _sleep()
+    days = list(unordered["days"])  # type: ignore[call-overload]
+    days[0], days[1] = days[1], days[0]
+    unordered["days"] = days
+    assert any("ascending and unique" in message for message in _messages(unordered))
+
+    bad_day = _sleep()
+    bad_day["days"][0] = "June 1"  # type: ignore[index]
+    assert any("ISO dates" in message for message in _messages(bad_day))
+
+    naive = _sleep()
+    naive["bedtime_start"][0] = "2024-05-31T22:15:00"  # type: ignore[index]
+    assert any("with an offset" in message for message in _messages(naive))
+
+    long_window = _sleep()
+    count = 91
+    long_window["days"] = [f"2024-{1 + i // 28:02d}-{1 + i % 28:02d}" for i in range(count)]
+    assert any("more than 90 nights" in message for message in _messages(long_window))
+
+
+def test_sleep_hypnogram_rules() -> None:
+    """Codes 1 to 4, a 5 minute step, one string per night, and only the latest 28 nights."""
+    odd = _sleep()
+    odd["hypnogram"][-1] = "1253"  # type: ignore[index]
+    assert any("codes must be 1 to 4" in message for message in _messages(odd))
+
+    old = _sleep()
+    old["days"] = [f"2024-05-{day:02d}" for day in range(20, 30)] + list(old["days"])  # type: ignore[call-overload]
+    for key, value in list(old.items()):
+        if isinstance(value, list) and key != "days":
+            old[key] = [None] * 10 + value
+    old["hypnogram"][0] = "1212"  # type: ignore[index]
+    assert any("latest 28 nights" in message for message in _messages(old))
+
+    step = _sleep()
+    step["hypnogram_step_min"] = 30
+    assert any("step_min must be 5" in message for message in _messages(step))
+
+    short = _sleep()
+    short["hypnogram"] = ["1212"]
+    assert any("hypnogram must align" in message for message in _messages(short))
+
+    oversized = _sleep()
+    oversized["hypnogram"][-1] = "1" * 289  # type: ignore[index]
+    assert any("codes must be 1 to 4" in message for message in _messages(oversized))
+
+
+def test_sleep_domain_still_obeys_the_language_rules() -> None:
+    """A causal caption fails in a domain as it does in a block, and n of 0 is invalid."""
+    causal = _sleep()
+    causal["caption"] = "Late bedtime causes a short night."
+    assert _messages(causal)
+
+    empty = _sleep()
+    empty["n"] = 0
+    assert any("n must be" in message or "n " in message for message in _messages(empty))
+
+    early = _sleep()
+    early["n"] = 9
+    early["early"] = False
+    assert any("early must be true" in message for message in _messages(early))
