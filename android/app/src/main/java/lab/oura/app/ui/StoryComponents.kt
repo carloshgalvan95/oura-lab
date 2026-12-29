@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -50,20 +51,29 @@ import lab.oura.design.OuraLabSpace
 import lab.oura.design.OuraLabStone
 import lab.oura.design.OuraLabStroke
 
-/** A story card. It is elevated, holds one finding, and opens a detail when [onClick] is given. */
+/**
+ * A story card. It is elevated, holds one finding, and opens a detail when [onClick] is given. When
+ * [active] the card is the one whose detail is open beside it, so it takes a 1.5 dp ink border.
+ */
 @Composable
 fun StoryCard(
     modifier: Modifier = Modifier,
     radius: Dp = OuraLabRadius.Story,
     onClick: (() -> Unit)? = null,
     description: String? = null,
+    active: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val tap = if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick)
-    val label = if (description == null) Modifier else Modifier.semantics { contentDescription = description }
+    val label = if (description == null && !active) Modifier else Modifier.semantics {
+        if (description != null) contentDescription = description
+        if (active) selected = true
+    }
+    val marked = if (active) Modifier.border(OuraLabStroke.Selected, LocalOuraPalette.current.ink, RoundedCornerShape(radius)) else Modifier
     Column(
         modifier
             .storyCardElevation(radius)
+            .then(marked)
             .then(tap)
             .then(label)
             .padding(OuraLabSpace.CardPadding),

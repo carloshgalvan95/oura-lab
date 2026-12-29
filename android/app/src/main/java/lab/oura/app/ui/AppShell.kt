@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.adaptive.layout.AnimatedPane
@@ -49,6 +50,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.ZoneId
 import lab.oura.app.story.Freshness
@@ -59,6 +61,9 @@ import lab.oura.design.OuraLabRadius
 import lab.oura.design.OuraLabSizeClass
 import lab.oura.design.OuraLabSpace
 import lab.oura.design.OuraLabStroke
+
+/** The widest the Account column grows on an expanded window, so its lines stay short. */
+internal val AccountColumnMax = 560.dp
 
 /** The four places of the app. */
 enum class Destination(val label: String) {
@@ -102,32 +107,57 @@ fun AppShell(
     val todayDate = resolveDay(todayDay?.let(LocalDate::ofEpochDay), recovery?.let { story -> calendarCells(story.nights, 7).map { it.first } }.orEmpty(), latestDate)
     val nightDate = resolveDay(nightDay?.let(LocalDate::ofEpochDay), recovery?.let { story -> calendarCells(story.nights, 28).map { it.first } }.orEmpty(), latestDate)
 
+    val expanded = sizeClass == OuraLabSizeClass.EXPANDED
+    val paneDetail = if (expanded) detail ?: DetailKind.Recovery else null
+
     val content: @Composable (Dp?) -> Unit = { margin ->
         when (destination) {
             Destination.Today -> TodayScreen(
                 feed, freshness, zone, todayDate, { todayDay = it.toEpochDay() }, { detail = it },
                 refreshing, onRefresh,
-                posture = posture.takeIf { sizeClass != OuraLabSizeClass.EXPANDED } ?: Posture.Unfolded,
+                posture = posture.takeIf { !expanded } ?: Posture.Unfolded,
                 marginOverride = margin,
+                activeDetail = paneDetail,
             )
-            Destination.Highlights -> HighlightsScreen(feed, filter, { filter = it }, { detail = it }, marginOverride = margin)
-            Destination.Nights -> NightsScreen(feed, nightDate, { nightDay = it.toEpochDay() }, marginOverride = margin)
+            Destination.Highlights -> HighlightsScreen(
+                feed, filter, { filter = it }, { detail = it }, marginOverride = margin, activeDetail = paneDetail,
+            )
+            Destination.Nights -> NightsScreen(
+                feed, nightDate, { nightDay = it.toEpochDay() }, marginOverride = margin, showSummary = !expanded,
+            )
             Destination.Account -> AccountScreen(
                 feed, freshness, zone, theme, onTheme, live,
+                modifier = if (margin == null) Modifier else Modifier.widthIn(max = AccountColumnMax),
                 onActed = { destination = Destination.Today },
+                inPane = margin != null,
+                marginOverride = margin,
             )
         }
     }
 
     Box(modifier.fillMaxSize().testTag("shell")) {
-        if (sizeClass == OuraLabSizeClass.EXPANDED) {
+        if (expanded && destination == Destination.Account && posture !is Posture.Tabletop) {
+            Row(Modifier.fillMaxSize()) {
+                NavRail(destination, { destination = it })
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().padding(horizontal = OuraLabSpace.MarginExpanded),
+                    contentAlignment = Alignment.TopCenter,
+                ) { content(OuraLabSpace.S0) }
+            }
+        } else if (expanded) {
             ExpandedShell(
                 destination = destination,
                 onDestination = { destination = it },
                 windowWidth = windowWidth,
                 posture = posture,
                 listPane = { content(OuraLabSpace.S0) },
-                detailPane = { DetailScreen(detail ?: DetailKind.Recovery, feed, onBack = null, focusDate = todayDate, marginOverride = OuraLabSpace.S0) },
+                detailPane = {
+                    if (destination == Destination.Nights) {
+                        NightPane(feed, nightDate)
+                    } else {
+                        DetailScreen(paneDetail ?: DetailKind.Recovery, feed, onBack = null, focusDate = todayDate, marginOverride = OuraLabSpace.S0)
+                    }
+                },
             )
         } else {
             BackHandler(enabled = detail != null) { detail = null }

@@ -94,6 +94,7 @@ fun RecoveryCard(
     selected: LocalDate?,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    active: Boolean = false,
 ) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
@@ -104,6 +105,7 @@ fun RecoveryCard(
         modifier = modifier,
         onClick = onOpen,
         description = "Recovery, ${recoveryWords(date, night)}. Opens the detail.",
+        active = active,
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Kicker(recoveryKicker(story, date))
@@ -134,10 +136,10 @@ fun RecoveryCard(
 }
 
 @Composable
-fun WeightMiniCard(story: WeightStory, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun WeightMiniCard(story: WeightStory, onOpen: () -> Unit, modifier: Modifier = Modifier, active: Boolean = false) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
-    StoryCard(modifier = modifier, radius = OuraLabRadius.Mini, onClick = onOpen, description = "Weight. Opens the detail.") {
+    StoryCard(modifier = modifier, radius = OuraLabRadius.Mini, onClick = onOpen, description = "Weight. Opens the detail.", active = active) {
         Kicker("Weight")
         BasicText(story.last?.let(StoryFormat::kg) ?: "No reading", style = type.metricL.copy(color = palette.ink))
         BasicText(
@@ -149,10 +151,10 @@ fun WeightMiniCard(story: WeightStory, onOpen: () -> Unit, modifier: Modifier = 
 }
 
 @Composable
-fun BalanceMiniCard(story: BalanceStory, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun BalanceMiniCard(story: BalanceStory, onOpen: () -> Unit, modifier: Modifier = Modifier, active: Boolean = false) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
-    StoryCard(modifier = modifier, radius = OuraLabRadius.Mini, onClick = onOpen, description = "Balance. Opens the detail.") {
+    StoryCard(modifier = modifier, radius = OuraLabRadius.Mini, onClick = onOpen, description = "Balance. Opens the detail.", active = active) {
         Kicker("Balance")
         BasicText(story.last?.let(StoryFormat::minutes) ?: "No reading", style = type.metricL.copy(color = palette.ink))
         BasicText("last night", style = type.caption.copy(color = palette.ink2))
@@ -166,11 +168,12 @@ fun AssociationsCard(
     onOpen: (() -> Unit)?,
     modifier: Modifier = Modifier,
     rows: Int = 4,
+    active: Boolean = false,
 ) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
     val n = story.rows.maxOfOrNull { it.n } ?: 0
-    StoryCard(modifier = modifier, onClick = onOpen, description = if (onOpen != null) "Associations. Opens the detail." else null) {
+    StoryCard(modifier = modifier, onClick = onOpen, description = if (onOpen != null) "Associations. Opens the detail." else null, active = active) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Kicker("Associations ${StoryFormat.MIDDOT} n $n")
             if (story.early) EarlyChip()
