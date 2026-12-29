@@ -47,5 +47,18 @@ object StoryCopy {
         return "Balance averaged ${StoryFormat.minutes(mean)} over ${values.size} nights"
     }
 
+    /** The kicker of a detail hero. The n is the nights in the range on screen, so it follows the range pills. */
+    fun detailKicker(label: String, windowNights: Int, n: Int): String =
+        "$label ${StoryFormat.MIDDOT} last $windowNights nights ${StoryFormat.MIDDOT} n $n"
+
+    /** The recovery detail headline: how many nights of the range sit in the zone of the night on screen. */
+    fun recoveryDetailTitle(share: ZoneShare, zone: Zone?): String =
+        if (zone == null || share.total == 0) "No nights with a reading in this range"
+        else "${share.count(zone)} of ${share.total} nights in the ${zone.word} zone"
+
+    fun balanceDetailTitle(split: BalanceSplit): String =
+        if (split.total == 0) "Balance has no readings in this range"
+        else "${split.positive} of ${split.total} nights ended with recovery ahead of stress"
+
     fun recoveryHeadline(story: RecoveryStory): String = story.verdict.ifBlank { "Recovery over the last nights" }
 }

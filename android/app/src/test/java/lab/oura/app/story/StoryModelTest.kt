@@ -116,8 +116,8 @@ class StoryModelTest {
         assertEquals("71.20 kg", StoryFormat.kg(71.2f))
         assertEquals("+0.03 kg / wk", StoryFormat.weeklyKg(0.028f))
         val words = listOf(StoryFormat.signed(-1f, 1), StoryFormat.minutes(4f), StoryFormat.interval(80))
-        assertEquals("80% interval bars", StoryFormat.interval(80))
-        assertEquals("Interval bars", StoryFormat.interval(null))
+        assertEquals("80% interval bars \u00B7 effect in index units", StoryFormat.interval(80))
+        assertEquals("Interval bars \u00B7 effect in index units", StoryFormat.interval(null))
         words.forEach { assertFalse(it.contains('\u2014') || it.contains('\u2013') || it.contains('-')) }
     }
 
@@ -184,5 +184,132 @@ class StoryModelTest {
         }
         assertTrue(titles[0].contains("is associated with"))
         assertEquals("An association, not a cause.", ASSOCIATION_NOTE)
+    }
+
+    private fun night(day: Int, index: Float?) = Night(
+        LocalDate.of(2024, 6, day), index, index?.let { ZoneRule.of(it) }, null,
+    )
+
+    private fun storyOf(vararg nights: Night) = RecoveryStory(
+        nights = nights.toList(),
+        holdLow = ZoneRule.HoldLow,
+        holdHigh = ZoneRule.HoldHigh,
+        latest = nights.lastOrNull { it.index != null },
+        n = nights.count { it.index != null },
+        early = false,
+        weeklyChange = null,
+        verdict = "",
+    )
+
+    @Test
+    fun theRecoveryDomainIsTheFloorUntilAReadingExceedsIt() {
+        assertEquals(-1.35f to 1.15f, recoveryDomain(listOf(0.2f, -1.0f, 0.9f, null)))
+        assertEquals(-1.35f to 1.15f, recoveryDomain(emptyList()))
+        val (low, high) = recoveryDomain(listOf(-2.0f, 1.6f))
+        assertEquals(-2.1f, low, 1e-6f)
+        assertEquals(1.7f, high, 1e-6f)
+        assertEquals(-1.35f to 1.15f, recoveryDomain(listOf(-1.35f, 1.15f)))
+    }
+
+    @Test
+    fun aDayOutsideTheWindowFallsBackToTheLatestNight() {
+        val window = (22..28).map { LocalDate.of(2024, 6, it) }
+        val latest = LocalDate.of(2024, 6, 28)
+        assertEquals(LocalDate.of(2024, 6, 24), resolveDay(LocalDate.of(2024, 6, 24), window, latest))
+        assertEquals(latest, resolveDay(LocalDate.of(2024, 6, 10), window, latest))
+        assertEquals(latest, resolveDay(null, window, latest))
+        assertEquals(LocalDate.of(2024, 6, 28), resolveDay(null, window, LocalDate.of(2024, 5, 1)))
+        assertNull(resolveDay(null, emptyList(), null))
+    }
+
+    @Test
+    fun aNightOnADateIsItsOwnReadingAndNeverTheLatestOne() {
+        val story = storyOf(night(1, 0.1f), night(2, null), night(3, -0.8f))
+        assertEquals(-0.8f, story.nightOn(null)!!.index!!, 1e-6f)
+        assertEquals(0.1f, story.nightOn(LocalDate.of(2024, 6, 1))!!.index!!, 1e-6f)
+        assertNull(story.nightOn(LocalDate.of(2024, 6, 2))!!.index)
+        assertNull(story.nightOn(LocalDate.of(2024, 6, 9)))
+    }
+
+    @Test
+    fun theWeekMeansSplitTheLastFourteenReadingsInTwoSevens() {
+        val values = List(7) { 0f } + List(7) { 1f }
+        val means = weekMeans(values)!!
+        assertEquals(1f, means.recent, 1e-6f)
+        assertEquals(0f, means.before, 1e-6f)
+        assertEquals(7 to 7, means.nRecent to means.nBefore)
+        assertEquals(1f, means.change, 1e-6f)
+        assertNull(weekMeans(listOf(1f, 2f, 3f, 4f, 5f)))
+    }
+
+    @Test
+    fun theBalanceSplitCountsEachSideAndSkipsMissingNights() {
+        val split = balanceSplit(listOf(10f, -4f, 0f, null, 6f))
+        assertEquals(2, split.positive)
+        assertEquals(1, split.negative)
+        assertEquals(1, split.even)
+        assertEquals(4, split.total)
+        assertEquals(3f, split.mean!!, 1e-6f)
+        assertNull(balanceSplit(listOf(null, null)).mean)
+    }
+
+    @Test
+    fun theBalanceExtentIsWholeMinutesWithAFloorOfOne() {
+        assertEquals(23f, balanceExtent(listOf(22.4f, -10f, null)), 0f)
+        assertEquals(1f, balanceExtent(listOf(0.2f, -0.4f)), 0f)
+        assertEquals(1f, balanceExtent(emptyList()), 0f)
+    }
+
+    @Test
+    fun theValueRangeIsTheLowestAndHighestReading() {
+        assertEquals(ValueRange(70.1f, 71.0f, 3), valueRange(listOf(70.5f, null, 70.1f, 71.0f)))
+        assertNull(valueRange(listOf(null, null)))
+    }
+
+    @Test
+    fun theZonePositionNamesTheDistanceFromTheHoldBand() {
+        assertEquals("inside the hold band", StoryFormat.zonePosition(0.1f, -0.5f, 0.75f))
+        assertEquals("0.35 below the hold band", StoryFormat.zonePosition(-0.85f, -0.5f, 0.75f))
+        assertEquals("0.25 above the hold band", StoryFormat.zonePosition(1.0f, -0.5f, 0.75f))
+    }
+
+    @Test
+    fun anAssociationReadingCarriesTheEstimateAndTheSplitWhenKnown() {
+        assertEquals("+0.90 \u00B7 n 6\u00B77", StoryFormat.associationReading(0.9f, 13, 6, 7))
+        assertEquals("\u22120.15 \u00B7 n 4", StoryFormat.associationReading(-0.15f, 4, 0, 0))
+        assertEquals("n 20", StoryFormat.nSplit(20, 0, 11))
+    }
+
+    @Test
+    fun theForestRowsKeepTheWithAndWithoutCounts() {
+        val (_, feed) = feedOf("normal_day.json")
+        val row = feed.associations!!.rows.first { it.label == "habit-c" }
+        assertEquals(6 to 7, row.nWith to row.nWithout)
+        assertEquals(13, row.n)
+    }
+
+    @Test
+    fun weekdayLabelsUseTwoLettersSoNoTwoDaysShareOne() {
+        val week = (24..30).map { StoryFormat.dayShort(LocalDate.of(2024, 6, it)) }
+        assertEquals(listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"), week)
+        assertEquals(7, week.toSet().size)
+        assertEquals("Mon 24", StoryFormat.dayAndDate(LocalDate.of(2024, 6, 24)))
+        assertEquals("Mon Jun 24", StoryFormat.fullDay(LocalDate.of(2024, 6, 24)))
+    }
+
+    @Test
+    fun theDetailKickerCountsTheNightsOfTheRange() {
+        assertEquals("Latest night \u00B7 last 7 nights \u00B7 n 7", StoryCopy.detailKicker("Latest night", 7, 7))
+        assertEquals("Mon Jun 24 \u00B7 last 28 nights \u00B7 n 26", StoryCopy.detailKicker("Mon Jun 24", 28, 26))
+    }
+
+    @Test
+    fun theDetailTitlesCountNightsStrictlyFromTheRange() {
+        assertEquals("9 of 28 nights in the push zone", StoryCopy.recoveryDetailTitle(ZoneShare(2, 17, 9), Zone.Push))
+        assertEquals("No nights with a reading in this range", StoryCopy.recoveryDetailTitle(ZoneShare(0, 0, 0), Zone.Push))
+        assertEquals(
+            "12 of 28 nights ended with recovery ahead of stress",
+            StoryCopy.balanceDetailTitle(BalanceSplit(12, 14, 2, -1f)),
+        )
     }
 }

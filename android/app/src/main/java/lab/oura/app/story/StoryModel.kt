@@ -9,6 +9,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.roundToInt
 import lab.oura.app.snapshot.ChartBlock
 import lab.oura.app.snapshot.ForestTest
@@ -39,10 +40,24 @@ object ZoneRule {
     fun fromMode(mode: String?): Zone? = Zone.entries.firstOrNull { it.word == mode }
 }
 
-/** The chart scale of the recovery chart. A value outside it is clamped when drawn. */
+/** The floor of the recovery chart scale. The chart is never narrower than this, and widens only to hold data. */
 object RecoveryScale {
-    const val Min = -1.6f
-    const val Max = 1.5f
+    const val FloorMin = -1.35f
+    const val FloorMax = 1.15f
+    const val Pad = 0.1f
+}
+
+/**
+ * The vertical domain of the recovery chart for the values on screen. It is [RecoveryScale.FloorMin]
+ * to [RecoveryScale.FloorMax], and a reading beyond an edge widens that side by [RecoveryScale.Pad].
+ */
+fun recoveryDomain(values: List<Float?>): Pair<Float, Float> {
+    val present = values.filterNotNull()
+    val low = present.minOrNull()
+    val high = present.maxOrNull()
+    val min = if (low != null && low < RecoveryScale.FloorMin) low - RecoveryScale.Pad else RecoveryScale.FloorMin
+    val max = if (high != null && high > RecoveryScale.FloorMax) high + RecoveryScale.Pad else RecoveryScale.FloorMax
+    return min to max
 }
 
 /** One calendar night. [index] and [balance] are null when the night has no reading. */
@@ -75,6 +90,9 @@ data class RecoveryStory(
 ) {
     /** The trailing 7-night mean at every night, or null while fewer than [MIN_FOR_MEAN] readings exist. */
     val smooth: List<Float?> by lazy { rollingMean(nights.map { it.index }, WINDOW, MIN_FOR_MEAN) }
+
+    /** The night on [date], or the latest night with a reading when [date] is null. A date with no night is null. */
+    fun nightOn(date: LocalDate?): Night? = if (date == null) latest else nights.firstOrNull { it.date == date }
 
     fun zoneShare(last: Int = nights.size): ZoneShare {
         val zones = nights.takeLast(last).mapNotNull { it.zone }
@@ -118,6 +136,8 @@ data class AssociationRow(
     val high: Float,
     val n: Int,
     val early: Boolean,
+    val nWith: Int = 0,
+    val nWithout: Int = 0,
 )
 
 data class AssociationsStory(
@@ -253,6 +273,8 @@ object StoryBuilder {
         high = test.ciHigh,
         n = test.n,
         early = isEarly(test.early, test.n),
+        nWith = test.nWith,
+        nWithout = test.nWithout,
     )
 
     private fun lags(block: ChartBlock): LagsStory {
@@ -285,15 +307,59 @@ fun rollingMean(values: List<Float?>, window: Int, min: Int): List<Float?> =
         if (values[i] == null || slice.size < min) null else slice.sum() / slice.size
     }
 
-/** Mean of the last seven readings minus the mean of the seven before them, when each has at least 3. */
-fun weeklyChange(values: List<Float?>): Float? {
+/** The mean of the last seven readings and the mean of the seven before them, with the count in each. */
+data class WeekMeans(val recent: Float, val before: Float, val nRecent: Int, val nBefore: Int) {
+    val change: Float get() = recent - before
+}
+
+/** The last seven readings against the seven before them, when each side has at least 3. */
+fun weekMeans(values: List<Float?>): WeekMeans? {
     val present = values.filterNotNull()
     if (present.size < 6) return null
     val recent = present.takeLast(7)
     val before = present.dropLast(recent.size).takeLast(7)
     if (recent.size < 3 || before.size < 3) return null
-    return recent.average().toFloat() - before.average().toFloat()
+    return WeekMeans(recent.average().toFloat(), before.average().toFloat(), recent.size, before.size)
 }
+
+/** Mean of the last seven readings minus the mean of the seven before them, when each has at least 3. */
+fun weeklyChange(values: List<Float?>): Float? = weekMeans(values)?.change
+
+/** The lowest and highest reading of a window, with how many readings it holds. */
+data class ValueRange(val low: Float, val high: Float, val n: Int)
+
+fun valueRange(values: List<Float?>): ValueRange? {
+    val present = values.filterNotNull()
+    if (present.isEmpty()) return null
+    return ValueRange(present.min(), present.max(), present.size)
+}
+
+/** Nights with recovery ahead of stress, nights with stress ahead, nights at zero, and the mean. */
+data class BalanceSplit(val positive: Int, val negative: Int, val even: Int, val mean: Float?) {
+    val total: Int get() = positive + negative + even
+}
+
+fun balanceSplit(values: List<Float?>): BalanceSplit {
+    val present = values.filterNotNull()
+    return BalanceSplit(
+        positive = present.count { it > 0f },
+        negative = present.count { it < 0f },
+        even = present.count { it == 0f },
+        mean = if (present.isEmpty()) null else present.average().toFloat(),
+    )
+}
+
+/** The whole minutes a balance chart spans on each side of zero. At least 1, so a flat week still draws a scale. */
+fun balanceExtent(values: List<Float?>): Float =
+    max(kotlin.math.ceil(values.filterNotNull().maxOfOrNull { abs(it) } ?: 0f), 1f)
+
+/**
+ * The day a feed reads. It is [selected] when that day is in [window], else [latest] when that is in
+ * [window], else the last day of [window]. A feed keeps its own selection, so a day picked in one
+ * feed never moves another.
+ */
+fun resolveDay(selected: LocalDate?, window: List<LocalDate>, latest: LocalDate?): LocalDate? =
+    selected?.takeIf { it in window } ?: latest?.takeIf { it in window } ?: window.lastOrNull()
 
 /**
  * Monotone cubic (Fritsch-Carlson) samples through [xs] and [ys]. The curve never overshoots a
@@ -433,6 +499,30 @@ object StoryFormat {
     fun dayLetter(date: LocalDate): String =
         date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.US)
 
+    /** Two letters, so Tuesday and Thursday, Saturday and Sunday never read the same. */
+    fun dayShort(date: LocalDate): String = dayWord(date).take(2)
+
+    /** The weekday, month and day, for example `Mon Jun 24`. */
+    fun fullDay(date: LocalDate): String = "${dayWord(date)} ${monthDay(date)}"
+
+    /** The weekday and the day of the month, for example `Mon 24`. */
+    fun dayAndDate(date: LocalDate): String = "${dayWord(date)} ${date.dayOfMonth}"
+
+    /** How far an index sits from the hold band: inside it, or the distance beyond the nearer edge. */
+    fun zonePosition(index: Float, low: Float, high: Float): String = when {
+        index >= high -> "${plain(index - high, 2)} above the hold band"
+        index <= low -> "${plain(low - index, 2)} below the hold band"
+        else -> "inside the hold band"
+    }
+
+    /** `n` for a test, with the with and without split when the snapshot carries it. */
+    fun nSplit(n: Int, nWith: Int, nWithout: Int): String =
+        if (nWith > 0 && nWithout > 0) "n $nWith$MIDDOT$nWithout" else "n $n"
+
+    /** An association's point estimate and its n, for example `+0.90 ${MIDDOT} n 4${MIDDOT}9`. */
+    fun associationReading(effect: Float, n: Int, nWith: Int, nWithout: Int): String =
+        "${signed(effect, 2)} $MIDDOT ${nSplit(n, nWith, nWithout)}"
+
     fun dayWord(date: LocalDate): String =
         date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US)
 
@@ -441,5 +531,6 @@ object StoryFormat {
     fun stamp(instant: Instant, zone: ZoneId): String =
         DateTimeFormatter.ofPattern("MMM d, HH:mm", Locale.US).withZone(zone).format(instant)
 
-    fun interval(level: Int?): String = if (level == null) "Interval bars" else "$level% interval bars"
+    fun interval(level: Int?): String =
+        (if (level == null) "Interval bars" else "$level% interval bars") + " $MIDDOT effect in index units"
 }
