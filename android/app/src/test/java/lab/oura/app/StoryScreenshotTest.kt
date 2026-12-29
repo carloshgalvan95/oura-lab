@@ -195,4 +195,18 @@ class StoryScreenshotTest {
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("src/test/snapshots/d3_detail_scrub_phone_light.png", options)
     }
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun homePullingPhoneLight() {
+        shell("d3_home_pulling_phone_light", dark = false, width = Dp(393f), capture = false)
+        compose.onRoot().performTouchInput {
+            down(Offset(centerX, 300f))
+            moveBy(Offset(0f, 60f))
+            moveBy(Offset(0f, 120f))
+            moveBy(Offset(0f, 400f))
+        }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("src/test/snapshots/d3_home_pulling_phone_light.png", options)
+    }
 }
