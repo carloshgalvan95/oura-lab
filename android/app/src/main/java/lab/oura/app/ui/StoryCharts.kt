@@ -35,6 +35,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -50,13 +51,13 @@ import lab.oura.app.story.AssociationRow
 import lab.oura.app.story.BalanceStory
 import lab.oura.app.story.LagRow
 import lab.oura.app.story.Night
-import lab.oura.app.story.RecoveryScale
 import lab.oura.app.story.RecoveryStory
 import lab.oura.app.story.StoryFormat
 import lab.oura.app.story.WeightStory
 import lab.oura.app.story.Zone
 import lab.oura.app.story.ZoneShare
 import lab.oura.app.story.monotoneSpline
+import lab.oura.app.story.recoveryDomain
 import lab.oura.design.OuraLabChart
 import lab.oura.design.OuraLabPalette
 import lab.oura.design.OuraLabRadius
@@ -150,14 +151,15 @@ fun RecoveryChart(
     selected: Int? = null,
     onScrub: ((Int) -> Unit)? = null,
     topLane: Dp = OuraLabSpace.S0,
+    markedDate: LocalDate? = null,
 ) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
     val measurer = rememberTextMeasurer()
     val shown = story.nights.takeLast(window)
     val smooth = story.smooth.takeLast(window)
-    val latest = story.latest
-    val description = recoveryDescription(story)
+    val marked = story.nightOn(markedDate)
+    val description = recoveryDescription(story, marked)
     val scrubModifier = if (onScrub == null) Modifier else Modifier.scrub(shown.size, OuraLabSpace.M, onScrub)
     Canvas(
         modifier
@@ -166,8 +168,7 @@ fun RecoveryChart(
             .semantics { contentDescription = description },
     ) {
         val plot = plotOf(OuraLabSpace.M, OuraLabSpace.M + topLane, OuraLabSpace.S2xl)
-        val min = RecoveryScale.Min
-        val max = RecoveryScale.Max
+        val (min, max) = recoveryDomain(shown.map { it.index } + smooth)
         val bandTop = plot.y(story.holdHigh, min, max)
         val bandBottom = plot.y(story.holdLow, min, max)
         drawRect(palette.holdBand, Offset(plot.left, bandTop), Size(plot.width, bandBottom - bandTop))
@@ -194,7 +195,7 @@ fun RecoveryChart(
             monotoneSpline(xs, ys).forEachIndexed { k, (px, py) -> if (k == 0) path.moveTo(px, py) else path.lineTo(px, py) }
             drawPath(path, palette.moss, style = Stroke(OuraLabStroke.Hero.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
-        val todayIndex = shown.indexOfLast { it.date == latest?.date && it.index != null }
+        val todayIndex = shown.indexOfLast { it.date == marked?.date && it.index != null }
         if (todayIndex >= 0) {
             val center = Offset(plot.x(todayIndex, shown.size), plot.y(shown[todayIndex].index ?: 0f, min, max))
             drawCircle(palette.well, OuraLabChart.TodayRadius.toPx() + OuraLabStroke.TodayHalo.toPx(), center)
@@ -213,11 +214,12 @@ private fun DrawScope.drawSelection(plot: Plot, index: Int, count: Int, y: Float
     }
 }
 
-private fun recoveryDescription(story: RecoveryStory): String {
-    val latest = story.latest ?: return "Recovery chart, no readings"
-    val index = latest.index ?: return "Recovery chart, no readings"
-    val zone = latest.zone ?: return "Recovery chart"
-    return "Recovery chart. Last night ${StoryFormat.signed(index, 2)}, ${zone.word} zone. n ${story.n}."
+private fun recoveryDescription(story: RecoveryStory, night: Night?): String {
+    if (story.latest == null) return "Recovery chart, no readings"
+    val index = night?.index ?: return "Recovery chart. ${night?.let { StoryFormat.dayAndDate(it.date) } ?: "Chosen night"}, no reading. n ${story.n}."
+    val zone = night.zone ?: return "Recovery chart"
+    val which = if (night.date == story.latest.date) "Last night" else StoryFormat.dayAndDate(night.date)
+    return "Recovery chart. $which ${StoryFormat.signed(index, 2)}, ${zone.word} zone. n ${story.n}."
 }
 
 /** The text of a night for a callout: date, figure and zone word. */
@@ -582,7 +584,7 @@ fun WeekStrip(
                     .weight(1f)
                     .clip(shape)
                     .then(if (isSelected) Modifier.background(palette.well).border(OuraLabStroke.Selected, palette.ink, shape) else Modifier)
-                    .androidClickable(words, onClick = { onSelect(date) })
+                    .androidClickable(words, isSelected, onClick = { onSelect(date) })
                     .padding(vertical = OuraLabSpace.S),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -618,7 +620,7 @@ fun NightCalendar(
                             .clip(shape)
                             .background(palette.well)
                             .then(if (isSelected) Modifier.border(OuraLabStroke.Selected, palette.ink, shape) else Modifier)
-                            .androidClickable(words, onClick = { onSelect(date) }),
+                            .androidClickable(words, isSelected, onClick = { onSelect(date) }),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
@@ -670,7 +672,10 @@ fun BalanceWeekStrip(week: List<Pair<LocalDate, Float?>>, modifier: Modifier = M
     }
 }
 
-private fun Modifier.androidClickable(description: String, onClick: () -> Unit): Modifier =
+private fun Modifier.androidClickable(description: String, selected: Boolean, onClick: () -> Unit): Modifier =
     this
         .clickable(role = Role.Button, onClick = onClick)
-        .semantics(mergeDescendants = true) { contentDescription = description }
+        .semantics(mergeDescendants = true) {
+            contentDescription = description
+            this.selected = selected
+        }

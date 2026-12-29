@@ -53,6 +53,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 import lab.oura.app.story.Freshness
 import lab.oura.app.story.StoryFeed
+import lab.oura.app.story.calendarCells
+import lab.oura.app.story.resolveDay
 import lab.oura.design.OuraLabRadius
 import lab.oura.design.OuraLabSizeClass
 import lab.oura.design.OuraLabSpace
@@ -87,24 +89,29 @@ fun AppShell(
     startAt: Destination = Destination.Today,
     startDetail: DetailKind? = null,
     startDay: LocalDate? = null,
+    startNight: LocalDate? = null,
 ) {
     val sizeClass = OuraLabSizeClass.fromWidth(windowWidth.value)
     var destination by rememberSaveable { mutableStateOf(startAt) }
     var detail by rememberSaveable { mutableStateOf(startDetail) }
-    var chosenDay by rememberSaveable { mutableStateOf(startDay?.toEpochDay()) }
+    var todayDay by rememberSaveable { mutableStateOf(startDay?.toEpochDay()) }
+    var nightDay by rememberSaveable { mutableStateOf(startNight?.toEpochDay()) }
     var filter by rememberSaveable { mutableStateOf(HighlightFilter.All) }
-    val selectedDate = chosenDay?.let(LocalDate::ofEpochDay)
+    val recovery = feed.recovery
+    val latestDate = recovery?.latest?.date
+    val todayDate = resolveDay(todayDay?.let(LocalDate::ofEpochDay), recovery?.let { story -> calendarCells(story.nights, 7).map { it.first } }.orEmpty(), latestDate)
+    val nightDate = resolveDay(nightDay?.let(LocalDate::ofEpochDay), recovery?.let { story -> calendarCells(story.nights, 28).map { it.first } }.orEmpty(), latestDate)
 
     val content: @Composable (Dp?) -> Unit = { margin ->
         when (destination) {
             Destination.Today -> TodayScreen(
-                feed, freshness, zone, selectedDate, { chosenDay = it.toEpochDay() }, { detail = it },
+                feed, freshness, zone, todayDate, { todayDay = it.toEpochDay() }, { detail = it },
                 refreshing, onRefresh,
                 posture = posture.takeIf { sizeClass != OuraLabSizeClass.EXPANDED } ?: Posture.Unfolded,
                 marginOverride = margin,
             )
             Destination.Highlights -> HighlightsScreen(feed, filter, { filter = it }, { detail = it }, marginOverride = margin)
-            Destination.Nights -> NightsScreen(feed, selectedDate, { chosenDay = it.toEpochDay() }, marginOverride = margin)
+            Destination.Nights -> NightsScreen(feed, nightDate, { nightDay = it.toEpochDay() }, marginOverride = margin)
             Destination.Account -> AccountScreen(
                 feed, freshness, zone, theme, onTheme, live,
                 onActed = { destination = Destination.Today },
@@ -120,13 +127,13 @@ fun AppShell(
                 windowWidth = windowWidth,
                 posture = posture,
                 listPane = { content(OuraLabSpace.S0) },
-                detailPane = { DetailScreen(detail ?: DetailKind.Recovery, feed, onBack = null, marginOverride = OuraLabSpace.S0) },
+                detailPane = { DetailScreen(detail ?: DetailKind.Recovery, feed, onBack = null, focusDate = todayDate, marginOverride = OuraLabSpace.S0) },
             )
         } else {
             BackHandler(enabled = detail != null) { detail = null }
             val open = detail
             if (open != null) {
-                DetailScreen(open, feed, onBack = { detail = null })
+                DetailScreen(open, feed, onBack = { detail = null }, focusDate = todayDate)
             } else {
                 Box(Modifier.fillMaxSize()) {
                     content(null)

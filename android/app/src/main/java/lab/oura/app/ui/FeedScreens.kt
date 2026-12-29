@@ -328,7 +328,7 @@ fun NightsScreen(
             if (chosen != null) {
                 entering(2, "summary") {
                     StoryCard(description = "Summary of ${StoryFormat.monthDay(chosen)}.") {
-                        Kicker(StoryFormat.monthDay(chosen))
+                        Kicker(StoryFormat.fullDay(chosen), Modifier.testTag("nights-summary-kicker"))
                         val index = night?.index
                         if (index == null || night.zone == null) {
                             BasicText("No reading", style = type.titleCard.copy(color = palette.ink))

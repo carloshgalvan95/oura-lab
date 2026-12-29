@@ -24,6 +24,7 @@ import lab.oura.app.story.AssociationsStory
 import lab.oura.app.story.BalanceStory
 import lab.oura.app.story.Freshness
 import lab.oura.app.story.LagsStory
+import lab.oura.app.story.Night
 import lab.oura.app.story.RecoveryStory
 import lab.oura.app.story.StoryCopy
 import lab.oura.app.story.StoryFormat
@@ -37,10 +38,6 @@ import lab.oura.design.OuraLabStroke
 
 /** The window of nights on a Today card. */
 const val FeedWindow = 28
-
-/** The night a Recovery figure reads: the chosen day, else the latest one. */
-fun RecoveryStory.nightFor(date: LocalDate?) =
-    nights.firstOrNull { it.date == date && it.index != null } ?: latest
 
 @Composable
 fun StaleBanner(freshness: Freshness, zone: ZoneId, onRefresh: () -> Unit, modifier: Modifier = Modifier) {
@@ -73,7 +70,24 @@ fun StaleBanner(freshness: Freshness, zone: ZoneId, onRefresh: () -> Unit, modif
 private const val BANNER_FILL_LIGHT = 0.08f
 private const val BANNER_FILL_DARK = 0.12f
 
-/** The recovery story card: the figure, the verdict, the chart, and the week's change with n. */
+/** The kicker of the recovery card: the day it reads and the n of the story. */
+internal fun recoveryKicker(story: RecoveryStory, date: LocalDate?): String {
+    val day = date?.let { StoryFormat.dayAndDate(it) }
+    return listOfNotNull("Recovery", day, "n ${story.n}").joinToString(" ${StoryFormat.MIDDOT} ")
+}
+
+/** What a screen reader hears for the recovery figure of [night] on [date]. */
+internal fun recoveryWords(date: LocalDate?, night: Night?): String {
+    val day = date?.let { StoryFormat.dayAndDate(it) } ?: "Latest night"
+    val index = night?.index
+    val zone = night?.zone
+    return if (index == null || zone == null) "$day, no reading" else "$day, ${StoryFormat.signed(index, 2)}, ${zone.word} zone"
+}
+
+/**
+ * The recovery story card: the figure of the day in [selected], the verdict, the chart with that day
+ * marked, and the week's change with n. With no [selected] day it reads the latest night.
+ */
 @Composable
 fun RecoveryCard(
     story: RecoveryStory,
@@ -83,11 +97,16 @@ fun RecoveryCard(
 ) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
-    val night = story.nightFor(selected)
+    val date = selected ?: story.latest?.date
+    val night = story.nightOn(date)
     val index = night?.index
-    StoryCard(modifier = modifier, onClick = onOpen, description = "Recovery. Opens the detail.") {
+    StoryCard(
+        modifier = modifier,
+        onClick = onOpen,
+        description = "Recovery, ${recoveryWords(date, night)}. Opens the detail.",
+    ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Kicker("Recovery ${StoryFormat.MIDDOT} n ${story.n}")
+            Kicker(recoveryKicker(story, date))
             if (story.early) EarlyChip()
         }
         if (index != null && night.zone != null) {
@@ -99,10 +118,12 @@ fun RecoveryCard(
                     modifier = Modifier.padding(bottom = OuraLabSpace.Xs),
                 )
             }
+        } else {
+            BasicText("No reading", style = type.metricXl.copy(color = palette.ink3))
         }
         BasicText(StoryCopy.recoveryHeadline(story), style = type.titleCard.copy(color = palette.ink))
         Well {
-            RecoveryChart(story, FeedWindow, Modifier.height(OuraLabChart.RecoveryHeight))
+            RecoveryChart(story, FeedWindow, Modifier.height(OuraLabChart.RecoveryHeight), markedDate = date)
         }
         val change = story.weeklyChange?.let { "Weekly change ${StoryFormat.signed(it, 2)}" } ?: "Weekly change needs 6 nights"
         BasicText("$change ${StoryFormat.MIDDOT} n ${story.n}", style = type.caption.copy(color = palette.ink3))

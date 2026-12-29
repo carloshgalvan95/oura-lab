@@ -199,6 +199,7 @@ fun DetailScreen(
     feed: StoryFeed,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    focusDate: LocalDate? = null,
     marginOverride: Dp? = null,
 ) {
     val palette = LocalOuraPalette.current
@@ -228,7 +229,7 @@ fun DetailScreen(
             item(key = "body") {
                 Column(Modifier.feedEnter(0), verticalArrangement = Arrangement.spacedBy(OuraLabSpace.L)) {
                     when (kind) {
-                        DetailKind.Recovery -> RecoveryDetail(feed, range, selected, { range = it }, { selected = it })
+                        DetailKind.Recovery -> RecoveryDetail(feed, range, selected, focusDate, { range = it }, { selected = it })
                         DetailKind.Weight -> WeightDetail(feed, range, selected, { range = it }, { selected = it })
                         DetailKind.Balance -> BalanceDetail(feed, range, selected, { range = it }, { selected = it })
                         DetailKind.Associations -> AssociationsDetail(feed)
@@ -259,17 +260,19 @@ private fun RecoveryDetail(
     feed: StoryFeed,
     range: DetailRange,
     selected: Int?,
+    focusDate: LocalDate?,
     onRange: (DetailRange) -> Unit,
     onScrub: (Int) -> Unit,
 ) {
     val story = feed.recovery ?: return NoReading()
     val shown = story.nights.takeLast(range.nights)
     val picked = selected?.let { shown.getOrNull(it) }
-    val night = picked ?: story.latest
+    val focus = focusDate?.takeIf { it != story.latest?.date }?.let { day -> shown.firstOrNull { it.date == day } }
+    val night = picked ?: focus ?: story.latest
     val index = night?.index
     val hero = if (index != null && night.zone != null) {
         DetailHero(
-            kicker = (if (picked != null) StoryFormat.monthDay(picked.date) else "Latest night") + " ${StoryFormat.MIDDOT} n ${story.n}",
+            kicker = (if (picked != null || focus != null) StoryFormat.fullDay(night.date) else "Latest night") + " ${StoryFormat.MIDDOT} n ${story.n}",
             numeral = StoryFormat.signed(index, 2),
             words = "${StoryFormat.MIDDOT} ${night.zone.word} zone",
         )
@@ -279,7 +282,7 @@ private fun RecoveryDetail(
     HeroBlock(hero)
     RangePills(range, onRange)
     ScrubWell(shown.size, selected, picked?.let(::nightCallout)) { chartModifier ->
-        RecoveryChart(story, range.nights, chartModifier, selected, onScrub, OuraLabChart.CalloutLane)
+        RecoveryChart(story, range.nights, chartModifier, selected, onScrub, OuraLabChart.CalloutLane, markedDate = (focus ?: story.latest)?.date)
     }
     val share = story.zoneShare(range.nights)
     Kicker("Nights by zone ${StoryFormat.MIDDOT} n ${share.total}")
