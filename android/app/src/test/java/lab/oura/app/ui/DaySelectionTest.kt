@@ -94,4 +94,10 @@ class DaySelectionTest {
         }
         compose.onNodeWithTag("balance-scale").assertExists()
     }
+
+    @Test
+    fun aPhoneFadesTheFeedIntoTheBarAndShowsNoHardCut() {
+        open()
+        compose.onNodeWithTag("bar-fade").assertExists()
+    }
 }

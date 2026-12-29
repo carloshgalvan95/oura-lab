@@ -87,4 +87,10 @@ class FoldPanesTest {
         compose.onAllNodes(hasTestTag("hero-numeral")).assertCountEquals(0)
         compose.onNodeWithTag("hero-kicker").assertExists()
     }
+
+    @Test
+    fun theRailHasNoBarFade() {
+        open(Destination.Today)
+        compose.onAllNodes(hasTestTag("bar-fade")).assertCountEquals(0)
+    }
 }

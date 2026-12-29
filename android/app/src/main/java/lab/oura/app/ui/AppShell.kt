@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -167,6 +168,7 @@ fun AppShell(
             } else {
                 Box(Modifier.fillMaxSize()) {
                     content(null)
+                    BarFade(Modifier.align(Alignment.BottomCenter))
                     NavBar(destination, { destination = it }, Modifier.align(Alignment.BottomCenter))
                 }
             }
@@ -311,6 +313,20 @@ private fun NavItem(
         }
         BasicText(destination.label, style = type.micro.copy(color = ink))
     }
+}
+
+/** A short fade from the screen into the ground color right above the bar, so a card never ends in a hard cut. */
+@Composable
+private fun BarFade(modifier: Modifier = Modifier) {
+    val palette = LocalOuraPalette.current
+    Box(
+        modifier
+            .padding(bottom = OuraLabSpace.NavHeight + navigationBarBottom())
+            .fillMaxWidth()
+            .height(OuraLabSpace.S3xl)
+            .background(Brush.verticalGradient(listOf(Color.Transparent, palette.ground)))
+            .testTag("bar-fade"),
+    )
 }
 
 /** The fixed 76 dp bar of a phone. It sits on the ground edge and clears the system bar. */
