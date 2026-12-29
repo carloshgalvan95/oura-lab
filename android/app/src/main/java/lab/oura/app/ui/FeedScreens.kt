@@ -1,0 +1,347 @@
+package lab.oura.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import java.time.LocalDate
+import java.time.ZoneId
+import lab.oura.app.story.Freshness
+import lab.oura.app.story.StoryFeed
+import lab.oura.app.story.StoryFormat
+import lab.oura.app.story.StoryCopy
+import lab.oura.app.story.balanceWeek
+import lab.oura.app.story.calendarCells
+import lab.oura.app.story.sevenNightMean
+import lab.oura.design.OuraLabRadius
+import lab.oura.design.OuraLabSizeClass
+import lab.oura.design.OuraLabSpace
+import lab.oura.design.OuraLabStroke
+
+/** What the detail screens can show. */
+enum class DetailKind(val title: String) {
+    Recovery("Recovery"),
+    Associations("Associations"),
+    Weight("Weight"),
+    Balance("Balance"),
+}
+
+/** The nights a recovery series needs before the index is drawn. */
+const val CalibrationNights = 7
+
+@Composable
+internal fun statusBarTop(): Dp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + OuraLabSpace.S
+
+@Composable
+fun ScreenTitle(text: String, modifier: Modifier = Modifier) {
+    BasicText(
+        text,
+        style = LocalOuraType.current.titleScreen.copy(color = LocalOuraPalette.current.ink),
+        modifier = modifier.semantics { heading() },
+    )
+}
+
+private fun feedPadding(margin: Dp, top: Dp) =
+    PaddingValues(start = margin, end = margin, top = top, bottom = OuraLabSpace.NavClearance)
+
+/** The margin a feed uses: fluid by width, or none when a pane already sits inside a margin. */
+@Composable
+private fun resolveMargin(width: Dp, override: Dp?): Dp = override ?: OuraLabSizeClass.marginFor(width.value)
+
+private fun LazyListScope.entering(index: Int, key: String, content: @Composable () -> Unit) {
+    item(key = key) { Column(Modifier.feedEnter(index)) { content() } }
+}
+
+/**
+ * The Today feed: the stale banner, the seven day strip, the recovery story, the two mini cards, then
+ * the associations and lags stories. It scrolls without a card limit and leaves the bar clearance below.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TodayScreen(
+    feed: StoryFeed,
+    freshness: Freshness,
+    zone: ZoneId,
+    selectedDate: LocalDate?,
+    onSelectDate: (LocalDate) -> Unit,
+    onOpen: (DetailKind) -> Unit,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+    posture: Posture = Posture.Unfolded,
+    marginOverride: Dp? = null,
+) {
+    BoxWithConstraints(modifier.fillMaxSize().testTag("today")) {
+        val margin = resolveMargin(maxWidth, marginOverride)
+        val top = statusBarTop()
+        PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
+            val tabletop = posture as? Posture.Tabletop
+            if (tabletop != null && feed.recovery != null) {
+                Column(Modifier.fillMaxSize()) {
+                    Column(
+                        Modifier.height(tabletop.hingeTop).padding(start = margin, end = margin, top = top),
+                        verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
+                    ) {
+                        ScreenTitle("Today")
+                        RecoveryCard(feed.recovery, selectedDate, { onOpen(DetailKind.Recovery) })
+                    }
+                    Spacer(Modifier.height(tabletop.hingeBottom - tabletop.hingeTop))
+                    LazyColumn(
+                        Modifier.fillMaxSize(),
+                        contentPadding = feedPadding(margin, OuraLabSpace.M),
+                        verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
+                    ) { todayItems(feed, freshness, zone, selectedDate, onSelectDate, onOpen, onRefresh, includeRecovery = false) }
+                }
+            } else {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = feedPadding(margin, top),
+                    verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
+                ) {
+                    entering(0, "title") { ScreenTitle("Today") }
+                    todayItems(feed, freshness, zone, selectedDate, onSelectDate, onOpen, onRefresh, includeRecovery = true)
+                }
+            }
+        }
+    }
+}
+
+private fun LazyListScope.todayItems(
+    feed: StoryFeed,
+    freshness: Freshness,
+    zone: ZoneId,
+    selectedDate: LocalDate?,
+    onSelectDate: (LocalDate) -> Unit,
+    onOpen: (DetailKind) -> Unit,
+    onRefresh: () -> Unit,
+    includeRecovery: Boolean,
+) {
+    if (freshness.stale) entering(1, "stale") { StaleBanner(freshness, zone, onRefresh) }
+    val recovery = feed.recovery
+    if (recovery != null) {
+        val days = calendarCells(recovery.nights, 7)
+        entering(1, "strip") { WeekStrip(days, selectedDate ?: recovery.latest?.date, onSelectDate) }
+        val present = recovery.nights.count { it.index != null }
+        if (present < CalibrationNights) {
+            entering(2, "calibrating") { CalibratingCard(present, CalibrationNights) }
+        } else if (includeRecovery) {
+            entering(2, "recovery") { RecoveryCard(recovery, selectedDate, { onOpen(DetailKind.Recovery) }) }
+        }
+    }
+    if (feed.weight != null || feed.balance != null) {
+        entering(3, "minis") {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap)) {
+                feed.weight?.let { WeightMiniCard(it, { onOpen(DetailKind.Weight) }, Modifier.weight(1f).fillMaxHeight()) }
+                feed.balance?.let { BalanceMiniCard(it, { onOpen(DetailKind.Balance) }, Modifier.weight(1f).fillMaxHeight()) }
+            }
+        }
+    }
+    feed.associations?.let { story ->
+        entering(3, "associations") { AssociationsCard(story, { onOpen(DetailKind.Associations) }) }
+    }
+    feed.lags?.let { story -> entering(3, "lags") { LagsCard(story) } }
+}
+
+/** Which findings the Highlights feed shows. */
+enum class HighlightFilter(val label: String) {
+    All("All findings"),
+    Recovery("Recovery"),
+    Balance("Balance"),
+}
+
+@Composable
+fun FilterRow(selected: HighlightFilter, onSelect: (HighlightFilter) -> Unit, modifier: Modifier = Modifier) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) {
+        HighlightFilter.entries.forEach { filter ->
+            val shape = RoundedCornerShape(OuraLabRadius.Full)
+            val on = filter == selected
+            Row(
+                Modifier
+                    .height(OuraLabSpace.TouchTarget)
+                    .clip(shape)
+                    .background(if (on) palette.moss else palette.tile)
+                    .border(OuraLabStroke.Hairline, if (on) palette.moss else palette.hairline, shape)
+                    .clickable(role = Role.Tab) { onSelect(filter) }
+                    .padding(horizontal = OuraLabSpace.L),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(filter.label, style = type.bodyStrong.copy(color = if (on) palette.ctaOnMoss else palette.ink))
+            }
+        }
+    }
+}
+
+/** Associations, lags and the share of nights by zone, filtered. */
+@Composable
+fun HighlightsScreen(
+    feed: StoryFeed,
+    filter: HighlightFilter,
+    onFilter: (HighlightFilter) -> Unit,
+    onOpen: (DetailKind) -> Unit,
+    modifier: Modifier = Modifier,
+    marginOverride: Dp? = null,
+) {
+    BoxWithConstraints(modifier.fillMaxSize().testTag("highlights")) {
+        val margin = resolveMargin(maxWidth, marginOverride)
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = feedPadding(margin, statusBarTop()),
+            verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
+        ) {
+            entering(0, "title") { ScreenTitle("Highlights") }
+            entering(1, "filters") { FilterRow(filter, onFilter) }
+            val recovery = feed.recovery
+            if (filter != HighlightFilter.Balance) {
+                feed.associations?.let { story ->
+                    entering(2, "associations") { AssociationsCard(story, { onOpen(DetailKind.Associations) }, rows = story.rows.size) }
+                }
+                feed.lags?.let { story -> entering(3, "lags") { LagsCard(story, rows = story.rows.size) } }
+                if (recovery != null) entering(3, "zones") { ZoneShareCard(recovery) }
+            }
+            if (filter != HighlightFilter.Recovery) {
+                feed.balance?.let { story -> entering(3, "balance") { BalanceCard(story, onOpen = { onOpen(DetailKind.Balance) }) } }
+            }
+            if (feed.isEmpty && feed.associations == null && feed.lags == null) {
+                entering(2, "none") { EmptyFindings() }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyFindings() {
+    StoryCard(description = "No findings yet.") {
+        Kicker("Highlights")
+        BasicText("No findings yet", style = LocalOuraType.current.titleCard.copy(color = LocalOuraPalette.current.ink))
+        BasicText("Findings appear once a few weeks of nights are in.", style = LocalOuraType.current.body.copy(color = LocalOuraPalette.current.ink2))
+    }
+}
+
+@Composable
+fun ZoneShareCard(story: lab.oura.app.story.RecoveryStory, modifier: Modifier = Modifier) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val share = story.zoneShare(FeedWindow)
+    StoryCard(modifier = modifier, description = null) {
+        Kicker("Nights by zone ${StoryFormat.MIDDOT} n ${share.total}")
+        BasicText(
+            "${share.recover} of ${share.total} nights reached the recover zone",
+            style = type.titleCard.copy(color = palette.ink),
+        )
+        ZoneBar(share)
+    }
+}
+
+@Composable
+fun BalanceCard(story: lab.oura.app.story.BalanceStory, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    StoryCard(modifier = modifier, onClick = onOpen, description = "Balance. Opens the detail.") {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Kicker("Balance ${StoryFormat.MIDDOT} n ${story.n}")
+            if (story.early) EarlyChip()
+        }
+        BasicText(StoryCopy.balanceTitle(story), style = type.titleCard.copy(color = palette.ink))
+        Well { BalanceChart(story, FeedWindow, Modifier.height(lab.oura.design.OuraLabChart.RecoveryHeight), detail = true) }
+    }
+}
+
+/** The 28 night calendar and the summary of the chosen night. */
+@Composable
+fun NightsScreen(
+    feed: StoryFeed,
+    selectedDate: LocalDate?,
+    onSelectDate: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+    marginOverride: Dp? = null,
+) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    BoxWithConstraints(modifier.fillMaxSize().testTag("nights")) {
+        val margin = resolveMargin(maxWidth, marginOverride)
+        val recovery = feed.recovery
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = feedPadding(margin, statusBarTop()),
+            verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
+        ) {
+            entering(0, "title") { ScreenTitle("Nights") }
+            if (recovery == null) {
+                entering(1, "none") { EmptyFindings() }
+                return@LazyColumn
+            }
+            val cells = calendarCells(recovery.nights, 28)
+            val chosen = selectedDate ?: recovery.latest?.date
+            entering(1, "calendar") {
+                StoryCard(description = "Last 28 nights.") {
+                    Kicker("Last 28 nights ${StoryFormat.MIDDOT} n ${recovery.n}")
+                    NightCalendar(cells, chosen, onSelectDate)
+                    NightsLegend()
+                }
+            }
+            val night = recovery.nights.firstOrNull { it.date == chosen }
+            if (chosen != null) {
+                entering(2, "summary") {
+                    StoryCard(description = "Summary of ${StoryFormat.monthDay(chosen)}.") {
+                        Kicker(StoryFormat.monthDay(chosen))
+                        val index = night?.index
+                        if (index == null || night.zone == null) {
+                            BasicText("No reading", style = type.titleCard.copy(color = palette.ink))
+                        } else {
+                            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) {
+                                BasicText(StoryFormat.signed(index, 2), style = type.metricL.copy(color = palette.ink))
+                                BasicText("${StoryFormat.MIDDOT} ${night.zone.word} zone", style = type.body.copy(color = palette.ink2), modifier = Modifier.padding(bottom = OuraLabSpace.Xs))
+                            }
+                        }
+                        SummaryLine("Balance", night?.balance?.let(StoryFormat::minutes) ?: "no reading")
+                        SummaryLine("7-night mean", sevenNightMean(recovery.nights, chosen)?.let { StoryFormat.signed(it, 2) } ?: "no reading")
+                        Well(Modifier.fillMaxWidth()) {
+                            BalanceWeekStrip(balanceWeek(recovery.nights, chosen), Modifier.padding(OuraLabSpace.M))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryLine(label: String, value: String) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        BasicText(label, style = type.body.copy(color = palette.ink2))
+        BasicText(value, style = type.bodyStrong.copy(color = palette.ink))
+    }
+}

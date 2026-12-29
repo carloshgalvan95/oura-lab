@@ -1,0 +1,207 @@
+package lab.oura.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import java.time.LocalDate
+import java.time.ZoneId
+import lab.oura.app.story.AssociationsStory
+import lab.oura.app.story.BalanceStory
+import lab.oura.app.story.Freshness
+import lab.oura.app.story.LagsStory
+import lab.oura.app.story.RecoveryStory
+import lab.oura.app.story.StoryCopy
+import lab.oura.app.story.StoryFormat
+import lab.oura.app.story.WeightStory
+import lab.oura.app.story.Zone
+import lab.oura.design.OuraLabChart
+import lab.oura.design.OuraLabRadius
+import lab.oura.design.OuraLabSize
+import lab.oura.design.OuraLabSpace
+import lab.oura.design.OuraLabStroke
+
+/** The window of nights on a Today card. */
+const val FeedWindow = 28
+
+/** The night a Recovery figure reads: the chosen day, else the latest one. */
+fun RecoveryStory.nightFor(date: LocalDate?) =
+    nights.firstOrNull { it.date == date && it.index != null } ?: latest
+
+@Composable
+fun StaleBanner(freshness: Freshness, zone: ZoneId, onRefresh: () -> Unit, modifier: Modifier = Modifier) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val shape = RoundedCornerShape(OuraLabRadius.Banner)
+    val since = freshness.lastSync?.let { StoryFormat.monthDay(it.atZone(zone).toLocalDate()) }
+        ?: freshness.lastNight?.let(StoryFormat::monthDay)
+        ?: "an earlier day"
+    val sync = freshness.lastSync?.let { "Last sync ${StoryFormat.stamp(it, zone)}" } ?: "Last sync not recorded"
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = OuraLabChart.BannerMin)
+            .clip(shape)
+            .background(palette.ochre.copy(alpha = if (palette.dark) BANNER_FILL_DARK else BANNER_FILL_LIGHT))
+            .border(OuraLabStroke.Hairline, palette.ochre, shape)
+            .padding(OuraLabSpace.M),
+        horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.M),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            BasicText("Not updated since $since", style = type.bodyStrong.copy(color = palette.ink))
+            BasicText("$sync ${StoryFormat.MIDDOT} Pull to refresh", style = type.caption.copy(color = palette.ink2))
+        }
+        PillButton("Refresh", onRefresh, "stale-refresh")
+    }
+}
+
+private const val BANNER_FILL_LIGHT = 0.08f
+private const val BANNER_FILL_DARK = 0.12f
+
+/** The recovery story card: the figure, the verdict, the chart, and the week's change with n. */
+@Composable
+fun RecoveryCard(
+    story: RecoveryStory,
+    selected: LocalDate?,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val night = story.nightFor(selected)
+    val index = night?.index
+    StoryCard(modifier = modifier, onClick = onOpen, description = "Recovery. Opens the detail.") {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Kicker("Recovery ${StoryFormat.MIDDOT} n ${story.n}")
+            if (story.early) EarlyChip()
+        }
+        if (index != null && night.zone != null) {
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) {
+                BasicText(StoryFormat.signed(index, 2), style = type.metricL.copy(color = palette.ink))
+                BasicText(
+                    "${StoryFormat.MIDDOT} ${night.zone.word} zone",
+                    style = type.body.copy(color = palette.ink2),
+                    modifier = Modifier.padding(bottom = OuraLabSpace.Xs),
+                )
+            }
+        }
+        BasicText(StoryCopy.recoveryHeadline(story), style = type.titleCard.copy(color = palette.ink))
+        Well {
+            RecoveryChart(story, FeedWindow, Modifier.height(OuraLabChart.RecoveryHeight))
+        }
+        val change = story.weeklyChange?.let { "Weekly change ${StoryFormat.signed(it, 2)}" } ?: "Weekly change needs 6 nights"
+        BasicText("$change ${StoryFormat.MIDDOT} n ${story.n}", style = type.caption.copy(color = palette.ink3))
+    }
+}
+
+@Composable
+fun WeightMiniCard(story: WeightStory, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    StoryCard(modifier = modifier, radius = OuraLabRadius.Mini, onClick = onOpen, description = "Weight. Opens the detail.") {
+        Kicker("Weight")
+        BasicText(story.last?.let(StoryFormat::kg) ?: "No reading", style = type.metricL.copy(color = palette.ink))
+        BasicText(
+            story.weeklySlope?.let(StoryFormat::weeklyKg) ?: "Trend needs more nights",
+            style = type.caption.copy(color = palette.ink2),
+        )
+        Well { WeightChart(story, FeedWindow, Modifier.height(OuraLabChart.MiniHeight)) }
+    }
+}
+
+@Composable
+fun BalanceMiniCard(story: BalanceStory, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    StoryCard(modifier = modifier, radius = OuraLabRadius.Mini, onClick = onOpen, description = "Balance. Opens the detail.") {
+        Kicker("Balance")
+        BasicText(story.last?.let(StoryFormat::minutes) ?: "No reading", style = type.metricL.copy(color = palette.ink))
+        BasicText("last night", style = type.caption.copy(color = palette.ink2))
+        Well { BalanceChart(story, 7, Modifier.height(OuraLabChart.MiniHeight)) }
+    }
+}
+
+@Composable
+fun AssociationsCard(
+    story: AssociationsStory,
+    onOpen: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    rows: Int = 4,
+) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val n = story.rows.maxOfOrNull { it.n } ?: 0
+    StoryCard(modifier = modifier, onClick = onOpen, description = if (onOpen != null) "Associations. Opens the detail." else null) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Kicker("Associations ${StoryFormat.MIDDOT} n $n")
+            if (story.early) EarlyChip()
+        }
+        BasicText(StoryCopy.associationsTitle(story), style = type.titleCard.copy(color = palette.ink))
+        Well(Modifier.fillMaxWidth()) {
+            ForestPlot(story.rows.take(rows), Modifier.padding(OuraLabSpace.M))
+        }
+        BasicText(StoryFormat.interval(story.intervalLevel), style = type.caption.copy(color = palette.ink3))
+        AssociationNote()
+    }
+}
+
+@Composable
+fun LagsCard(story: LagsStory, modifier: Modifier = Modifier, rows: Int = 3) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val n = story.rows.flatMap { it.stones }.maxOfOrNull { it.n } ?: 0
+    StoryCard(modifier = modifier, description = null) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Kicker("Lags ${StoryFormat.MIDDOT} n $n")
+            if (story.early) EarlyChip()
+        }
+        BasicText(StoryCopy.lagsTitle(story), style = type.titleCard.copy(color = palette.ink))
+        Well(Modifier.fillMaxWidth()) {
+            LagStoneMap(story.rows.take(rows), Modifier.padding(OuraLabSpace.M))
+        }
+        AssociationNote()
+    }
+}
+
+/** A card that says how many nights are collected before the index is drawn. */
+@Composable
+fun CalibratingCard(collected: Int, needed: Int, modifier: Modifier = Modifier) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    StoryCard(modifier = modifier, description = "$collected of $needed nights collected.") {
+        Kicker("Calibrating")
+        BasicText("$collected of $needed nights collected", style = type.titleCard.copy(color = palette.ink))
+        Well(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().padding(OuraLabSpace.M), horizontalArrangement = Arrangement.SpaceEvenly) {
+                repeat(needed) { i ->
+                    Canvas(Modifier.size(OuraLabSize.StoneSlot).clearAndSetSemantics { }) {
+                        if (i < collected) {
+                            drawStone(Zone.Hold, center, palette, 1.4f)
+                        } else {
+                            drawStone(Zone.Hold, center, palette, 1.4f, hollow = true)
+                        }
+                    }
+                }
+            }
+        }
+        BasicText(
+            "Everything is provisional until a week of nights is in.",
+            style = type.annotation.copy(color = palette.ink2),
+        )
+    }
+}
