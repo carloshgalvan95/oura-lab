@@ -1,0 +1,198 @@
+package lab.oura.app
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.captureRoboImage
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import lab.oura.app.live.LiveState
+import lab.oura.app.snapshot.Snapshot
+import lab.oura.app.snapshot.parseSnapshot
+import lab.oura.app.story.Freshness
+import lab.oura.app.story.StoryBuilder
+import lab.oura.app.story.StoryFeed
+import lab.oura.app.story.freshnessOf
+import lab.oura.app.ui.AppShell
+import lab.oura.app.ui.Destination
+import lab.oura.app.ui.DetailKind
+import lab.oura.app.ui.LiveAccount
+import lab.oura.app.ui.LiveActions
+import lab.oura.app.ui.LiveStatusScreen
+import lab.oura.app.ui.OuraTheme
+import lab.oura.app.ui.Posture
+import lab.oura.app.ui.ThemePreference
+import lab.oura.design.OuraLabSizeClass
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Goldens for the Story feed. Time, zone and motion are fixed, so two runs of one commit draw the
+ * same pixels. Data comes from the synthetic fixtures in tests/fixtures/api.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class StoryScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val options = RoborazziOptions(
+        compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.002f),
+    )
+    private val actions = LiveActions({}, {}, {}, {}, {}, {}, {})
+    private val generated = Instant.parse("2024-06-28T06:30:00Z")
+
+    private fun snapshot(name: String): Snapshot = parseSnapshot(File("../../tests/fixtures/api/$name").readText())
+
+    private fun feedOf(name: String): Pair<Snapshot, StoryFeed> {
+        val snapshot = snapshot(name)
+        return snapshot to StoryBuilder.from(snapshot).copy(generatedAt = generated)
+    }
+
+    private fun freshness(snapshot: Snapshot, feed: StoryFeed, hours: Long = 2): Freshness =
+        freshnessOf(snapshot, feed, generated.plusSeconds(hours * 3600))
+
+    private fun themed(dark: Boolean, width: Dp, content: @Composable () -> Unit) {
+        compose.setContent {
+            OuraTheme(dark = dark, sizeClass = OuraLabSizeClass.fromWidth(width.value), reducedMotion = true, content = content)
+        }
+        compose.waitForIdle()
+    }
+
+    private fun shell(
+        name: String,
+        dark: Boolean,
+        width: Dp,
+        file: String = "normal_day.json",
+        at: Destination = Destination.Today,
+        detail: DetailKind? = null,
+        day: LocalDate? = null,
+        hours: Long = 2,
+        posture: Posture = Posture.Unfolded,
+        live: Boolean = false,
+        capture: Boolean = true,
+        edit: (StoryFeed) -> StoryFeed = { it },
+    ) {
+        val (snapshot, built) = feedOf(file)
+        val feed = edit(built)
+        themed(dark, width) {
+            AppShell(
+                feed = feed,
+                freshness = freshness(snapshot, feed, hours),
+                zone = ZoneOffset.UTC,
+                theme = ThemePreference.System,
+                onTheme = {},
+                live = if (live) LiveAccount(LiveState.Ready(snapshot), false, actions) else null,
+                refreshing = false,
+                onRefresh = {},
+                windowWidth = width,
+                posture = posture,
+                startAt = at,
+                startDetail = detail,
+                startDay = day,
+            )
+        }
+        if (capture) compose.onRoot().captureRoboImage("src/test/snapshots/$name.png", options)
+    }
+
+    private fun status(name: String, dark: Boolean, state: LiveState, width: Dp = Dp(393f)) {
+        themed(dark, width) { LiveStatusScreen(state, busy = false, actions = actions) }
+        compose.onRoot().captureRoboImage("src/test/snapshots/$name.png", options)
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun homePhoneLight() = shell("d3_home_phone_light", dark = false, width = Dp(393f))
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun homePhoneDark() = shell("d3_home_phone_dark", dark = true, width = Dp(393f))
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun stalePhoneLight() = shell("d3_stale_phone_light", dark = false, width = Dp(393f), hours = 40)
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun highlightsPhoneLight() = shell("d3_highlights_phone_light", dark = false, width = Dp(393f), at = Destination.Highlights)
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun nightsPhoneLight() = shell("d3_nights_phone_light", dark = false, width = Dp(393f), at = Destination.Nights)
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun accountPhoneLight() = shell("d3_account_phone_light", dark = false, width = Dp(393f), at = Destination.Account, live = true)
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun consentPhoneLight() = status("d3_consent_phone_light", false, LiveState.ConsentNeeded())
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun loadingPhoneLight() = status("d3_loading_phone_light", false, LiveState.Loading)
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun emptyPhoneLight() = status("d3_empty_phone_light", false, LiveState.NeedsOura(needsReauth = false))
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun errorPhoneLight() = status("d3_error_phone_light", false, LiveState.Failure("Could not load your brief. Check the connection and refresh."))
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun calibratingPhoneLight() = shell("d3_calibrating_phone_light", dark = false, width = Dp(393f)) { feed ->
+        feed.copy(recovery = feed.recovery?.let { story -> story.copy(nights = story.nights.takeLast(4)) })
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailRecoveryPhoneLight() = shell("d3_detail_recovery_phone_light", dark = false, width = Dp(393f), detail = DetailKind.Recovery)
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailAssociationsPhoneLight() =
+        shell("d3_detail_associations_phone_light", dark = false, width = Dp(393f), detail = DetailKind.Associations)
+
+    @Test
+    @Config(qualifiers = "w475dp-h751dp-mdpi")
+    fun fold8CoverLight() = shell("d3_fold8_cover_light", dark = false, width = Dp(475f))
+
+    @Test
+    @Config(qualifiers = "w933dp-h704dp-mdpi")
+    fun fold8UnfoldedLight() = shell(
+        "d3_fold8_unfolded_light", dark = false, width = Dp(933f), posture = Posture.Flat(Dp(466.5f), Dp(0f)),
+    )
+
+    @Test
+    @Config(qualifiers = "w933dp-h704dp-mdpi")
+    fun fold8UnfoldedDark() = shell(
+        "d3_fold8_unfolded_dark", dark = true, width = Dp(933f), posture = Posture.Flat(Dp(466.5f), Dp(0f)),
+    )
+
+    @Test
+    @Config(qualifiers = "w933dp-h704dp-mdpi")
+    fun fold8TabletopLight() = shell(
+        "d3_fold8_tabletop_light", dark = false, width = Dp(933f), posture = Posture.Tabletop(Dp(350f), Dp(354f)),
+    )
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailScrubPhoneLight() {
+        shell("d3_detail_scrub_phone_light", dark = false, width = Dp(393f), detail = DetailKind.Recovery, capture = false)
+        compose.onRoot().performTouchInput { down(Offset(220f, 330f)); up() }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("src/test/snapshots/d3_detail_scrub_phone_light.png", options)
+    }
+}

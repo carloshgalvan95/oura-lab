@@ -441,5 +441,5 @@ object StoryFormat {
     fun stamp(instant: Instant, zone: ZoneId): String =
         DateTimeFormatter.ofPattern("MMM d, HH:mm", Locale.US).withZone(zone).format(instant)
 
-    fun interval(level: Int?): String = if (level == null) "intervals" else "$level% intervals"
+    fun interval(level: Int?): String = if (level == null) "Interval bars" else "$level% interval bars"
 }

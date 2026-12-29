@@ -92,7 +92,7 @@ fun RecoveryCard(
         }
         if (index != null && night.zone != null) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) {
-                BasicText(StoryFormat.signed(index, 2), style = type.metricL.copy(color = palette.ink))
+                BasicText(StoryFormat.signed(index, 2), style = type.metricXl.copy(color = palette.ink))
                 BasicText(
                     "${StoryFormat.MIDDOT} ${night.zone.word} zone",
                     style = type.body.copy(color = palette.ink2),

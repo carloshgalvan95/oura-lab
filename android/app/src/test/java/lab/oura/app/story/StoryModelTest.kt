@@ -116,6 +116,8 @@ class StoryModelTest {
         assertEquals("71.20 kg", StoryFormat.kg(71.2f))
         assertEquals("+0.03 kg / wk", StoryFormat.weeklyKg(0.028f))
         val words = listOf(StoryFormat.signed(-1f, 1), StoryFormat.minutes(4f), StoryFormat.interval(80))
+        assertEquals("80% interval bars", StoryFormat.interval(80))
+        assertEquals("Interval bars", StoryFormat.interval(null))
         words.forEach { assertFalse(it.contains('\u2014') || it.contains('\u2013') || it.contains('-')) }
     }
 

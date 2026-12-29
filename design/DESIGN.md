@@ -162,7 +162,8 @@ A night is a stone: a moss circle (r 4) for recover, a stone dot (r 3) for hold,
 - **Weight mini card.** The last weight in kg as the main figure (`metric-l`), a weekly trend such as `+0.2 kg / wk`, and a scatter with a trend line.
 - **Balance mini card.** The last night in signed minutes, and seven bars in moss above zero and clay below. There is no weekend hatch.
 - **Associations story card.** A forest of habit-a to habit-d against an outcome, with the sentence "An association, not a cause." and an `early signal` chip when n is below 5.
-- **Lags story card.** A stone map for lags of 0, 1 and 2 days. The same sentence and chip rules apply.
+- **Lags story card.** A stone map for lags of 0, 1 and 2 days. A positive rho is a moss circle, a negative rho is an `ink-2` oval, and the size follows the size of rho. A missing lag is a dash, never a zero. The same sentence and chip rules apply.
+- **Interval caption.** Under a forest, `Interval bars` or `<level>% interval bars` states what the bars are.
 
 ### 9.5 Early signal
 - Hatch (45 degrees, 1 dp, 5 dp gap) fills the affected region, and the `early signal` chip appears with a hatch swatch and an ochre edge.
@@ -216,5 +217,7 @@ Files in `icons/`. The icon is intact in Direction 3.
 - **Shadow tint.** Some OEM skins force a color on `setShadowLayer` or draw with software layers. The hairline fallback keeps the card edge when that happens. A real device check in dark mode is needed.
 - **Font size.** Fraunces at display sizes is wide. A large system font scale can push a title card to three lines. Cards grow with their text, and the 96 dp clearance holds. Check at 1.3x.
 - **Fonts without features.** The static fonts carry no `tnum`, `pnum` or `lnum`. Digits are proportional. Right aligned slots keep columns readable.
+- **Calendar targets.** Seven cells per row on a 393 dp phone are about 46 dp wide and 52 dp high. That is under 48 dp in width. The 6 dp gap keeps neighbors apart. The week strip and every other control meet 48 dp.
+- **Tabletop.** The upper pane scrolls, so a chart can sit partly under the hinge region until the user scrolls. Check on the device.
 - **Old assets.** `mocks/`, `charts/`, `layout/` and `motion/` show the previous direction. They are a record and are not an input for new screens.
 - **Audience.** The app is for two people and is not distributed.

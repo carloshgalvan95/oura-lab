@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -82,11 +84,14 @@ fun AppShell(
     windowWidth: Dp,
     posture: Posture,
     modifier: Modifier = Modifier,
+    startAt: Destination = Destination.Today,
+    startDetail: DetailKind? = null,
+    startDay: LocalDate? = null,
 ) {
     val sizeClass = OuraLabSizeClass.fromWidth(windowWidth.value)
-    var destination by rememberSaveable { mutableStateOf(Destination.Today) }
-    var detail by rememberSaveable { mutableStateOf<DetailKind?>(null) }
-    var chosenDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    var destination by rememberSaveable { mutableStateOf(startAt) }
+    var detail by rememberSaveable { mutableStateOf(startDetail) }
+    var chosenDay by rememberSaveable { mutableStateOf(startDay?.toEpochDay()) }
     var filter by rememberSaveable { mutableStateOf(HighlightFilter.All) }
     val selectedDate = chosenDay?.let(LocalDate::ofEpochDay)
 
@@ -142,6 +147,10 @@ private fun ExpandedShell(
     listPane: @Composable () -> Unit,
     detailPane: @Composable () -> Unit,
 ) {
+    if (posture is Posture.Tabletop) {
+        TabletopShell(destination, onDestination, posture, listPane, detailPane)
+        return
+    }
     val plan = panePlan(windowWidth, posture)
     val directive = PaneScaffoldDirective(
         maxHorizontalPartitions = 2,
@@ -165,6 +174,28 @@ private fun ExpandedShell(
             listPane = { AnimatedPane(Modifier.preferredWidth(plan.list)) { listPane() } },
             detailPane = { AnimatedPane { detailPane() } },
         )
+    }
+}
+
+/** The rail, then the finding above the hinge and the list below it, around a horizontal crease. */
+@Composable
+private fun TabletopShell(
+    destination: Destination,
+    onDestination: (Destination) -> Unit,
+    posture: Posture.Tabletop,
+    listPane: @Composable () -> Unit,
+    detailPane: @Composable () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize().testTag("tabletop")) {
+        val plan = tabletopPlan(maxHeight, posture)
+        Row(Modifier.fillMaxSize()) {
+            NavRail(destination, onDestination)
+            Column(Modifier.weight(1f).padding(horizontal = OuraLabSpace.MarginExpanded)) {
+                Box(Modifier.fillMaxWidth().height(plan.top)) { detailPane() }
+                Spacer(Modifier.height(plan.crease))
+                Box(Modifier.fillMaxWidth().weight(1f)) { listPane() }
+            }
+        }
     }
 }
 
