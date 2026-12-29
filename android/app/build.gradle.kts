@@ -49,11 +49,13 @@ val copyDesignFonts = tasks.register("copyDesignFonts") {
         val dest = out.get().asFile
         dest.mkdirs()
         val names = mapOf(
-            "ShipporiMincho-Regular-latin.ttf" to "shippori_mincho_regular.ttf",
-            "ShipporiMincho-Medium-latin.ttf" to "shippori_mincho_medium.ttf",
-            "ShipporiMincho-SemiBold-latin.ttf" to "shippori_mincho_semibold.ttf",
-            "SchibstedGrotesk-VF.ttf" to "schibsted_grotesk.ttf",
-            "SchibstedGrotesk-Italic-VF.ttf" to "schibsted_grotesk_italic.ttf",
+            "Fraunces-Medium-latin.ttf" to "fraunces_medium.ttf",
+            "Fraunces-SemiBold-latin.ttf" to "fraunces_semibold.ttf",
+            "DMSans-Regular-latin.ttf" to "dm_sans_regular.ttf",
+            "DMSans-Medium-latin.ttf" to "dm_sans_medium.ttf",
+            "DMSans-SemiBold-latin.ttf" to "dm_sans_semibold.ttf",
+            "DMSans-Bold-latin.ttf" to "dm_sans_bold.ttf",
+            "DMSans-Italic-latin.ttf" to "dm_sans_italic.ttf",
         )
         names.forEach { (fromName, toName) ->
             fonts.resolve(fromName).copyTo(dest.resolve(toName), overwrite = true)
@@ -150,6 +152,10 @@ dependencies {
     implementation(libs.core.ktx)
     implementation(libs.window)
     implementation(libs.window.size)
+    implementation(libs.material3)
+    implementation(libs.adaptive)
+    implementation(libs.adaptive.layout)
+    implementation(libs.adaptive.navigation)
     implementation(libs.serialization.json)
     implementation(libs.navigation.compose)
     implementation(libs.haze)
