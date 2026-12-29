@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -816,35 +817,58 @@ fun NightCalendar(
     }
 }
 
-/** A 7 bar balance strip for the night summary. */
+/** The lane above and below the bars of the balance strip, where the chosen night writes its value. */
+private val BalanceLabelLane = 16.dp
+
+/**
+ * A 7 bar balance strip for the night summary. The last day is the chosen one: its weekday is bold in
+ * ink and its bar writes its value in whole minutes. A line under the bars gives the scale.
+ */
 @Composable
 fun BalanceWeekStrip(week: List<Pair<LocalDate, Float?>>, modifier: Modifier = Modifier) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
-    val extent = max(week.mapNotNull { it.second }.maxOfOrNull { abs(it) } ?: 1f, 1f)
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.WeekGap)) {
-        week.forEach { (date, value) ->
-            val words = "${StoryFormat.monthDay(date)}, balance ${value?.let { StoryFormat.minutes(it) } ?: "no reading"}"
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = words }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Canvas(Modifier.fillMaxWidth().height(OuraLabChart.MiniHeight).clearAndSetSemantics { }) {
-                    val mid = size.height / 2f
-                    val w = size.width * 0.5f
-                    if (value == null) {
-                        drawLine(palette.sand, Offset(center.x - w / 2f, mid), Offset(center.x + w / 2f, mid), OuraLabStroke.DataPrimary.toPx(), StrokeCap.Round)
-                    } else {
-                        val h = abs(value) / extent * (size.height / 2f)
-                        drawRoundRect(
-                            if (value >= 0f) palette.recover else palette.push,
-                            Offset(center.x - w / 2f, if (value >= 0f) mid - h else mid),
-                            Size(w, max(h, 1f)),
-                            CornerRadius(OuraLabRadius.Xs.toPx() / 2f),
-                        )
+    val measurer = rememberTextMeasurer()
+    val extent = balanceExtent(week.map { it.second })
+    val chosen = week.lastOrNull()?.first
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OuraLabSpace.Xs)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.WeekGap)) {
+            week.forEach { (date, value) ->
+                val isChosen = date == chosen
+                val words = "${StoryFormat.monthDay(date)}, balance ${value?.let { StoryFormat.minutes(it) } ?: "no reading"}"
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = words }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Canvas(Modifier.fillMaxWidth().height(OuraLabChart.MiniHeight + BalanceLabelLane * 2).clearAndSetSemantics { }) {
+                        val lane = BalanceLabelLane.toPx()
+                        val half = (size.height - lane * 2f) / 2f
+                        val mid = lane + half
+                        val w = size.width * 0.5f
+                        if (value == null) {
+                            drawLine(palette.sand, Offset(center.x - w / 2f, mid), Offset(center.x + w / 2f, mid), OuraLabStroke.DataPrimary.toPx(), StrokeCap.Round)
+                        } else {
+                            val h = abs(value) / extent * half
+                            val top = if (value >= 0f) mid - h else mid
+                            drawRoundRect(
+                                if (value >= 0f) palette.recover else palette.push,
+                                Offset(center.x - w / 2f, top),
+                                Size(w, max(h, 1f)),
+                                CornerRadius(OuraLabRadius.Xs.toPx() / 2f),
+                            )
+                            if (isChosen) {
+                                val label = measurer.label(StoryFormat.balanceBarLabel(value), type.micro.copy(color = palette.ink, fontWeight = FontWeight.Bold))
+                                val y = if (value >= 0f) top - label.size.height - 2.dp.toPx() else top + max(h, 1f) + 2.dp.toPx()
+                                drawText(label, topLeft = Offset((center.x - label.size.width / 2f).coerceIn(0f, max(0f, size.width - label.size.width)), y))
+                            }
+                        }
+                        drawLine(palette.ink3, Offset(0f, mid), Offset(size.width, mid), OuraLabStroke.Hairline.toPx())
                     }
-                    drawLine(palette.ink3, Offset(0f, mid), Offset(size.width, mid), OuraLabStroke.Hairline.toPx())
+                    BasicText(
+                        StoryFormat.dayShort(date),
+                        style = type.micro.copy(color = if (isChosen) palette.ink else palette.ink3, fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Normal),
+                    )
                 }
-                BasicText(StoryFormat.dayLetter(date), style = type.micro.copy(color = palette.ink3))
             }
         }
+        BasicText(StoryFormat.balanceScale(extent), style = type.micro.copy(color = palette.ink3), modifier = Modifier.testTag("balance-scale"))
     }
 }
 

@@ -83,4 +83,15 @@ class DaySelectionTest {
         compose.waitForIdle()
         compose.onNode(hasText("MON JUN 24", substring = true)).assertExists()
     }
+
+    @Test
+    fun theNightsStripNamesDaysWithTwoLettersAndGivesItsScale() {
+        open()
+        compose.onNodeWithTag("nav-nights").performClick()
+        compose.waitForIdle()
+        for (day in listOf("Th", "Fr", "Sa", "Su", "Mo", "Tu", "We")) {
+            compose.onNode(hasText(day) and !hasTestTag("nights-summary-kicker")).assertExists()
+        }
+        compose.onNodeWithTag("balance-scale").assertExists()
+    }
 }

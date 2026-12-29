@@ -500,6 +500,12 @@ object StoryFormat {
 
     fun minutes(value: Float): String = "${signed(value, 0)} min"
 
+    /** The value written on the chosen night's bar, in whole minutes: `+1m`, `0m`. */
+    fun balanceBarLabel(value: Float): String = "${signed(value, 0)}m"
+
+    /** What the balance strip says about its scale. */
+    fun balanceScale(extent: Float): String = "Bars scale to ${plain(extent, 0)} min each way"
+
     /** A balance axis tick: zero is bare, any other value carries its sign and unit. */
     fun balanceTick(value: Float): String = if (value == 0f) "0" else minutes(value)
 

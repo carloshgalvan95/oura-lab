@@ -335,4 +335,12 @@ class StoryModelTest {
         assertEquals("+23 min", StoryFormat.balanceTick(23f))
         assertEquals("\u2212" + "23 min", StoryFormat.balanceTick(-23f))
     }
+
+    @Test
+    fun theBalanceStripWritesWholeMinutesAndItsScale() {
+        assertEquals("+1m", StoryFormat.balanceBarLabel(1f))
+        assertEquals("0m", StoryFormat.balanceBarLabel(0f))
+        assertEquals("\u221212m", StoryFormat.balanceBarLabel(-12.4f))
+        assertEquals("Bars scale to 23 min each way", StoryFormat.balanceScale(23f))
+    }
 }
