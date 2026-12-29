@@ -159,28 +159,33 @@ private fun ScrubWell(
     selected: Int?,
     callout: String?,
     modifier: Modifier = Modifier,
+    rightMargin: Dp = OuraLabSpace.M,
+    legend: String? = null,
     chart: @Composable (Modifier) -> Unit,
 ) {
     val haze = rememberHazeState()
     Well(modifier.fillMaxWidth()) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            chart(Modifier.height(OuraLabChart.DetailHeight).hazeSource(haze))
-            if (selected != null && callout != null) {
-                GlassCallout(
-                    callout,
-                    haze,
-                    Modifier.calloutAt(selected, count, OuraLabSpace.M),
-                )
+        Column {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                chart(Modifier.height(OuraLabChart.DetailHeight).hazeSource(haze))
+                if (selected != null && callout != null) {
+                    GlassCallout(
+                        callout,
+                        haze,
+                        Modifier.calloutAt(selected, count, OuraLabSpace.M, rightMargin),
+                    )
+                }
             }
+            legend?.let { ChartLegend(it) }
         }
     }
 }
 
 /** Centers a callout over night [index] of [count], and keeps it inside the well. */
-private fun Modifier.calloutAt(index: Int, count: Int, padX: Dp): Modifier = layout { measurable, constraints ->
+private fun Modifier.calloutAt(index: Int, count: Int, padX: Dp, padRight: Dp = padX): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
     val pad = padX.toPx()
-    val plot = constraints.maxWidth - 2 * pad
+    val plot = constraints.maxWidth - pad - padRight.toPx()
     val center = pad + if (count <= 1) plot / 2f else plot * index / (count - 1)
     val x = (center - placeable.width / 2f).roundToInt().coerceIn(0, max(0, constraints.maxWidth - placeable.width))
     layout(placeable.width, placeable.height) { placeable.place(x, 0) }
@@ -281,7 +286,7 @@ private fun RecoveryDetail(
     }
     HeroBlock(hero)
     RangePills(range, onRange)
-    ScrubWell(shown.size, selected, picked?.let(::nightCallout)) { chartModifier ->
+    ScrubWell(shown.size, selected, picked?.let(::nightCallout), rightMargin = ZoneLabelMargin, legend = RecoveryLegend) { chartModifier ->
         RecoveryChart(story, range.nights, chartModifier, selected, onScrub, OuraLabChart.CalloutLane, markedDate = (focus ?: story.latest)?.date)
     }
     val share = story.zoneShare(range.nights)

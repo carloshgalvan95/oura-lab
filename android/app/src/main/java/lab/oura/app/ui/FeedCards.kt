@@ -123,7 +123,10 @@ fun RecoveryCard(
         }
         BasicText(StoryCopy.recoveryHeadline(story), style = type.titleCard.copy(color = palette.ink))
         Well {
-            RecoveryChart(story, FeedWindow, Modifier.height(OuraLabChart.RecoveryHeight), markedDate = date)
+            Column {
+                RecoveryChart(story, FeedWindow, Modifier.height(OuraLabChart.RecoveryHeight), markedDate = date)
+                ChartLegend(RecoveryLegend)
+            }
         }
         val change = story.weeklyChange?.let { "Weekly change ${StoryFormat.signed(it, 2)}" } ?: "Weekly change needs 6 nights"
         BasicText("$change ${StoryFormat.MIDDOT} n ${story.n}", style = type.caption.copy(color = palette.ink3))

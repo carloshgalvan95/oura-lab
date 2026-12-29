@@ -27,11 +27,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -42,6 +44,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.max
@@ -75,10 +78,20 @@ private class Plot(val left: Float, val top: Float, val width: Float, val height
         top + (max - value.coerceIn(min, max)) / (max - min) * height
 }
 
-private fun DrawScope.plotOf(padX: Dp, top: Dp, bottom: Dp): Plot {
+private fun DrawScope.plotOf(padX: Dp, top: Dp, bottom: Dp, right: Dp = padX): Plot {
     val left = padX.toPx()
-    return Plot(left, top.toPx(), size.width - 2 * left, size.height - top.toPx() - bottom.toPx())
+    return Plot(left, top.toPx(), size.width - left - right.toPx(), size.height - top.toPx() - bottom.toPx())
 }
+
+/** The margin right of the recovery plot. The zone words sit in it, so no curve ever runs under a word. */
+internal val ZoneLabelMargin = 56.dp
+
+private val ZoneLabelGap = 10.dp
+
+/** The dot that ends the 7-night mean curve. */
+private val CurveEndRadius = 3.5.dp
+
+const val RecoveryLegend = "Dots: nightly ${StoryFormat.MIDDOT} Line: 7-night mean"
 
 private fun TextMeasurer.label(text: String, style: TextStyle) = measure(text, style, maxLines = 1)
 
@@ -90,10 +103,10 @@ fun scrubIndex(x: Float, left: Float, right: Float, count: Int): Int {
 }
 
 /** One gesture that reads a night on tap and follows a horizontal drag. No debounce, so there is no lag. */
-private fun Modifier.scrub(count: Int, padX: Dp, onIndex: (Int) -> Unit): Modifier =
-    pointerInput(count) {
+private fun Modifier.scrub(count: Int, padX: Dp, onIndex: (Int) -> Unit, padRight: Dp = padX): Modifier =
+    pointerInput(count, padX, padRight) {
         val left = padX.toPx()
-        val right = size.width - left
+        val right = size.width - padRight.toPx()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             onIndex(scrubIndex(down.position.x, left, right, count))
@@ -140,8 +153,10 @@ private fun DrawScope.drawDateAxis(
 }
 
 /**
- * The recovery chart: the hold band, raw nights as stones, a 7-night monotone spline in moss, and
- * today as a dot. [window] is the number of nights shown. A tap or drag reads one night.
+ * The recovery chart: the hold band, raw nights as dots, a 7-night monotone spline in moss that ends
+ * in a dot, and the marked night as a double ring joined to the curve by a dashed guide. The three
+ * zone words sit in a reserved right margin. [window] is the number of nights shown, and a tap or drag
+ * reads one night. With no [markedDate] the latest night is marked.
  */
 @Composable
 fun RecoveryChart(
@@ -160,14 +175,14 @@ fun RecoveryChart(
     val smooth = story.smooth.takeLast(window)
     val marked = story.nightOn(markedDate)
     val description = recoveryDescription(story, marked)
-    val scrubModifier = if (onScrub == null) Modifier else Modifier.scrub(shown.size, OuraLabSpace.M, onScrub)
+    val scrubModifier = if (onScrub == null) Modifier else Modifier.scrub(shown.size, OuraLabSpace.M, onScrub, ZoneLabelMargin)
     Canvas(
         modifier
             .fillMaxWidth()
             .then(scrubModifier)
             .semantics { contentDescription = description },
     ) {
-        val plot = plotOf(OuraLabSpace.M, OuraLabSpace.M + topLane, OuraLabSpace.S2xl)
+        val plot = plotOf(OuraLabSpace.M, OuraLabSpace.M + topLane, OuraLabSpace.S2xl, ZoneLabelMargin)
         val (min, max) = recoveryDomain(shown.map { it.index } + smooth)
         val bandTop = plot.y(story.holdHigh, min, max)
         val bandBottom = plot.y(story.holdLow, min, max)
@@ -175,8 +190,7 @@ fun RecoveryChart(
         if (story.early) drawHatch(Offset(plot.left, plot.top), Size(plot.width, plot.height), palette.earlyHatch)
         val zeroY = plot.y(0f, min, max)
         drawLine(palette.hairline, Offset(plot.left, zeroY), Offset(plot.right, zeroY), OuraLabStroke.Hairline.toPx())
-        drawAxisLabel(measurer, "hold", type.micro.copy(color = palette.ink3), plot.right - OuraLabSpace.S.toPx(), bandTop + OuraLabSpace.Xs.toPx(), 1f, plot)
-        drawAxisLabel(measurer, "0", type.micro.copy(color = palette.ink3), plot.left, zeroY - OuraLabSpace.L.toPx(), 0f, plot)
+        drawZoneLabels(measurer, type.micro.copy(color = palette.ink3), plot, min, max, story.holdLow, story.holdHigh)
 
         shown.forEachIndexed { i, night ->
             val value = night.index ?: return@forEachIndexed
@@ -195,15 +209,51 @@ fun RecoveryChart(
             monotoneSpline(xs, ys).forEachIndexed { k, (px, py) -> if (k == 0) path.moveTo(px, py) else path.lineTo(px, py) }
             drawPath(path, palette.moss, style = Stroke(OuraLabStroke.Hero.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
-        val todayIndex = shown.indexOfLast { it.date == marked?.date && it.index != null }
-        if (todayIndex >= 0) {
-            val center = Offset(plot.x(todayIndex, shown.size), plot.y(shown[todayIndex].index ?: 0f, min, max))
-            drawCircle(palette.well, OuraLabChart.TodayRadius.toPx() + OuraLabStroke.TodayHalo.toPx(), center)
-            drawCircle(palette.ink, OuraLabChart.TodayRadius.toPx(), center)
+        if (xs.isNotEmpty()) drawCircle(palette.moss, CurveEndRadius.toPx(), Offset(xs.last(), ys.last()))
+        val markedIndex = shown.indexOfLast { it.date == marked?.date && it.index != null }
+        if (markedIndex >= 0) {
+            val x = plot.x(markedIndex, shown.size)
+            val dot = Offset(x, plot.y(shown[markedIndex].index ?: 0f, min, max))
+            smooth.getOrNull(markedIndex)?.let { mean -> drawGuide(dot, Offset(x, plot.y(mean, min, max)), palette.ink3) }
+            val zone = shown[markedIndex].zone
+            drawMarked(dot, zone?.let { zoneColor(it, palette) } ?: palette.ink, palette)
         }
         selected?.let { drawSelection(plot, it, shown.size, shown.getOrNull(it)?.index?.let { v -> plot.y(v, min, max) }, palette) }
         drawDateAxis(measurer, shown.map { it.date }, type.micro.copy(color = palette.ink3), plot, "Today")
     }
+}
+
+/** recover above the hold band, hold in its middle, push below it, each centered in its own span. */
+private fun DrawScope.drawZoneLabels(
+    measurer: TextMeasurer,
+    style: TextStyle,
+    plot: Plot,
+    min: Float,
+    max: Float,
+    low: Float,
+    high: Float,
+) {
+    val gap = ZoneLabelGap.toPx()
+    listOf(Triple("recover", max, high), Triple("hold", high, low), Triple("push", low, min)).forEach { (word, upper, lower) ->
+        val layout = measurer.label(word, style)
+        val centerY = (plot.y(upper, min, max) + plot.y(lower, min, max)) / 2f
+        val x = (plot.right + gap).coerceAtMost(size.width - layout.size.width - gap / 2f)
+        drawText(layout, topLeft = Offset(x, centerY - layout.size.height / 2f))
+    }
+}
+
+/** A dashed vertical guide from a night to the 7-night mean at the same position. */
+private fun DrawScope.drawGuide(from: Offset, to: Offset, color: Color) {
+    val dash = PathEffect.dashPathEffect(floatArrayOf(OuraLabStroke.RefDashOn.toPx(), OuraLabStroke.RefDashOff.toPx()))
+    drawLine(color, from, to, OuraLabStroke.Hairline.toPx(), pathEffect = dash)
+}
+
+/** The marked night: a well halo, a ring and a center in the color of its zone. */
+private fun DrawScope.drawMarked(center: Offset, color: Color, palette: OuraLabPalette) {
+    val radius = OuraLabChart.TodayRadius.toPx()
+    drawCircle(palette.well, radius + OuraLabStroke.TodayHalo.toPx() * 1.75f, center)
+    drawCircle(color, radius, center, style = Stroke(OuraLabStroke.DataSecondary.toPx()))
+    drawCircle(color, radius * 0.55f, center)
 }
 
 private fun DrawScope.drawSelection(plot: Plot, index: Int, count: Int, y: Float?, palette: OuraLabPalette) {
@@ -356,6 +406,19 @@ fun BalanceChart(
         drawLine(palette.ink3, Offset(plot.left, mid), Offset(plot.right, mid), OuraLabStroke.Hairline.toPx())
         if (detail) drawDateAxis(measurer, dates, type.micro.copy(color = palette.ink3), plot, "Latest")
     }
+}
+
+/** One line of key under a chart, inside its well. */
+@Composable
+fun ChartLegend(text: String, modifier: Modifier = Modifier) {
+    BasicText(
+        text,
+        style = LocalOuraType.current.micro.copy(color = LocalOuraPalette.current.ink3),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = OuraLabSpace.M, end = OuraLabSpace.M, bottom = OuraLabSpace.S)
+            .testTag("chart-legend"),
+    )
 }
 
 /** The forest of associations: one row per habit on a scale from -1 to +1. */
