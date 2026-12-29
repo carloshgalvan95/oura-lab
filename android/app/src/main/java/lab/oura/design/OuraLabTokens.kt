@@ -321,6 +321,12 @@ object OuraLabChart {
     val SkeletonLine = 12.dp
     val BannerMin = 72.dp
     val CalloutLane = 32.dp
+    val AxisMargin = 56.dp
+    val AxisGap = 10.dp
+    val CurveEndRadius = 3.5.dp
+    val BalanceLabelLane = 16.dp
+    val RefreshSpinner = 24.dp
+    val AccountColumnMax = 560.dp
 }
 
 /** The warm card shadow: blur and vertical offset per theme. The card also keeps its hairline border. */

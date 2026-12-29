@@ -2175,6 +2175,48 @@
         "value": 32,
         "unit": "px"
       }
+    },
+    "axis-margin": {
+      "$type": "dimension",
+      "$value": {
+        "value": 56,
+        "unit": "px"
+      }
+    },
+    "axis-gap": {
+      "$type": "dimension",
+      "$value": {
+        "value": 10,
+        "unit": "px"
+      }
+    },
+    "curve-end-radius": {
+      "$type": "dimension",
+      "$value": {
+        "value": 3.5,
+        "unit": "px"
+      }
+    },
+    "balance-label-lane": {
+      "$type": "dimension",
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      }
+    },
+    "refresh-spinner": {
+      "$type": "dimension",
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      }
+    },
+    "account-column-max": {
+      "$type": "dimension",
+      "$value": {
+        "value": 560,
+        "unit": "px"
+      }
     }
   },
   "elevation": {

@@ -64,7 +64,9 @@ STONE = {"recover-radius": 4, "hold-radius": 3, "push-rx": 5.5, "push-ry": 2.8}
 # Chart sizes that are not a space step. Plots are fluid in width, fixed in height.
 CHART = {"recovery-height": 160, "detail-height": 232, "mini-height": 64, "forest-row": 44, "lag-row": 48,
          "zone-bar": 14, "week-stone-box": 36, "raw-point-radius": 2.5, "today-radius": 5, "forest-dot-radius": 4.5,
-         "stat-icon": 20, "skeleton-line": 12, "banner-min": 72, "callout-lane": 32}
+         "stat-icon": 20, "skeleton-line": 12, "banner-min": 72, "callout-lane": 32, "axis-margin": 56,
+         "axis-gap": 10, "curve-end-radius": 3.5, "balance-label-lane": 16, "refresh-spinner": 24,
+         "account-column-max": 560}
 
 # ---------------- chart strokes ----------------
 STROKE = {"hairline": 1, "data-secondary": 1.5, "sparkline": 1.5, "data-primary": 2, "hero": 2.5,
