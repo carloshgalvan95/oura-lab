@@ -162,11 +162,12 @@ data class StoryFeed(
     val balance: BalanceStory?,
     val associations: AssociationsStory?,
     val lags: LagsStory?,
+    val sleep: SleepStory?,
     val generatedAt: Instant?,
     val stale: Boolean,
     val quiet: Boolean,
 ) {
-    val isEmpty: Boolean get() = recovery == null && weight == null && balance == null
+    val isEmpty: Boolean get() = recovery == null && weight == null && balance == null && sleep == null
 }
 
 /** The sentence every observational card carries. */
@@ -196,6 +197,7 @@ object StoryBuilder {
             balance = balanceBlock?.let(::balance),
             associations = forest?.let(::associations),
             lags = lagMap?.let(::lags),
+            sleep = sleepStory(snapshot.domains.sleep),
             generatedAt = snapshot.generatedAt?.let(::parseInstant),
             stale = snapshot.stale,
             quiet = snapshot.meta.quiet,
@@ -549,6 +551,10 @@ object StoryFormat {
 
     fun dayWord(date: LocalDate): String =
         date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US)
+
+    /** A wall clock time as `22:45`. */
+    fun clock(time: java.time.LocalTime): String =
+        "%02d:%02d".format(Locale.US, time.hour, time.minute)
 
     fun twoDigits(day: Int): String = "%02d".format(Locale.US, day)
 
