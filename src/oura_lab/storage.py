@@ -138,6 +138,28 @@ def require_columns(
             raise SchemaError(f"table {table} is missing column {name}")
 
 
+def optional_columns(
+    connection: duckdb.DuckDBPyConnection,
+    table: str,
+    columns: Sequence[str],
+) -> tuple[str, ...]:
+    """Return the members of ``columns`` that ``table`` has, in the given order.
+
+    Unlike ``require_columns`` this never raises: a missing table or column
+    is simply absent from the result.
+
+    Args:
+        connection: An open DuckDB connection.
+        table: The table to inspect.
+        columns: Column names that may or may not exist.
+
+    Returns:
+        The names that exist.
+    """
+    found = _existing_columns(connection, table)
+    return tuple(name for name in columns if name.lower() in found)
+
+
 def upsert(
     connection: duckdb.DuckDBPyConnection,
     endpoint: Endpoint,

@@ -278,6 +278,131 @@ def test_weight_is_drawn_only_when_the_warehouse_has_it(make_warehouse: Maker) -
     assert "weight" not in _blocks(_build(plain, plain_now))
 
 
+def _stored_night(path: Path, index: int) -> dict[str, Any]:
+    connection = connect(path)
+    try:
+        cursor = connection.execute(
+            "SELECT total_sleep_duration, latency, deep_sleep_duration, rem_sleep_duration,"
+            " light_sleep_duration, awake_time, efficiency, sleep_phase_5_min, bedtime_start,"
+            " bedtime_end FROM sleep WHERE id = ?",
+            [f"s{index}"],
+        )
+        names = [column[0] for column in cursor.description]
+        return dict(zip(names, cursor.fetchone() or (), strict=True))
+    finally:
+        connection.close()
+
+
+def test_the_sleep_domain_carries_the_stored_facts(rich: tuple[Path, float, Snapshot]) -> None:
+    """Each hub value is the warehouse value in the hub unit, not a derived score."""
+    path, _now, document = rich
+    sleep = document["domains"]["sleep"]
+    assert sleep["id"] == "sleep"
+    assert sleep["n"] == 60 and sleep["early"] is False
+    assert sleep["caption"] == "n 60 nights in this window."
+    assert len(sleep["days"]) == 60
+    first = _stored_night(path, 0)
+    assert sleep["days"][0] == FIRST_NIGHT.isoformat()
+    assert sleep["total_sleep_min"][0] == round(first["total_sleep_duration"] / 60, 1)
+    assert sleep["latency_min"][0] == round(first["latency"] / 60, 1)
+    assert sleep["deep_min"][0] == round(first["deep_sleep_duration"] / 60, 1)
+    assert sleep["rem_min"][0] == round(first["rem_sleep_duration"] / 60, 1)
+    assert sleep["light_min"][0] == round(first["light_sleep_duration"] / 60, 1)
+    assert sleep["awake_min"][0] == round(first["awake_time"] / 60, 1)
+    assert sleep["efficiency_pct"][0] == float(first["efficiency"])
+    assert sleep["bedtime_start"][0] == first["bedtime_start"][:16] + "+00:00"
+    assert sleep["bedtime_end"][0] == first["bedtime_end"][:16] + "+00:00"
+    for key, value in sleep.items():
+        if isinstance(value, list):
+            assert len(value) == 60, key
+
+
+def test_naps_are_counted_per_night(rich: tuple[Path, float, Snapshot]) -> None:
+    """The synthetic warehouse has a 40 minute nap every third night and none otherwise."""
+    sleep = rich[2]["domains"]["sleep"]
+    assert sleep["nap_count"][:4] == [1, 0, 0, 1]
+    assert sleep["nap_min"][:4] == [40.0, 0.0, 0.0, 40.0]
+
+
+def test_the_hypnogram_is_the_stored_phase_string_for_28_nights(
+    rich: tuple[Path, float, Snapshot],
+) -> None:
+    """Codes 1 to 4 pass through unchanged for the latest 28 nights and are null before."""
+    path, _now, document = rich
+    sleep = document["domains"]["sleep"]
+    assert sleep["hypnogram_step_min"] == 5
+    hypnogram = sleep["hypnogram"]
+    assert hypnogram[:32] == [None] * 32
+    assert all(isinstance(item, str) for item in hypnogram[32:])
+    assert hypnogram[-1] == _stored_night(path, 59)["sleep_phase_5_min"]
+    assert set("".join(hypnogram[32:])) <= set("1234")
+
+
+def test_the_sleep_window_is_oura_reported_minutes_from_midnight(
+    rich: tuple[Path, float, Snapshot],
+) -> None:
+    """Offsets in seconds become minutes, and a day without a window stays null."""
+    path, _now, document = rich
+    sleep = document["domains"]["sleep"]
+    connection = connect(path)
+    raw = connection.execute("SELECT optimal_bedtime FROM sleep_time WHERE id = 'o0'").fetchone()
+    missing = connection.execute("SELECT count(*) FROM sleep_time WHERE id = 'o7'").fetchone()
+    connection.close()
+    assert raw is not None and missing == (0,)
+    window = json.loads(raw[0])
+    assert sleep["oura_window_start_min"][0] == round(window["start_offset"] / 60)
+    assert sleep["oura_window_end_min"][0] == round(window["end_offset"] / 60)
+    assert sleep["oura_window_start_min"][7] is None
+    assert sleep["oura_window_end_min"][7] is None
+
+
+def test_the_sleep_domain_is_capped_and_inside_the_size_budget(
+    long_history: tuple[Path, float],
+) -> None:
+    """At most 90 nights, a hypnogram only for 28, and the whole snapshot stays under 150 KB."""
+    path, now = long_history
+    document = _build(path, now)
+    _assert_contract(document)
+    sleep = document["domains"]["sleep"]
+    assert sleep["n"] == 90
+    assert sleep["days"][-1] == (FIRST_NIGHT + timedelta(days=MAX_WINDOW_NIGHTS + 9)).isoformat()
+    assert sum(item is not None for item in sleep["hypnogram"]) == 28
+    assert len(json.dumps(document).encode()) < 150_000
+
+
+def test_a_sleep_domain_without_the_optional_facts_stays_valid(make_warehouse: Maker) -> None:
+    """No efficiency, phase string, or window: those keys are absent, nothing becomes zero."""
+    path, now = make_warehouse(20, with_hub=False)
+    document = _build(path, now)
+    _assert_contract(document)
+    sleep = document["domains"]["sleep"]
+    assert sleep["early"] is False and sleep["n"] == 20
+    for key in ("efficiency_pct", "oura_window_start_min", "oura_window_end_min", "hypnogram"):
+        assert key not in sleep
+    assert all(value is not None for value in sleep["total_sleep_min"])
+
+
+def test_a_phase_string_with_unknown_codes_is_dropped(make_warehouse: Maker) -> None:
+    """Only codes 1 to 4 are a hypnogram. Anything else is missing, not repaired."""
+    path, now = make_warehouse(12)
+    connection = connect(path)
+    connection.execute("UPDATE sleep SET sleep_phase_5_min = '12x4' WHERE id = 's11'")
+    connection.close()
+    document = _build(path, now)
+    _assert_contract(document)
+    sleep = document["domains"]["sleep"]
+    assert sleep["early"] is True
+    assert sleep["caption"] == "n 12 nights in this window. Early signal."
+    assert sleep["hypnogram"][-1] is None
+    assert sleep["hypnogram"][-2] is not None
+
+
+def test_no_nights_give_no_domain(make_warehouse: Maker) -> None:
+    """An empty warehouse has no hub data to carry."""
+    path, now = make_warehouse(0)
+    assert "domains" not in _build(path, now)
+
+
 def test_habit_tags_are_never_read(make_warehouse: Maker) -> None:
     """Tag codes, names, and comments cannot reach a snapshot."""
     path, now = make_warehouse(30)

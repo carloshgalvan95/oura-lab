@@ -17,7 +17,7 @@ import duckdb
 
 from oura_lab.brief.config import AnalyticsConfig, load_json_value
 from oura_lab.config import ConfigError
-from oura_lab.storage import require_columns
+from oura_lab.storage import optional_columns, require_columns
 
 _SLEEP_COLUMNS = (
     "id",
@@ -34,6 +34,7 @@ _SLEEP_COLUMNS = (
     "light_sleep_duration",
     "awake_time",
 )
+_SLEEP_OPTIONAL_COLUMNS = ("efficiency", "sleep_phase_5_min")
 _READINESS_COLUMNS = ("id", "day", "score", "temperature_deviation")
 _ACTIVITY_COLUMNS = (
     "id",
@@ -106,6 +107,8 @@ class DayRow:
     valid: bool
     complete: bool
     corrected: bool
+    efficiency_pct: float | None = None
+    phase_5_min: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -166,12 +169,13 @@ def load_frame(
         ConfigError: When the correction file is set but unusable.
     """
     require_columns(connection, "sleep", _SLEEP_COLUMNS)
+    sleep_columns = _SLEEP_COLUMNS + optional_columns(connection, "sleep", _SLEEP_OPTIONAL_COLUMNS)
     require_columns(connection, "daily_readiness", _READINESS_COLUMNS)
     require_columns(connection, "daily_activity", _ACTIVITY_COLUMNS)
     require_columns(connection, "daily_stress", _STRESS_COLUMNS)
     require_columns(connection, "ring_configuration", _RING_COLUMNS)
     return build_frame(
-        sleep=_fetch(connection, "sleep", _SLEEP_COLUMNS),
+        sleep=_fetch(connection, "sleep", sleep_columns),
         readiness=_fetch(connection, "daily_readiness", _READINESS_COLUMNS),
         activity=_fetch(connection, "daily_activity", _ACTIVITY_COLUMNS),
         stress=_fetch(connection, "daily_stress", _STRESS_COLUMNS),
@@ -271,6 +275,8 @@ class _Night:
     rem_h: float | None
     light_h: float | None
     awake_h: float | None
+    efficiency: float | None
+    phase_5_min: str | None
 
 
 def _nights(
@@ -297,6 +303,8 @@ def _nights(
             rem_h=_hours(row.get("rem_sleep_duration"), "rem_sleep_duration"),
             light_h=_hours(row.get("light_sleep_duration"), "light_sleep_duration"),
             awake_h=_hours(row.get("awake_time"), "awake_time"),
+            efficiency=_optional_float(row.get("efficiency"), "efficiency"),
+            phase_5_min=_phase_string(row.get("sleep_phase_5_min")),
         )
     return best
 
@@ -434,6 +442,8 @@ def _finalize(
         valid=valid,
         complete=complete,
         corrected=corrected,
+        efficiency_pct=None if night is None else night.efficiency,
+        phase_5_min=None if night is None else night.phase_5_min,
     )
 
 
@@ -571,6 +581,13 @@ def _optional_float(value: object, column: str) -> float | None:
     if not math.isfinite(number):
         raise BriefError(f"column {column} has an invalid type")
     return number
+
+
+def _phase_string(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    return text or None
 
 
 def _optional_int(value: object, column: str) -> int | None:
