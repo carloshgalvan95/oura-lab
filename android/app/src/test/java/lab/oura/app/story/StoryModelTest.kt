@@ -140,7 +140,7 @@ class StoryModelTest {
         assertEquals(recovery.nights.count { it.index != null }, recovery.zoneShare().total)
         assertEquals(0.028f, feed.weight!!.weeklySlope!!, 1e-6f)
         assertEquals("habit-a", feed.associations!!.rows.first { it.label == "habit-a" }.label)
-        assertTrue(feed.associations!!.early)
+        assertTrue(feed.associations.early)
         assertTrue(feed.lags!!.rows.all { row -> row.stones.map { it.lag } == listOf(0, 1, 2) })
     }
 

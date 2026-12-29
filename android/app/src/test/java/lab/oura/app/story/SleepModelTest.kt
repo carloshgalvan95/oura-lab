@@ -52,7 +52,7 @@ class SleepModelTest {
         assertEquals(LocalDate.of(2024, 6, 1), first.date)
         assertEquals(375f, first.totalMin!!, 0f)
         assertEquals(ZoneOffset.ofHours(2), first.bedStart!!.offset)
-        assertEquals(LocalTime.of(22, 15), first.bedStart!!.toLocalTime())
+        assertEquals(LocalTime.of(22, 15), first.bedStart.toLocalTime())
         assertEquals(LocalTime.of(5, 5), first.bedEnd!!.toLocalTime())
         assertEquals(StageMinutes(85f, 145f, 145f, 35f), first.stages)
         assertEquals(28, story.n)
