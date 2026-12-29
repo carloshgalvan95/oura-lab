@@ -34,7 +34,7 @@ def panel(th):
     layers = (f'<figure><div class="lay">{rd(f"icons/android/ic_launcher_background_{th}.svg")}</div><figcaption>background</figcaption></figure>'
               f'<figure><div class="lay chk">{rd(f"icons/android/ic_launcher_foreground_{th}.svg")}<i class="safe"></i></div><figcaption>foreground, 66 dp safe circle</figcaption></figure>'
               f'<figure><div class="lay chk">{rd("icons/android/ic_launcher_monochrome.svg")}<i class="safe"></i></div><figcaption>monochrome</figcaption></figure>')
-    return (f'<section class="{th}" style="background:{"#D2C9B9" if th == "light" else "#0E0D0C"};color:{p["ink"]};--cap:{p["ink-2"]};--hl:{p["hairline"]};--sk:{p["sunken"]}">'
+    return (f'<section class="{th}" style="background:{"#D2C9B9" if th == "light" else "#0E0D0C"};color:{p["ink"]};--cap:{p["ink-2"]};--hl:{p["hairline"]};--sk:{p["well"]}">'
             f'<h2>{th.capitalize()} set, shown on a {th} wallpaper</h2><h3>Android adaptive, launcher masks</h3><div class="row">{row1}</div>'
             f'<h3>Layers, 108 dp canvas</h3><div class="row">{layers}</div>'
             f'<h3>PWA and iPhone home screen</h3><div class="row">{pwa}</div>'

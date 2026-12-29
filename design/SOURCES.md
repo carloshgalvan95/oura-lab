@@ -45,8 +45,9 @@ All links were opened on 2026-12-01 (UTC-6). Nothing below is quoted verbatim; t
 - Showing uncertainty in charts: https://service-manual.ons.gov.uk/data-visualisation/guidance/showing-uncertainty-in-charts
 
 ## Fonts (downloaded from the official Google Fonts repository; license allows redistribution)
-- Shippori Mincho, by FONTDASU, SIL OFL 1.1: https://github.com/google/fonts/tree/main/ofl/shipporimincho (specimen https://fonts.google.com/specimen/Shippori+Mincho)
-- Schibsted Grotesk, by Bakken & Bæck and Henrik Kongsvoll, SIL OFL 1.1: https://github.com/google/fonts/tree/main/ofl/schibstedgrotesk (specimen https://fonts.google.com/specimen/Schibsted+Grotesk)
+- Shippori Mincho (wordmark outline source only), by FONTDASU, SIL OFL 1.1: https://github.com/google/fonts/tree/main/ofl/shipporimincho (specimen https://fonts.google.com/specimen/Shippori+Mincho)
+- Fraunces, by Undercase Type, SIL OFL 1.1: https://github.com/google/fonts/tree/main/ofl/fraunces
+- DM Sans, by Colophon Foundry and Jonny Pinhorn, SIL OFL 1.1: https://github.com/google/fonts/tree/main/ofl/dmsans
 - OFL FAQ: https://openfontlicense.org/ofl-faq/
 
 ## Tools (free, open source)

@@ -1,88 +1,97 @@
 """Single source for Oura Lab tokens. Writes:
   tokens/design-tokens.json W3C Design Tokens (DTCG Format Module 2025.10)
   tokens/tokens.css         CSS custom properties for the PWA and the HTML mocks
-  tokens/OuraLabTokens.kt   Compose reference snippet (Color, Type, Motion, Shape, Space)
+  tokens/OuraLabTokens.kt   Compose tokens (Color, Palette, Type, Motion, Shape, Space), copied into the Android module
 Run: python3 tools/build_tokens.py   (after tools/palette.py)
 """
 import json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from palette import PALETTE
+from palette import ALPHA, MARK_ALPHA, PALETTE
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# ---------------- type ----------------
-# Two modular scales (Mickey's dual-ratio idea, Etesie): text ratio 1.2 (minor third), numeral ratio 1.333 (perfect fourth).
-# Base rises with the window size class: 16 compact, 17 medium, 18 expanded. Ratios never change.
-TEXT_RATIO, NUM_RATIO = 1.2, 1.333
-BASES = {"compact": 16, "medium": 17, "expanded": 18}
-BASE = 16
-# role: (scale, step, family, weight, line-height multiplier, tracking em, tnum)
+# ---------------- type (Direction 3) ----------------
+# Fraunces (titles) and DM Sans (everything else), both SIL OFL 1.1, packaged as static Latin instances.
+# Sizes are written out per size class, not derived from a ratio: (sp, line height sp) for compact, medium, expanded.
+CLASSES = ["compact", "medium", "expanded"]
+BASES = {"compact": 16, "medium": 17, "expanded": 18}  # only the PWA body size reads this
+# role: (family, weight, [(size, line) x 3], tracking em, font features, upper case)
 ROLES = {
-    "display":       ("text", 4, "serif", 500, 1.18, -0.005, False),  # 33 compact: screen title on expanded and medium
-    "title-screen":  ("text", 3, "serif", 500, 1.28, 0.0,    False),  # 28: the finding, phone and cover
-    "title-section": ("text", 2, "serif", 500, 1.32, 0.0,    False),  # 23: detail chart title
-    "title-tile":    ("text", 1, "serif", 500, 1.30, 0.0,    False),  # 19: hero tile heading
-    "body":          ("text", 0, "sans",  400, 1.50, 0.0,    False),  # 16
-    "body-strong":   ("text", 0, "sans",  600, 1.50, 0.0,    False),
-    "label":         ("text", -1, "sans", 500, 1.38, 0.01,   False),  # 13: tile labels
-    "caption":       ("text", -1, "sans", 400, 1.46, 0.005,  False),  # 13: captions on paper
-    "annotation":    ("text", -1, "sans-italic", 400, 1.38, 0.0, False),
-    "micro":         ("text", -2, "sans", 500, 1.45, 0.02,   True),   # 11: axis ticks, n, never smaller
-    "metric-m":      ("num", 1, "sans", 500, 1.15, 0.0,     True),    # 21
-    "metric-l":      ("num", 2, "sans", 500, 1.15, -0.01,   False),    # 28: 1x1 tile number
-    "metric-xl":     ("num", 3, "sans", 500, 1.12, -0.01,   False),    # 38: hero tile number
-    "metric-2xl":    ("num", 4, "sans", 500, 1.10, -0.015,  False),    # 51: detail pane number on expanded
+    "title-screen": ("serif", 600, [(28, 34), (30, 36), (32, 38)], -0.015, "pnum, lnum", False),
+    "title-card":   ("serif", 500, [(20, 25), (21, 26), (22, 28)], -0.010, "pnum, lnum", False),
+    "metric-xl":    ("sans",  700, [(32, 36), (36, 40), (38, 42)], -0.020, "pnum, lnum", False),
+    "metric-l":     ("sans",  600, [(25, 29), (26, 30), (28, 32)], -0.020, "pnum, lnum", False),
+    "body-strong":  ("sans",  600, [(14, 20), (14, 20), (15, 21)], 0.0,    None,        False),
+    "body":         ("sans",  400, [(14, 20), (14, 20), (15, 21)], 0.0,    None,        False),
+    "caption":      ("sans",  400, [(13, 18)] * 3,                 0.0,    "tnum, lnum", False),
+    "annotation":   ("sans-italic", 400, [(12, 17)] * 3,           0.0,    None,        False),
+    "kicker":       ("sans",  700, [(11, 14)] * 3,                 0.060,  "tnum, lnum", True),
+    "micro":        ("sans",  500, [(11, 15)] * 3,                 0.010,  "tnum, lnum", False),
 }
 FAMILIES = {
-    "serif": ["Shippori Mincho", "Noto Serif", "serif"],
-    "sans": ["Schibsted Grotesk", "Roboto", "Helvetica Neue", "sans-serif"],
-    "sans-italic": ["Schibsted Grotesk", "Roboto", "Helvetica Neue", "sans-serif"],
+    "serif": ["Fraunces", "Noto Serif", "serif"],
+    "sans": ["DM Sans", "Roboto", "sans-serif"],
+    "sans-italic": ["DM Sans", "Roboto", "sans-serif"],
 }
 
-def role_size(role, base=BASE):
-    sc, st, *_ = ROLES[role]
-    return round(base * (TEXT_RATIO if sc == "text" else NUM_RATIO) ** st)
+def role_size(role, cls="compact"):
+    return ROLES[role][2][CLASSES.index(cls)][0]
 
-def role_lh(role, base=BASE):
-    sz = role_size(role, base)
-    return int(math.ceil(sz * ROLES[role][4] / 2.0) * 2)  # round up to the 2dp half-grid
+def role_lh(role, cls="compact"):
+    return ROLES[role][2][CLASSES.index(cls)][1]
 
 # ---------------- space, radius, layout ----------------
 SPACE = {"0": 0, "2xs": 2, "xs": 4, "s": 8, "m": 12, "l": 16, "xl": 20, "2xl": 24, "3xl": 32, "4xl": 48, "5xl": 64}
-LAYOUT = {"gutter": 16, "tile-padding": 20, "section-gap": 48, "title-gap": 24, "screen-top-ma": 48,
-          "crease-ma": 48, "nav-height": 56, "nav-clearance": 96, "rail-width": 88}
+# Fluid margins: 18 on a phone, 20 on the Fold8 cover, 24 from the medium class up.
+LAYOUT = {"gutter": 16, "margin-compact": 18, "margin-cover": 20, "margin-medium": 24, "margin-expanded": 24,
+          "card-padding": 18, "card-gap": 14, "week-gap": 6, "crease-ma": 48, "nav-height": 76,
+          "nav-clearance": 96, "rail-width": 80, "touch-target": 48}
 PLOT_ASPECT = {"compact": 1.8, "medium": 2.2, "expanded": 2.0}
-SIZE = {"column-min": 10}
-RADIUS = {"none": 0, "xs": 4, "inner": 8, "m": 12, "tile": 28, "sheet": 28, "full": 999}
-# Window size classes (Android, Verified): width compact < 600, medium 600..839, expanded 840..1199
+SIZE = {"column-min": 10, "nav-icon": 24, "stone-slot": 36}
+RADIUS = {"none": 0, "xs": 4, "inner": 8, "cell": 12, "well": 16, "banner": 20, "mini": 22, "story": 24, "full": 999}
+# Window size classes (Android): width compact < 600, medium 600..839, expanded 840..1199.
+# The Fold8 cover (450..599) is compact with a 20 dp margin.
 SIZE_CLASSES = {
-    "compact":  {"min": 0,   "max": 599,  "columns": 2, "margin": 20, "gutter": 16, "type-base": 16,
-                 "targets": "phones 360 to 430 dp, Fold8 cover 475 x 751 dp"},
-    "medium":   {"min": 600, "max": 839,  "columns": 4, "margin": 24, "gutter": 16, "type-base": 17,
+    "compact":  {"min": 0,   "max": 599,  "columns": 1, "margin": 18, "gutter": 16, "type-base": 16,
+                 "targets": "phones 360 to 430 dp, Fold8 cover 475 x 751 dp (margin 20 from 450 dp)"},
+    "medium":   {"min": 600, "max": 839,  "columns": 2, "margin": 24, "gutter": 16, "type-base": 17,
                  "targets": "Fold8 inner portrait 704 x 933 dp (hinge horizontal at y 466)"},
-    "expanded": {"min": 840, "max": 1199, "columns": 4, "margin": 24, "gutter": 16, "type-base": 18,
-                 "targets": "Fold8 inner landscape 933 x 704 dp (hinge vertical at x 466), two panes of 2 columns"},
+    "expanded": {"min": 840, "max": 1199, "columns": 2, "margin": 24, "gutter": 16, "type-base": 18,
+                 "targets": "Fold8 inner landscape 933 x 704 dp (hinge vertical at x 466), rail plus list and detail"},
 }
+# Marks of the story feed. The three stones are the zone code: a recover circle, a hold dot and a push oval.
+STONE = {"recover-radius": 4, "hold-radius": 3, "push-rx": 5.5, "push-ry": 2.8}
+# Chart sizes that are not a space step. Plots are fluid in width, fixed in height.
+CHART = {"recovery-height": 176, "detail-height": 232, "mini-height": 64, "forest-row": 44, "lag-row": 48,
+         "zone-bar": 14, "week-stone-box": 36, "raw-point-radius": 2.5, "today-radius": 5, "forest-dot-radius": 4.5,
+         "stat-icon": 20, "skeleton-line": 12, "banner-min": 72, "callout-lane": 32}
 
 # ---------------- chart strokes ----------------
 STROKE = {"hairline": 1, "data-secondary": 1.5, "sparkline": 1.5, "data-primary": 2, "hero": 2.5,
           "point": 5, "point-halo": 1.5, "today": 9, "today-halo": 2, "dash-on": 6, "dash-off": 4,
-          "ref-dash-on": 3, "ref-dash-off": 4, "hatch-gap": 4, "hatch-width": 1, "pebble": 4}
+          "ref-dash-on": 3, "ref-dash-off": 4, "hatch-gap": 5, "hatch-width": 1, "pebble": 4}
+
+# ---------------- elevation ----------------
+# A warm shadow under a story card: blur, then the vertical offset. The card also has a hairline border,
+# which is the whole separation when the platform draws no blur.
+ELEVATION = {"light": {"blur": 10, "offset-y": 2}, "dark": {"blur": 12, "offset-y": 2}}
 
 # ---------------- motion ----------------
-DURATION = {"instant": 0, "quick": 120, "out": 150, "short": 200, "sheet": 320, "mist-in": 350,
+DURATION = {"instant": 0, "quick": 120, "out": 150, "short": 200, "feed-enter": 280, "sheet": 320, "mist-in": 350,
             "rake-sweep": 360, "bloom-pane": 400, "bloom": 500, "rake-draw": 650, "ripple": 700,
-            "rake-stagger": 90, "stone-stagger": 70, "stone-pause": 100, "ripple-stagger": 60}
+            "rake-stagger": 90, "stone-stagger": 70, "stone-pause": 100, "ripple-stagger": 60,
+            "feed-stagger": 60, "skeleton-pulse": 1200}
 EASING = {
-    "sumi-out": [0.3, 0.0, 0.2, 1.0],        # mist in, content entering
-    "brush":    [0.55, 0.0, 0.25, 1.0],      # rake line draw: slow load, long glide
-    "rake":     [0.15, 0.45, 0.25, 1.0],     # rake sweep and ripple rings: quick start, long decay
-    "bloom":    [0.05, 0.7, 0.1, 1.0],       # ink bloom; equals M3 emphasized decelerate
-    "shoji":    [0.32, 0.72, 0.0, 1.0],      # glass sheet slide
+    "sumi-out": [0.3, 0.0, 0.2, 1.0],        # content entering
+    "brush":    [0.55, 0.0, 0.25, 1.0],      # long glide
+    "rake":     [0.15, 0.45, 0.25, 1.0],     # quick start, long decay
+    "bloom":    [0.05, 0.7, 0.1, 1.0],       # equals M3 emphasized decelerate
+    "shoji":    [0.32, 0.72, 0.0, 1.0],      # sheet slide
     "exit":     [0.4, 0.0, 1.0, 1.0],        # anything leaving
+    "pulse":    [0.45, 0.0, 0.55, 1.0],      # skeleton breathing, in and out
 }
-SPRING = {"stone": {"dampingRatio": 1.0, "stiffness": 240.0},   # stone placement: critically damped, no bounce
-          "reflow": {"dampingRatio": 1.0, "stiffness": 170.0}}  # fold and unfold tile reflow
+SPRING = {"stone": {"dampingRatio": 1.0, "stiffness": 240.0},   # critically damped, no bounce
+          "reflow": {"dampingRatio": 1.0, "stiffness": 170.0}}  # fold and unfold reflow
 
 def spring_curve(zeta, k, m=1.0, eps=0.002, dt=1 / 240):
     """Analytic spring from 0 to 1 (unit mass), critically damped when zeta == 1. Returns samples and settle ms."""
@@ -108,11 +117,11 @@ def css_linear(xs, n=20):
 
 SPRING_CURVES = {k: spring_curve(v["dampingRatio"], v["stiffness"]) for k, v in SPRING.items()}
 
-# ---------------- glass (floating layer only; minSdk 33, so no non-blur fallback) ----------------
+# ---------------- glass (the scrub callout only; minSdk 33, so no non-blur fallback) ----------------
 GLASS = {"light": {"tint": PALETTE["light"]["glass-tint"], "regular": 0.80, "dense": 0.90, "blur": 24,
-                   "border": ("#FFFFFF", 0.24), "highlight": ("#FFFFFF", 0.40), "scrim": ("#2B2A27", 0.36)},
+                   "border": ("#FFFFFF", 0.24), "highlight": ("#FFFFFF", 0.40)},
          "dark":  {"tint": PALETTE["dark"]["glass-tint"], "regular": 0.80, "dense": 0.90, "blur": 24,
-                   "border": ("#EAE5DC", 0.16), "highlight": ("#EAE5DC", 0.10), "scrim": ("#000000", 0.40)}}
+                   "border": (PALETTE["dark"]["ink"], 0.16), "highlight": (PALETTE["dark"]["ink"], 0.10)}}
 
 def color(hexv, alpha=None):
     h = hexv.lstrip("#")
@@ -128,49 +137,55 @@ def dim(v, unit="px"):
 def dur(v):
     return {"$type": "duration", "$value": {"value": v, "unit": "ms"}}
 
+def base_hex(theme, base):
+    return PALETTE[theme][base] if base in PALETTE[theme] else base
+
 def build_json():
-    t = {"$description": "Oura Lab design tokens, DTCG Format Module 2025.10. 1 px here equals 1 dp (Android) or 1 CSS px (PWA); type sizes are sp on Android.",
+    t = {"$description": "Oura Lab design tokens, DTCG Format Module 2025.10. Direction 3, Story feed. 1 px here equals 1 dp (Android) or 1 CSS px (PWA); type sizes are sp on Android.",
          "color": {}}
     for theme, p in PALETTE.items():
         g = {k: color(v) for k, v in p.items() if k != "glass-tint"}
+        for k, (base, alpha) in ALPHA[theme].items():
+            g[k] = color(base_hex(theme, base), alpha)
         gl = GLASS[theme]
         g["glass"] = {
             "regular": color(gl["tint"], gl["regular"]),
             "dense": color(gl["tint"], gl["dense"]),
             "border": color(gl["border"][0], gl["border"][1]),
             "highlight": color(gl["highlight"][0], gl["highlight"][1]),
-            "scrim": color(gl["scrim"][0], gl["scrim"][1]),
         }
         ref = lambda k: {"$type": "color", "$value": "{color.%s.%s}" % (theme, k)}
+        marks = MARK_ALPHA[theme]
         g["data"] = {
             "series": ref("moss"), "series-2": ref("indigo"), "series-3": ref("stone"), "series-4": ref("ochre"),
             "today": ref("ink"), "reference": ref("stone"),
-            "push": ref("moss"), "hold": ref("indigo"), "recover": ref("clay"),
-            "early-hatch": color(p["moss"], 0.55),
+            "recover": ref("moss"), "hold": ref("stone"), "push": ref("clay"),
+            "early-hatch": color(p[marks["early-hatch"][0]], marks["early-hatch"][1]),
             "early-region": color(p["ink-3"], 0.28),
-            "raw-point": color(p["ink-3"], 0.55),
-            "weekend-hatch": color(p["ink-3"], 0.6),
-            "band": color(p["moss"], 0.18), "base-band": color(p["ink"], 0.05 if theme == "light" else 0.07),
+            "raw-point": color(p[marks["raw-point"][0]], marks["raw-point"][1]),
+            "band": color(p["moss"], 0.18), "hold-band": color(p["ink"], 0.05 if theme == "light" else 0.07),
             "sleep-deep": ref("ink"), "sleep-light": ref("stone"), "sleep-rem": ref("sand"), "sleep-awake": ref("tile"),
         }
         g["brand"] = {"mark-lines": ref("ink"), "mark-stone": ref("clay")}
         t["color"][theme] = g
     t["font"] = {"family": {k: {"$type": "fontFamily", "$value": v} for k, v in FAMILIES.items() if k != "sans-italic"},
                  "weight": {"regular": {"$type": "fontWeight", "$value": 400}, "medium": {"$type": "fontWeight", "$value": 500},
-                            "semibold": {"$type": "fontWeight", "$value": 600}}}
+                            "semibold": {"$type": "fontWeight", "$value": 600}, "bold": {"$type": "fontWeight", "$value": 700}}}
     typo = {}
-    for cls, base in BASES.items():
-        typo[cls] = {"$description": f"{cls} width class, base {base}, text ratio {TEXT_RATIO}, numeral ratio {NUM_RATIO}"}
-        for role, (sc, st, fam, w, lhm, ls, tnum) in ROLES.items():
-            sz, lh = role_size(role, base), role_lh(role, base)
+    for cls in CLASSES:
+        typo[cls] = {"$description": f"{cls} width class; sizes are sp and line heights are sp"}
+        for role, (fam, w, sizes, ls, feat, upper) in ROLES.items():
+            sz, lh = role_size(role, cls), role_lh(role, cls)
             v = {"fontFamily": "{font.family.%s}" % ("serif" if fam == "serif" else "sans"),
                  "fontSize": {"value": sz, "unit": "px"}, "fontWeight": w,
                  "letterSpacing": {"value": round(ls * sz, 2), "unit": "px"}, "lineHeight": round(lh / sz, 4)}
-            ext = {"lineHeightPx": lh, "scale": sc, "step": st}
-            if tnum:
-                ext["fontFeatureSettings"] = "tnum"
+            ext = {"lineHeightPx": lh, "trackingEm": ls}
+            if feat:
+                ext["fontFeatureSettings"] = feat
             if fam == "sans-italic":
                 ext["fontStyle"] = "italic"
+            if upper:
+                ext["textTransform"] = "uppercase"
             typo[cls][role] = {"$type": "typography", "$value": v, "$extensions": {"com.ouralab.type": ext}}
     t["typography"] = typo
     t["space"] = {k: dim(v) for k, v in SPACE.items()}
@@ -183,9 +198,12 @@ def build_json():
     t["stroke"] = {k: dim(v) for k, v in STROKE.items()}
     t["stroke"]["selected"] = {"$type": "dimension", "$value": "{stroke.data-secondary}"}
     t["size"] = {k: dim(v) for k, v in SIZE.items()}
+    t["stone"] = {k: dim(v) for k, v in STONE.items()}
+    t["chart"] = {k: dim(v) for k, v in CHART.items()}
     t["layout"]["plot-aspect"] = {"detail": {k: {"$type": "number", "$value": v} for k, v in PLOT_ASPECT.items()}}
     t["elevation"] = {
-        "$description": "Matte everywhere: tiles are separated by tone and a 1dp hairline, never by shadow. Glass floats by blur, border and highlight only.",
+        "$description": "A story card floats on a warm shadow and keeps a 1dp hairline border, which is the fallback when no blur is drawn. Glass is the scrub callout only.",
+        "story-card": {th: {"blur": dim(v["blur"]), "offset-y": dim(v["offset-y"])} for th, v in ELEVATION.items()},
         "glass-blur": dim(24),
         "max-blurred-layers": {"$type": "number", "$value": 2},
     }
@@ -208,6 +226,9 @@ def build_json():
             "sheet": tr("{motion.duration.sheet}", "{motion.easing.shoji}"),
             "reduced": tr("{motion.duration.quick}", [0.0, 0.0, 1.0, 1.0]),
             "bloom-close": tr("{motion.duration.sheet}", "{motion.easing.exit}"),
+            "feed-enter": tr("{motion.duration.feed-enter}", "{motion.easing.sumi-out}"),
+            "tab-change": tr("{motion.duration.short}", "{motion.easing.sumi-out}"),
+            "skeleton-pulse": tr("{motion.duration.skeleton-pulse}", "{motion.easing.pulse}"),
         },
         "back": {"scale-min": {"$type": "number", "$value": 0.9}},
     }
@@ -220,36 +241,38 @@ def build_css():
     L = ["/* Oura Lab tokens, generated by tools/build_tokens.py. Do not edit by hand. */", ":root {"]
     def theme_vars(theme):
         p = PALETTE[theme]; gl = GLASS[theme]; out = []
+        marks = MARK_ALPHA[theme]
         for k, v in p.items():
             if k != "glass-tint":
                 out.append(f"  --ol-{k}: {v};")
+        for k, (base, alpha) in ALPHA[theme].items():
+            out.append(f"  --ol-{k}: {hexa(base_hex(theme, base), alpha)};")
         out += [f"  --ol-glass: {hexa(gl['tint'], gl['regular'])};",
                 f"  --ol-glass-dense: {hexa(gl['tint'], gl['dense'])};",
                 f"  --ol-glass-border: {hexa(gl['border'][0], gl['border'][1])};",
                 f"  --ol-glass-highlight: {hexa(gl['highlight'][0], gl['highlight'][1])};",
-                f"  --ol-scrim: {hexa(gl['scrim'][0], gl['scrim'][1])};",
                 f"  --ol-band: {hexa(p['moss'], 0.18)};",
-                f"  --ol-base-band: {hexa(p['ink'], 0.05 if theme == 'light' else 0.07)};",
+                f"  --ol-hold-band: {hexa(p['ink'], 0.05 if theme == 'light' else 0.07)};",
                 f"  --ol-early-region: {hexa(p['ink-3'], 0.28)};",
-                f"  --ol-raw-point: {hexa(p['ink-3'], 0.55)};",
-                f"  --ol-weekend-hatch: {hexa(p['ink-3'], 0.6)};",
-                f"  --ol-wash-a: {hexa(p['moss'], 0.05)};",
-                f"  --ol-wash-b: {hexa(p['clay'], 0.04)};"]
+                f"  --ol-early-hatch: {hexa(p[marks['early-hatch'][0]], marks['early-hatch'][1])};",
+                f"  --ol-raw-point: {hexa(p[marks['raw-point'][0]], marks['raw-point'][1])};",
+                f"  --ol-shadow-blur: {ELEVATION[theme]['blur']}px;",
+                f"  --ol-shadow-offset-y: {ELEVATION[theme]['offset-y']}px;"]
         return out
     L += theme_vars("light")
     q = lambda fams: ", ".join(f'"{f}"' if " " in f else f for f in fams)
     L.append(f"  --ol-font-serif: {q(FAMILIES['serif'])};")
     L.append(f"  --ol-font-sans: {q(FAMILIES['sans'])};")
-    def type_vars(base, indent="  "):
+    def type_vars(cls, indent="  "):
         out = []
-        for role, (sc, st, fam, w, lhm, ls, tnum) in ROLES.items():
+        for role, (fam, w, sizes, ls, feat, upper) in ROLES.items():
             f = "serif" if fam == "serif" else "sans"
             style = "italic " if fam == "sans-italic" else ""
-            out.append(f"{indent}--ol-type-{role}: {style}{w} {role_size(role, base)}px/{role_lh(role, base)}px var(--ol-font-{f});")
+            out.append(f"{indent}--ol-type-{role}: {style}{w} {role_size(role, cls)}px/{role_lh(role, cls)}px var(--ol-font-{f});")
         return out
-    L += type_vars(BASES["compact"])
+    L += type_vars("compact")
     for role, r in ROLES.items():
-        L.append(f"  --ol-tracking-{role}: {r[5]}em;")
+        L.append(f"  --ol-tracking-{role}: {r[3]}em;")
     for k, v in SPACE.items():
         L.append(f"  --ol-space-{k}: {v}px;")
     for k, v in LAYOUT.items():
@@ -263,6 +286,10 @@ def build_css():
     L.append("  --ol-stroke-selected: var(--ol-stroke-data-secondary);")
     for k, v in SIZE.items():
         L.append(f"  --ol-size-{k}: {v}px;")
+    for k, v in STONE.items():
+        L.append(f"  --ol-stone-{k}: {v}px;")
+    for k, v in CHART.items():
+        L.append(f"  --ol-chart-{k}: {v}px;")
     for k, v in PLOT_ASPECT.items():
         L.append(f"  --ol-plot-aspect-detail-{k}: {v};")
     L.append("  --ol-back-scale-min: 0.9;")
@@ -275,12 +302,15 @@ def build_css():
         L.append(f"  --ol-ease-spring-{k}: {css_linear(SPRING_CURVES[k][0])};")
     L.append(f"  --ol-blur-glass: {GLASS['light']['blur']}px;")
     L.append("}")
+    L.append("@media (min-width: 450px) {")
+    L.append(f"  :root {{ --ol-margin: {LAYOUT['margin-cover']}px; }}")
+    L.append("}")
     for cls in ("medium", "expanded"):
         d = SIZE_CLASSES[cls]
         L.append(f"@media (min-width: {d['min']}px) {{")
         L.append(f"  :root {{ --ol-margin: {d['margin']}px; --ol-columns: {d['columns']}; }}")
         L.append("  :root {")
-        L += type_vars(d["type-base"], "    ")
+        L += type_vars(cls, "    ")
         L.append("  }")
         L.append("}")
     L.append('[data-theme="dark"] {')
@@ -294,12 +324,42 @@ def build_css():
     L.append("@media (prefers-reduced-motion: reduce) {")
     L.append("  :root { --ol-dur-rake-sweep: 0ms; --ol-dur-rake-draw: 0ms; --ol-dur-ripple: 0ms; --ol-dur-bloom: 120ms; --ol-dur-bloom-pane: 120ms;")
     L.append("          --ol-dur-mist-in: 120ms; --ol-dur-out: 120ms; --ol-dur-sheet: 120ms; --ol-dur-spring-stone: 120ms; --ol-dur-spring-reflow: 120ms;")
-    L.append("          --ol-dur-stone-stagger: 0ms; --ol-dur-rake-stagger: 0ms; --ol-dur-ripple-stagger: 0ms; }")
+    L.append("          --ol-dur-feed-enter: 120ms; --ol-dur-short: 120ms; --ol-dur-skeleton-pulse: 0ms;")
+    L.append("          --ol-dur-stone-stagger: 0ms; --ol-dur-rake-stagger: 0ms; --ol-dur-ripple-stagger: 0ms; --ol-dur-feed-stagger: 0ms; }")
     L.append("}")
     return "\n".join(L) + "\n"
 
 def kname(k):
     return "".join(x.capitalize() for x in k.replace("-", " ").split())
+
+def kfield(k):
+    n = kname(k)
+    return n[0].lower() + n[1:]
+
+def argb(hexv, alpha):
+    return f"Color(0x{round(alpha * 255):02X}{hexv[1:].upper()})"
+
+def kotlin_colors(theme):
+    """Ordered (Kotlin name, expression) pairs for one theme. The palette data class has the same fields."""
+    p = PALETTE[theme]; gl = GLASS[theme]; marks = MARK_ALPHA[theme]
+    rows = []
+    for k, v in p.items():
+        if k != "glass-tint":
+            rows.append((kname(k), f"Color(0xFF{v[1:].upper()})"))
+    for k, (base, alpha) in ALPHA[theme].items():
+        rows.append((kname(k), argb(base_hex(theme, base), alpha)))
+    tint = f"Color(0xFF{gl['tint'][1:].upper()})"
+    rows += [("GlassRegular", f"{tint}.copy(alpha = {gl['regular']}f)"),
+             ("GlassDense", f"{tint}.copy(alpha = {gl['dense']}f)"),
+             ("GlassBorder", f"Color(0xFF{gl['border'][0][1:].upper()}).copy(alpha = {gl['border'][1]}f)"),
+             ("GlassHighlight", f"Color(0xFF{gl['highlight'][0][1:].upper()}).copy(alpha = {gl['highlight'][1]}f)"),
+             ("Band", "Moss.copy(alpha = 0.18f)"),
+             ("HoldBand", f"Ink.copy(alpha = {0.05 if theme == 'light' else 0.07}f)"),
+             ("EarlyRegion", "Ink3.copy(alpha = 0.28f)"),
+             ("RawPoint", f"{kname(marks['raw-point'][0])}.copy(alpha = {marks['raw-point'][1]}f)"),
+             ("EarlyHatch", f"{kname(marks['early-hatch'][0])}.copy(alpha = {marks['early-hatch'][1]}f)"),
+             ("Recover", "Moss"), ("Hold", "Stone"), ("Push", "Clay")]
+    return rows
 
 def build_kotlin():
     L = ["// Oura Lab tokens for Jetpack Compose (minSdk 33). Generated by tools/build_tokens.py.",
@@ -309,73 +369,77 @@ def build_kotlin():
          "import androidx.compose.animation.core.CubicBezierEasing",
          "import androidx.compose.animation.core.spring",
          "import androidx.compose.animation.core.tween",
+         "import androidx.compose.runtime.Immutable",
          "import androidx.compose.ui.graphics.Color",
          "import androidx.compose.ui.text.TextStyle",
          "import androidx.compose.ui.text.font.Font",
          "import androidx.compose.ui.text.font.FontFamily",
          "import androidx.compose.ui.text.font.FontStyle",
-         "import androidx.compose.ui.text.font.FontVariation",
          "import androidx.compose.ui.text.font.FontWeight",
          "import androidx.compose.ui.unit.Dp",
          "import androidx.compose.ui.unit.dp",
          "import androidx.compose.ui.unit.em",
-         "import androidx.compose.ui.unit.sp",
-         "import kotlin.math.pow",
-         "import kotlin.math.roundToInt", ""]
-    for theme, p in PALETTE.items():
-        gl = GLASS[theme]
+         "import androidx.compose.ui.unit.sp", ""]
+    for theme in PALETTE:
         L.append(f"object OuraLab{theme.capitalize()}Colors {{")
-        for k, v in p.items():
-            if k != "glass-tint":
-                L.append(f"    val {kname(k)} = Color(0xFF{v[1:].upper()})")
-        L.append(f"    val GlassRegular = Color(0xFF{gl['tint'][1:].upper()}).copy(alpha = {gl['regular']}f)")
-        L.append(f"    val GlassDense = Color(0xFF{gl['tint'][1:].upper()}).copy(alpha = {gl['dense']}f) // when glass carries secondary text")
-        L.append(f"    val GlassBorder = Color(0xFF{gl['border'][0][1:].upper()}).copy(alpha = {gl['border'][1]}f)")
-        L.append(f"    val GlassHighlight = Color(0xFF{gl['highlight'][0][1:].upper()}).copy(alpha = {gl['highlight'][1]}f)")
-        L.append(f"    val Scrim = Color(0xFF{gl['scrim'][0][1:].upper()}).copy(alpha = {gl['scrim'][1]}f)")
-        L.append("    val Band = Moss.copy(alpha = 0.18f)")
-        L.append(f"    val BaseBand = Ink.copy(alpha = {0.05 if theme == 'light' else 0.07}f)")
-        L.append("    val EarlyRegion = Ink3.copy(alpha = 0.28f)")
-        L.append("    val RawPoint = Ink3.copy(alpha = 0.55f)")
-        L.append("    val WeekendHatch = Ink3.copy(alpha = 0.6f)")
-        L.append("    val Push = Moss")
-        L.append("    val Hold = Indigo")
-        L.append("    val Recover = Clay")
+        for name, expr in kotlin_colors(theme):
+            L.append(f"    val {name} = {expr}")
         L.append("}")
         L.append("")
+    names = [n for n, _ in kotlin_colors("light")]
+    L.append("/** Every color role of one theme. [OuraLabPalettes] fills it from the generated color objects. */")
+    L.append("@Immutable")
+    L.append("data class OuraLabPalette(")
+    L.append("    val dark: Boolean,")
+    for n in names:
+        L.append(f"    val {n[0].lower() + n[1:]}: Color,")
+    L.append(")")
+    L.append("")
+    L.append("object OuraLabPalettes {")
+    for theme in PALETTE:
+        L.append(f"    val {theme.capitalize()} = OuraLabPalette(")
+        L.append(f"        dark = {'true' if theme == 'dark' else 'false'},")
+        for n in names:
+            L.append(f"        {n[0].lower() + n[1:]} = OuraLab{theme.capitalize()}Colors.{n},")
+        L.append("    )")
+    L.append("    fun of(dark: Boolean): OuraLabPalette = if (dark) Dark else Light")
+    L.append("}")
+    L.append("")
     L += ["object OuraLabFonts {",
           "    val Serif = FontFamily(",
-          "        Font(R.font.shippori_mincho_regular, FontWeight.Normal),",
-          "        Font(R.font.shippori_mincho_medium, FontWeight.Medium),",
-          "        Font(R.font.shippori_mincho_semibold, FontWeight.SemiBold),",
+          "        Font(R.font.fraunces_medium, FontWeight.Medium),",
+          "        Font(R.font.fraunces_semibold, FontWeight.SemiBold),",
           "    )",
           "    val Sans = FontFamily(",
-          "        Font(R.font.schibsted_grotesk, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),",
-          "        Font(R.font.schibsted_grotesk, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),",
-          "        Font(R.font.schibsted_grotesk, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),",
-          "        Font(R.font.schibsted_grotesk_italic, FontWeight.Normal, FontStyle.Italic),",
+          "        Font(R.font.dm_sans_regular, FontWeight.Normal),",
+          "        Font(R.font.dm_sans_medium, FontWeight.Medium),",
+          "        Font(R.font.dm_sans_semibold, FontWeight.SemiBold),",
+          "        Font(R.font.dm_sans_bold, FontWeight.Bold),",
+          "        Font(R.font.dm_sans_italic, FontWeight.Normal, FontStyle.Italic),",
           "    )",
           "}", "",
-          "enum class OuraLabSizeClass(val columns: Int, val margin: Dp, val typeBase: Float) {"]
-    items = [f"    {cls.upper()}({d['columns']}, {d['margin']}.dp, {d['type-base']}f)" for cls, d in SIZE_CLASSES.items()]
+          "enum class OuraLabSizeClass(val columns: Int, val margin: Dp) {"]
+    items = [f"    {cls.upper()}({d['columns']}, {d['margin']}.dp)" for cls, d in SIZE_CLASSES.items()]
     L.append(",\n".join(items) + ";")
     L += ["    companion object {",
           "        /** Width breakpoints from the Android window size classes: 600 and 840 dp. */",
           "        fun fromWidth(widthDp: Float) = when { widthDp < 600f -> COMPACT; widthDp < 840f -> MEDIUM; else -> EXPANDED }",
+          "",
+          f"        /** Fluid margin: {LAYOUT['margin-compact']} dp on a phone, {LAYOUT['margin-cover']} dp from 450 dp (Fold8 cover), {LAYOUT['margin-medium']} dp from 600 dp. */",
+          f"        fun marginFor(widthDp: Float): Dp = when {{ widthDp < 450f -> {LAYOUT['margin-compact']}.dp; widthDp < 600f -> {LAYOUT['margin-cover']}.dp; else -> {LAYOUT['margin-medium']}.dp }}",
           "    }", "}", "",
-          f"/** Dual modular scale: text ratio {TEXT_RATIO}, numerals ratio {NUM_RATIO}; base from the size class. Numbers always use tnum. */",
-          "class OuraLabType(private val base: Float) {",
-          f"    private fun t(step: Int) = (base * {TEXT_RATIO}.pow(step)).roundToInt().toFloat()",
-          f"    private fun n(step: Int) = (base * {NUM_RATIO}.pow(step)).roundToInt().toFloat()",
-          "    private fun lh(size: Float, m: Float) = (kotlin.math.ceil(size * m / 2f) * 2f)"]
-    wk = {400: "FontWeight.Normal", 500: "FontWeight.Medium", 600: "FontWeight.SemiBold"}
-    for role, (sc, st, fam, w, lhm, ls, tnum) in ROLES.items():
+          "/** The Direction 3 scale. Sizes are written per size class, not derived from a ratio. */",
+          "class OuraLabType(sizeClass: OuraLabSizeClass) {",
+          "    private val index = sizeClass.ordinal"]
+    wk = {400: "FontWeight.Normal", 500: "FontWeight.Medium", 600: "FontWeight.SemiBold", 700: "FontWeight.Bold"}
+    for role, (fam, w, sizes, ls, feat, upper) in ROLES.items():
         famk = "OuraLabFonts.Serif" if fam == "serif" else "OuraLabFonts.Sans"
-        fn = "t" if sc == "text" else "n"
-        extra = ', fontFeatureSettings = "tnum"' if tnum else ""
+        size_list = ", ".join(f"{a}f" for a, _ in sizes)
+        line_list = ", ".join(f"{b}f" for _, b in sizes)
+        extra = f', fontFeatureSettings = "{feat}"' if feat else ""
         if fam == "sans-italic":
             extra += ", fontStyle = FontStyle.Italic"
-        L.append(f"    val {kname(role)[0].lower() + kname(role)[1:]} = {fn}({st}).let {{ s -> TextStyle(fontFamily = {famk}, fontWeight = {wk[w]}, fontSize = s.sp, lineHeight = lh(s, {lhm}f).sp, letterSpacing = {ls}.em{extra}) }}")
+        L.append(f"    val {kfield(role)} = TextStyle(fontFamily = {famk}, fontWeight = {wk[w]}, fontSize = floatArrayOf({size_list})[index].sp, lineHeight = floatArrayOf({line_list})[index].sp, letterSpacing = {ls}.em{extra})")
     L += ["}", "", "object OuraLabSpace {"]
     for k, v in {**SPACE, **LAYOUT}.items():
         L.append(f"    val {('S' + kname(k)) if k[0].isdigit() else kname(k)} = {v}.dp")
@@ -389,6 +453,16 @@ def build_kotlin():
     L += ["}", "", "object OuraLabSize {"]
     for k, v in SIZE.items():
         L.append(f"    val {kname(k)} = {v}.dp")
+    L += ["}", "", "/** The zone stones: a recover circle, a hold dot and a push oval (radii in dp). */", "object OuraLabStone {"]
+    for k, v in STONE.items():
+        L.append(f"    val {kname(k)} = {v}.dp")
+    L += ["}", "", "object OuraLabChart {"]
+    for k, v in CHART.items():
+        L.append(f"    val {kname(k)} = {v}.dp")
+    L += ["}", "", "/** The warm card shadow: blur and vertical offset per theme. The card also keeps its hairline border. */", "object OuraLabElevation {"]
+    for th, v in ELEVATION.items():
+        L.append(f"    val {th.capitalize()}Blur = {v['blur']}.dp")
+        L.append(f"    val {th.capitalize()}OffsetY = {v['offset-y']}.dp")
     L += ["}", "", "object OuraLabPlotAspect {"]
     for k, v in PLOT_ASPECT.items():
         L.append(f"    const val Detail{kname(k)} = {v}f")
@@ -409,12 +483,31 @@ def build_kotlin():
           "    fun <T> sheet() = tween<T>(SheetMs, easing = Shoji)",
           "    fun <T> bloomClose() = tween<T>(SheetMs, easing = Exit)",
           "    fun <T> reduced() = tween<T>(QuickMs)",
+          "    /** A feed card arriving: fade and rise, staggered by [feedDelay]. */",
+          "    fun <T> feedEnter(index: Int) = tween<T>(FeedEnterMs, delayMillis = feedDelay(index), easing = SumiOut)",
+          "    /** Tab change and the detail screen opening. */",
+          "    fun <T> tab() = tween<T>(ShortMs, easing = SumiOut)",
+          "    fun <T> skeletonPulse() = tween<Float>(SkeletonPulseMs, easing = Pulse)",
           "    const val BackScaleMin = 0.9f",
+          "    /** Feed card order: at most four cards are staggered, the rest arrive with the fourth. */",
+          "    fun feedDelay(index: Int): Int = index.coerceIn(0, 3) * FeedStaggerMs",
           "    /** Stone placement order: hero first, then triads at 0, 70, 140 ms, a 100 ms pause, max 5 staggered tiles. */",
           "    fun stoneDelay(index: Int): Int = if (index < 3) index * StoneStaggerMs else 2 * StoneStaggerMs + StonePauseMs + (index - 2) * StoneStaggerMs",
-          "    // Compose UI 1.2+ scales these by the system animator duration scale. When",
-          "    // Settings.Global.ANIMATOR_DURATION_SCALE is 0, skip rake and ripple (draw the final frame) and use reduced().",
+          "    // Compose UI scales these by the system animator duration scale. When",
+          "    // Settings.Global.ANIMATOR_DURATION_SCALE is 0 the app uses reduced(), a 120 ms fade, and no pulse.",
           "}"]
+    return "\n".join(L) + "\n"
+
+def build_colors_xml(theme):
+    """Android color resources. The window paints these before Compose draws, so a dark phone has no light flash."""
+    p = PALETTE[theme]
+    L = ['<?xml version="1.0" encoding="utf-8"?>', "<!-- Generated by design/tools/build_tokens.py. Do not edit by hand. -->", "<resources>"]
+    for k, v in p.items():
+        if k != "glass-tint":
+            L.append(f'    <color name="oura_{k.replace("-", "_")}">{v.upper()}</color>')
+    for k, (base, alpha) in ALPHA[theme].items():
+        L.append(f'    <color name="oura_{k.replace("-", "_")}">#{round(alpha * 255):02X}{base_hex(theme, base)[1:].upper()}</color>')
+    L.append("</resources>")
     return "\n".join(L) + "\n"
 
 if __name__ == "__main__":
@@ -432,6 +525,10 @@ if __name__ == "__main__":
     os.makedirs(os.path.dirname(android_kt), exist_ok=True)
     with open(android_kt, "w") as f:
         f.write(kotlin)
+    res = os.path.join(ROOT, "..", "android", "app", "src", "main", "res")
+    for folder, theme in (("values", "light"), ("values-night", "dark")):
+        with open(os.path.join(res, folder, "colors.xml"), "w") as f:
+            f.write(build_colors_xml(theme))
     print("springs", {k: v[1] for k, v in SPRING_CURVES.items()})
-    for cls, b in BASES.items():
-        print(cls, {r: (role_size(r, b), role_lh(r, b)) for r in ROLES})
+    for cls in CLASSES:
+        print(cls, {r: (role_size(r, cls), role_lh(r, cls)) for r in ROLES})

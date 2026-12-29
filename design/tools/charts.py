@@ -250,7 +250,7 @@ def hr48(w, h, t, bpm, windows, p, rest_ref=55):
     Y = lambda v: scale(v, ymin, ymax, h - pad_b, pad_t)
     out = [svg_open(w, h, "frecuencia cardiaca, 48 horas")]
     for (a, b) in windows:
-        out.append(f'<rect x="{X(a):.1f}" y="{pad_t - 12}" width="{X(b) - X(a):.1f}" height="{h - pad_b - pad_t + 12:.1f}" fill="{p["sunken"]}" opacity="0.9"/>')
+        out.append(f'<rect x="{X(a):.1f}" y="{pad_t - 12}" width="{X(b) - X(a):.1f}" height="{h - pad_b - pad_t + 12:.1f}" fill="{p["well"]}" opacity="0.9"/>')
         out.append(text(X(a) + 6, pad_t - 2, "noche", p, size=11, fill="ink-3", tnum=False))
     out.append(f'<line x1="{pad_l}" y1="{Y(rest_ref):.1f}" x2="{w - pad_r + 6:.1f}" y2="{Y(rest_ref):.1f}" stroke="{p["stone"]}" stroke-width="1" stroke-dasharray="2 3"/>')
     out.append(text(w - pad_r + 12, Y(rest_ref) + 4, f"base {rest_ref}", p, size=11))
@@ -442,7 +442,7 @@ def lag_mark(cx, cy, rho, n, p, inner):
 def lag_well(x, y, s, c, p, hid, show_n=False):
     """A sunken well (radius.xs) holding one stone; hatched when the cell is early."""
     rad = tok("radius.xs")
-    out = [f'<rect x="{x:.1f}" y="{y:.1f}" width="{s}" height="{s}" rx="{rad}" fill="{tok_color(p, "sunken")[0]}"/>']
+    out = [f'<rect x="{x:.1f}" y="{y:.1f}" width="{s}" height="{s}" rx="{rad}" fill="{tok_color(p, "well")[0]}"/>']
     if c is None:
         return "".join(out)
     if c.get("early") and c.get("rho") is not None:  # no hatch under the n text of an empty well

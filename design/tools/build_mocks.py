@@ -143,7 +143,7 @@ body{{background:var(--ol-ground);color:var(--ol-ink);font-family:var(--ol-font-
 .nav a.on{{opacity:1;font-weight:600}}
 .nav a.on::after{{content:"";position:absolute;left:10px;right:10px;bottom:2px;height:2px;border-radius:1px;background:var(--ol-ink)}}
 .foot{{position:absolute;font:var(--ol-type-micro);letter-spacing:.02em;color:var(--ol-ink-3)}}
-.seg{{display:inline-flex;gap:4px;background:var(--ol-sunken);border-radius:999px;padding:3px}}
+.seg{{display:inline-flex;gap:4px;background:var(--ol-well);border-radius:999px;padding:3px}}
 .seg span{{font:var(--ol-type-label);padding:5px 14px;border-radius:999px;color:var(--ol-ink-2)}}
 .seg span.on{{background:var(--ol-tile);color:var(--ol-ink);font-weight:600}}
 .tip{{position:absolute;border-radius:16px;padding:8px 12px;font:var(--ol-type-micro);font-feature-settings:"tnum";color:var(--ol-ink-2);white-space:nowrap}}
@@ -338,7 +338,7 @@ def sheet(theme, keys, name, title, sub, W, H, crease=True):
         label = lab + " (rejected)" if k in REJECTED else lab
         figs.append(f'<figure><div class="frame" style="width:{cw}px;height:{ch}px"><img src="{rel}/{k}_{theme}.png" style="width:{cw}px;height:{ch}px">{line}</div><figcaption>{label}<span>{w} x {h} dp</span></figcaption></figure>')
     html = f"""<!doctype html><html><head><meta charset="utf-8"><style>{font_css("../fonts")}
-body{{margin:0;background:{pp['sunken']};font-family:"Schibsted Grotesk";color:{pp['ink']}}}
+body{{margin:0;background:{pp['well']};font-family:"Schibsted Grotesk";color:{pp['ink']}}}
 .wrap{{padding:40px 48px 28px}} h1{{font-family:"Shippori Mincho";font-weight:500;font-size:28px;margin:0 0 4px}}
 .sub{{font-size:13px;color:{pp['ink-2']};margin:0 0 24px;max-width:1100px}}
 .row{{display:flex;gap:36px;flex-wrap:wrap;align-items:flex-start}} figure{{margin:0}}

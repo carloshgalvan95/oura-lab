@@ -1,8 +1,10 @@
 # Oura Lab brand package
 
-The brand identity and design system for Oura Lab: a chart-only, read-only app for Oura ring data. It ships as native Android (Jetpack Compose, Canvas charts, minSdk 33) first and as an iPhone PWA second. The target device is the Galaxy Z Fold8 (cover and inner screen), plus conventional phones.
+The brand identity and design system for Oura Lab, in its Direction 3 form (Story feed): a chart-only, read-only app for Oura ring data. It ships as native Android (Jetpack Compose, Canvas charts, minSdk 33) first and as an iPhone PWA second. The target device is the Galaxy Z Fold8 (cover and inner screen), plus conventional phones.
 
 Every chart, number and mock in this folder uses **synthetic data** generated from a fixed seed in `tools/synthetic.py`. No real health data is used anywhere.
+
+The mocks, chart sheets, layout sheet and motion demo come from the earlier Washi tray direction. They are kept as a record, are marked superseded in `DESIGN.md`, and are not regenerated. The palette, tokens, type specimen, fonts and Android color resources are Direction 3.
 
 Start with `DESIGN.md` (the system) and `RESEARCH.md` (why). `SOURCES.md` lists every external reference.
 
@@ -11,7 +13,7 @@ Start with `DESIGN.md` (the system) and `RESEARCH.md` (why). `SOURCES.md` lists 
 |---|---|
 | `README.md` | This file: every file and how to reuse it. |
 | `RESEARCH.md` | The five styles, how they combine, conflicts resolved, Fold8 facts, and the contrast with Mickey's research. |
-| `DESIGN.md` | The system: brand, color, type, space, surfaces (glass vs matte), bento by size class, the chosen Fold8 compositions, chart adaptation, chart language, motion, app icon, risks. |
+| `DESIGN.md` | The Direction 3 system: brand, color, type, space, cards and navigation, the vertical feed, Fold8, chart adaptation, chart and component language, motion, app icon, risks. |
 | `SOURCES.md` | URLs used, fonts and licenses, tools. |
 
 ## Mark (`mark/`)
@@ -23,7 +25,7 @@ Start with `DESIGN.md` (the system) and `RESEARCH.md` (why). `SOURCES.md` lists 
 | `oura-lab-mark-small-color-light.svg`, `-small-color-dark.svg`, `-small-mono.svg` | Small variant for 16 to 24 px (favicon, status bar). |
 | `oura-lab-mark-mono.svg` | One color via `currentColor`. |
 | `oura-lab-mark-mono-ink.svg`, `-mono-washi.svg` | Fixed ink or washi single color. |
-| `oura-lab-wordmark-light.svg`, `-dark.svg` | "Oura Lab" in Shippori Mincho Medium, outlined (no font needed). |
+| `oura-lab-wordmark-light.svg`, `-dark.svg` | "Oura Lab" outlined from Shippori Mincho Medium (no font needed). Unchanged by Direction 3. |
 | `oura-lab-lockup-horizontal-{light,dark}.svg`, `oura-lab-lockup-stacked-{light,dark}.svg` | Mark plus wordmark. |
 
 ## Color (`palette/`)
@@ -38,15 +40,16 @@ Start with `DESIGN.md` (the system) and `RESEARCH.md` (why). `SOURCES.md` lists 
 |---|---|
 | `design-tokens.json` | W3C Design Tokens (format 2025.10): color, type, space, radius, elevation, stroke, layout, size classes, glass, motion. |
 | `tokens.css` | CSS custom properties for the PWA. Supports `data-theme="dark"`, `prefers-color-scheme`, size-class media queries at 600 and 840, and `prefers-reduced-motion`. |
-| `OuraLabTokens.kt` | Reference Compose snippet: color schemes, fonts, the `OuraLabSizeClass` enum, the type scale per base, space, radius, stroke, and `OuraLabMotion` tweens and springs. Copy it into the app module and add the fonts to `res/font`. |
+| `OuraLabTokens.kt` | Compose tokens: `OuraLabPalette` for light and dark, fonts, the size class enum, `OuraLabType` per class, space, radius, stroke, stones, chart sizes, elevation and `OuraLabMotion`. The module copy is written by `tools/build_tokens.py`, together with `values/colors.xml` and `values-night/colors.xml`. |
 
 ## Type (`type/`, `fonts/`)
 | File | Use |
 |---|---|
 | `type/type_scale.png` / `.html` | Specimen of every role with sizes for compact, medium and expanded. |
-| `fonts/ShipporiMincho-{Regular,Medium,SemiBold}-latin.ttf` | Serif for titles, subset to Latin from the official google/fonts repository. |
-| `fonts/SchibstedGrotesk-VF.ttf`, `SchibstedGrotesk-Italic-VF.ttf` | Sans variable fonts for labels and numbers (renamed from the bracketed upstream file names). |
-| `fonts/OFL-ShipporiMincho.txt`, `OFL-SchibstedGrotesk.txt` | SIL Open Font License texts; ship them with the app. |
+| `fonts/Fraunces-{Medium,SemiBold}-latin.ttf` | Serif for titles, static instances (SOFT 50) cut from the official variable font. |
+| `fonts/DMSans-{Regular,Medium,SemiBold,Bold,Italic}-latin.ttf` | Sans for labels, numbers and body, static instances. |
+| `fonts/OFL-Fraunces.txt`, `OFL-DMSans.txt` | SIL Open Font License texts; ship them with the app. |
+| `fonts/ShipporiMincho-Medium-latin.ttf`, `OFL-ShipporiMincho.txt` | Source of the outlined wordmark only. Not packaged in the app. |
 
 ## Layout (`layout/`)
 | File | Use |
@@ -77,7 +80,7 @@ Start with `DESIGN.md` (the system) and `RESEARCH.md` (why). `SOURCES.md` lists 
 | `pwa/manifest.webmanifest.example.json` | Example manifest wiring the icons. |
 | `icon_previews.png` / `.html` | Launcher masks, layers with the safe circle, themed icon, PWA icons, favicon sizes, light and dark. |
 
-## Mocks (`mocks/`)
+## Mocks (`mocks/`, superseded Washi direction)
 Synthetic data only. Each screen has "synthetic data · datos sintéticos" in its footer.
 
 | File | Size |

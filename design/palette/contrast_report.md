@@ -8,35 +8,43 @@ Text roles ink, ink-2, ink-3 must reach 4.5:1 on every surface. Semantic text (m
 
 | kind | foreground | background | fg hex | bg hex | ratio | status |
 |---|---|---|---|---|---|---|
-| text | ink | ground | #2B2A27 | #F4F0E8 | 12.63:1 | AA |
-| text | ink | tile | #2B2A27 | #ECE6DA | 11.55:1 | AA |
-| text | ink | sunken | #2B2A27 | #E2DACB | 10.34:1 | AA |
-| text | ink-2 | ground | #5E5A52 | #F4F0E8 | 6.04:1 | AA |
-| text | ink-2 | tile | #5E5A52 | #ECE6DA | 5.52:1 | AA |
-| text | ink-2 | sunken | #5E5A52 | #E2DACB | 4.94:1 | AA |
-| text | ink-3 | ground | #625D55 | #F4F0E8 | 5.74:1 | AA |
-| text | ink-3 | tile | #625D55 | #ECE6DA | 5.25:1 | AA |
-| text | ink-3 | sunken | #625D55 | #E2DACB | 4.7:1 | AA |
-| text | moss | ground | #4E5B49 | #F4F0E8 | 6.33:1 | AA |
-| text | moss | tile | #4E5B49 | #ECE6DA | 5.79:1 | AA |
-| text | moss | sunken | #4E5B49 | #E2DACB | 5.19:1 | AA |
-| text | clay | ground | #9A5B3A | #F4F0E8 | 4.7:1 | AA |
-| text | clay | tile | #9A5B3A | #ECE6DA | 4.3:1 | AA-large-only |
-| text | clay | sunken | #9A5B3A | #E2DACB | 3.85:1 | AA-large-only |
-| text | indigo | ground | #3F5A73 | #F4F0E8 | 6.32:1 | AA |
-| text | indigo | tile | #3F5A73 | #ECE6DA | 5.78:1 | AA |
-| text | indigo | sunken | #3F5A73 | #E2DACB | 5.18:1 | AA |
-| text | ochre | ground | #8F6A1F | #F4F0E8 | 4.35:1 | AA-large-only |
-| text | ochre | tile | #8F6A1F | #ECE6DA | 3.98:1 | AA-large-only |
-| text | ochre | sunken | #8F6A1F | #E2DACB | 3.56:1 | AA-large-only |
-| graphic | ink | tile | #2B2A27 | #ECE6DA | 11.55:1 | pass-3:1 |
-| graphic | stone | tile | #77716A | #ECE6DA | 3.88:1 | pass-3:1 |
-| graphic | moss | tile | #4E5B49 | #ECE6DA | 5.79:1 | pass-3:1 |
-| graphic | clay | tile | #9A5B3A | #ECE6DA | 4.3:1 | pass-3:1 |
-| graphic | indigo | tile | #3F5A73 | #ECE6DA | 5.78:1 | pass-3:1 |
-| graphic | sand | tile | #B39A72 | #ECE6DA | 2.17:1 | fill-only |
-| graphic | ochre | tile | #8F6A1F | #ECE6DA | 3.98:1 | pass-3:1 |
-| graphic | ink-3 | tile | #625D55 | #ECE6DA | 5.25:1 | pass-3:1 |
+| text | ink | ground | #23201C | #FAF7F2 | 15.18:1 | AA |
+| text | ink | tile | #23201C | #FFFFFF | 16.22:1 | AA |
+| text | ink | well | #23201C | #F3EDE3 | 13.93:1 | AA |
+| text | ink-2 | ground | #59534A | #FAF7F2 | 7.12:1 | AA |
+| text | ink-2 | tile | #59534A | #FFFFFF | 7.61:1 | AA |
+| text | ink-2 | well | #59534A | #F3EDE3 | 6.53:1 | AA |
+| text | ink-3 | ground | #666057 | #FAF7F2 | 5.82:1 | AA |
+| text | ink-3 | tile | #666057 | #FFFFFF | 6.22:1 | AA |
+| text | ink-3 | well | #666057 | #F3EDE3 | 5.34:1 | AA |
+| text | moss | ground | #3D6B52 | #FAF7F2 | 5.74:1 | AA |
+| text | moss | tile | #3D6B52 | #FFFFFF | 6.13:1 | AA |
+| text | moss | well | #3D6B52 | #F3EDE3 | 5.27:1 | AA |
+| text | clay | ground | #AC4E30 | #FAF7F2 | 5.06:1 | AA |
+| text | clay | tile | #AC4E30 | #FFFFFF | 5.4:1 | AA |
+| text | clay | well | #AC4E30 | #F3EDE3 | 4.64:1 | AA |
+| text | indigo | ground | #3B5378 | #FAF7F2 | 7.29:1 | AA |
+| text | indigo | tile | #3B5378 | #FFFFFF | 7.79:1 | AA |
+| text | indigo | well | #3B5378 | #F3EDE3 | 6.69:1 | AA |
+| text | ochre | ground | #8A5E12 | #FAF7F2 | 5.32:1 | AA |
+| text | ochre | tile | #8A5E12 | #FFFFFF | 5.69:1 | AA |
+| text | ochre | well | #8A5E12 | #F3EDE3 | 4.89:1 | AA |
+| graphic | ink | tile | #23201C | #FFFFFF | 16.22:1 | pass-3:1 |
+| graphic | stone | tile | #756E64 | #FFFFFF | 5.04:1 | pass-3:1 |
+| graphic | moss | tile | #3D6B52 | #FFFFFF | 6.13:1 | pass-3:1 |
+| graphic | clay | tile | #AC4E30 | #FFFFFF | 5.4:1 | pass-3:1 |
+| graphic | indigo | tile | #3B5378 | #FFFFFF | 7.79:1 | pass-3:1 |
+| graphic | sand | tile | #DDD5C6 | #FFFFFF | 1.46:1 | fill-only |
+| graphic | ochre | tile | #8A5E12 | #FFFFFF | 5.69:1 | pass-3:1 |
+| graphic | ink-3 | tile | #666057 | #FFFFFF | 6.22:1 | pass-3:1 |
+| graphic | raw-point | tile | #8A847B | #FFFFFF | 3.71:1 | pass-3:1 |
+| graphic | raw-point | well | #888177 | #F3EDE3 | 3.31:1 | pass-3:1 |
+| graphic | early-hatch | tile | #8E8880 | #FFFFFF | 3.51:1 | pass-3:1 |
+| graphic | early-hatch | well | #8C857B | #F3EDE3 | 3.13:1 | pass-3:1 |
+| text | nav-active-pill-fg | nav-pill | #2F5841 | #E4EAE7 | 6.64:1 | AA |
+| text | cta-on-moss | moss | #FFFFFF | #3D6B52 | 6.13:1 | AA |
+| text | ink | stale-banner | #23201C | #F1EBE0 | 13.67:1 | AA |
+| text | ink-2 | stale-banner | #59534A | #F1EBE0 | 6.41:1 | AA |
 
 ### light: text on glass over worst-case backdrops
 
@@ -44,26 +52,26 @@ Rule from the table: regular glass (80%) carries primary ink only; any secondary
 
 | glass | alpha | backdrop | text | composite surface | ratio | status |
 |---|---|---|---|---|---|---|
-| regular | 0.8 | ground | ink | #F4F0E8 | 12.63:1 | AA |
-| regular | 0.8 | ground | ink-2 | #F4F0E8 | 6.04:1 | AA |
-| regular | 0.8 | tile | ink | #F2EEE5 | 12.4:1 | AA |
-| regular | 0.8 | tile | ink-2 | #F2EEE5 | 5.93:1 | AA |
-| regular | 0.8 | ink | ink | #CCC8C1 | 8.61:1 | AA |
-| regular | 0.8 | ink | ink-2 | #CCC8C1 | 4.12:1 | FAIL |
-| regular | 0.8 | moss | ink | #D3D2C8 | 9.45:1 | AA |
-| regular | 0.8 | moss | ink-2 | #D3D2C8 | 4.52:1 | AA |
-| regular | 0.8 | clay | ink | #E2D2C5 | 9.74:1 | AA |
-| regular | 0.8 | clay | ink-2 | #E2D2C5 | 4.66:1 | AA |
-| dense | 0.9 | ground | ink | #F4F0E8 | 12.63:1 | AA |
-| dense | 0.9 | ground | ink-2 | #F4F0E8 | 6.04:1 | AA |
-| dense | 0.9 | tile | ink | #F3EFE7 | 12.51:1 | AA |
-| dense | 0.9 | tile | ink-2 | #F3EFE7 | 5.98:1 | AA |
-| dense | 0.9 | ink | ink | #E0DCD5 | 10.5:1 | AA |
-| dense | 0.9 | ink | ink-2 | #E0DCD5 | 5.02:1 | AA |
-| dense | 0.9 | moss | ink | #E3E1D8 | 10.95:1 | AA |
-| dense | 0.9 | moss | ink-2 | #E3E1D8 | 5.24:1 | AA |
-| dense | 0.9 | clay | ink | #EBE1D7 | 11.13:1 | AA |
-| dense | 0.9 | clay | ink-2 | #EBE1D7 | 5.32:1 | AA |
+| regular | 0.8 | ground | ink | #FAF7F2 | 15.18:1 | AA |
+| regular | 0.8 | ground | ink-2 | #FAF7F2 | 7.12:1 | AA |
+| regular | 0.8 | tile | ink | #FBF9F5 | 15.42:1 | AA |
+| regular | 0.8 | tile | ink-2 | #FBF9F5 | 7.23:1 | AA |
+| regular | 0.8 | ink | ink | #CFCCC7 | 10.13:1 | AA |
+| regular | 0.8 | ink | ink-2 | #CFCCC7 | 4.75:1 | AA |
+| regular | 0.8 | moss | ink | #D4DBD2 | 11.48:1 | AA |
+| regular | 0.8 | moss | ink-2 | #D4DBD2 | 5.38:1 | AA |
+| regular | 0.8 | clay | ink | #EAD5CB | 11.49:1 | AA |
+| regular | 0.8 | clay | ink-2 | #EAD5CB | 5.39:1 | AA |
+| dense | 0.9 | ground | ink | #FAF7F2 | 15.18:1 | AA |
+| dense | 0.9 | ground | ink-2 | #FAF7F2 | 7.12:1 | AA |
+| dense | 0.9 | tile | ink | #FAF8F3 | 15.28:1 | AA |
+| dense | 0.9 | tile | ink-2 | #FAF8F3 | 7.17:1 | AA |
+| dense | 0.9 | ink | ink | #E4E2DD | 12.53:1 | AA |
+| dense | 0.9 | ink | ink-2 | #E4E2DD | 5.88:1 | AA |
+| dense | 0.9 | moss | ink | #E7E9E2 | 13.25:1 | AA |
+| dense | 0.9 | moss | ink-2 | #E7E9E2 | 6.21:1 | AA |
+| dense | 0.9 | clay | ink | #F2E6DF | 13.25:1 | AA |
+| dense | 0.9 | clay | ink-2 | #F2E6DF | 6.22:1 | AA |
 
 ### light: color-vision simulation of semantic pairs
 
@@ -71,56 +79,64 @@ Luminance ratio between the two simulated colors. Below about 1.3:1 the pair rel
 
 | pair | vision | a | b | luminance ratio |
 |---|---|---|---|---|
-| moss/clay | normal | #4E5B49 | #9A5B3A | 1.35:1 |
-| moss/clay | protan | #5C5848 | #6C6337 | 1.18:1 |
-| moss/clay | deutan | #5A574A | #7B703A | 1.46:1 |
-| moss/clay | tritan | #4E5A56 | #A84F53 | 1.34:1 |
-| moss/indigo | normal | #4E5B49 | #3F5A73 | 1.0:1 |
-| moss/indigo | protan | #5C5848 | #505A74 | 1.04:1 |
-| moss/indigo | deutan | #5A574A | #495573 | 1.02:1 |
-| moss/indigo | tritan | #4E5A56 | #2B6062 | 1.01:1 |
-| clay/indigo | normal | #9A5B3A | #3F5A73 | 1.35:1 |
-| clay/indigo | protan | #6C6337 | #505A74 | 1.14:1 |
-| clay/indigo | deutan | #7B703A | #495573 | 1.49:1 |
-| clay/indigo | tritan | #A84F53 | #2B6062 | 1.32:1 |
-| ochre/clay | normal | #8F6A1F | #9A5B3A | 1.08:1 |
-| ochre/clay | protan | #796B13 | #6C6337 | 1.13:1 |
-| ochre/clay | deutan | #827422 | #7B703A | 1.06:1 |
-| ochre/clay | tritan | #9C5F5B | #A84F53 | 1.08:1 |
+| moss/clay | normal | #3D6B52 | #AC4E30 | 1.14:1 |
+| moss/clay | protan | #6A6551 | #675D2D | 1.13:1 |
+| moss/clay | deutan | #636053 | #7E722E | 1.3:1 |
+| moss/clay | tritan | #326B64 | #BD3A47 | 1.13:1 |
+| moss/stone | normal | #3D6B52 | #756E64 | 1.22:1 |
+| moss/stone | protan | #6A6551 | #716E63 | 1.14:1 |
+| moss/stone | deutan | #636053 | #737064 | 1.27:1 |
+| moss/stone | tritan | #326B64 | #786C6B | 1.21:1 |
+| clay/stone | normal | #AC4E30 | #756E64 | 1.07:1 |
+| clay/stone | protan | #675D2D | #716E63 | 1.29:1 |
+| clay/stone | deutan | #7E722E | #737064 | 1.02:1 |
+| clay/stone | tritan | #BD3A47 | #786C6B | 1.08:1 |
+| moss/indigo | normal | #3D6B52 | #3B5378 | 1.27:1 |
+| moss/indigo | protan | #6A6551 | #45557A | 1.27:1 |
+| moss/indigo | deutan | #636053 | #3E5077 | 1.27:1 |
+| moss/indigo | tritan | #326B64 | #205B60 | 1.26:1 |
 
 ## dark
 
 | kind | foreground | background | fg hex | bg hex | ratio | status |
 |---|---|---|---|---|---|---|
-| text | ink | ground | #EAE5DC | #1C1B19 | 13.72:1 | AA |
-| text | ink | tile | #EAE5DC | #262421 | 12.34:1 | AA |
-| text | ink | sunken | #EAE5DC | #302D29 | 10.92:1 | AA |
-| text | ink-2 | ground | #B5AEA2 | #1C1B19 | 7.82:1 | AA |
-| text | ink-2 | tile | #B5AEA2 | #262421 | 7.03:1 | AA |
-| text | ink-2 | sunken | #B5AEA2 | #302D29 | 6.22:1 | AA |
-| text | ink-3 | ground | #9A9488 | #1C1B19 | 5.71:1 | AA |
-| text | ink-3 | tile | #9A9488 | #262421 | 5.13:1 | AA |
-| text | ink-3 | sunken | #9A9488 | #302D29 | 4.54:1 | AA |
-| text | moss | ground | #9DAE92 | #1C1B19 | 7.3:1 | AA |
-| text | moss | tile | #9DAE92 | #262421 | 6.56:1 | AA |
-| text | moss | sunken | #9DAE92 | #302D29 | 5.81:1 | AA |
-| text | clay | ground | #D08A5C | #1C1B19 | 6.12:1 | AA |
-| text | clay | tile | #D08A5C | #262421 | 5.51:1 | AA |
-| text | clay | sunken | #D08A5C | #302D29 | 4.87:1 | AA |
-| text | indigo | ground | #8FAAC4 | #1C1B19 | 7.14:1 | AA |
-| text | indigo | tile | #8FAAC4 | #262421 | 6.42:1 | AA |
-| text | indigo | sunken | #8FAAC4 | #302D29 | 5.68:1 | AA |
-| text | ochre | ground | #D0A754 | #1C1B19 | 7.65:1 | AA |
-| text | ochre | tile | #D0A754 | #262421 | 6.88:1 | AA |
-| text | ochre | sunken | #D0A754 | #302D29 | 6.09:1 | AA |
-| graphic | ink | tile | #EAE5DC | #262421 | 12.34:1 | pass-3:1 |
-| graphic | stone | tile | #A39D91 | #262421 | 5.74:1 | pass-3:1 |
-| graphic | moss | tile | #9DAE92 | #262421 | 6.56:1 | pass-3:1 |
-| graphic | clay | tile | #D08A5C | #262421 | 5.51:1 | pass-3:1 |
-| graphic | indigo | tile | #8FAAC4 | #262421 | 6.42:1 | pass-3:1 |
-| graphic | sand | tile | #A48D67 | #262421 | 4.85:1 | pass-3:1 |
-| graphic | ochre | tile | #D0A754 | #262421 | 6.88:1 | pass-3:1 |
-| graphic | ink-3 | tile | #9A9488 | #262421 | 5.13:1 | pass-3:1 |
+| text | ink | ground | #F5F0E8 | #171513 | 16.05:1 | AA |
+| text | ink | tile | #F5F0E8 | #221F1C | 14.45:1 | AA |
+| text | ink | well | #F5F0E8 | #2C2824 | 12.89:1 | AA |
+| text | ink-2 | ground | #B8B0A4 | #171513 | 8.49:1 | AA |
+| text | ink-2 | tile | #B8B0A4 | #221F1C | 7.64:1 | AA |
+| text | ink-2 | well | #B8B0A4 | #2C2824 | 6.81:1 | AA |
+| text | ink-3 | ground | #A0988C | #171513 | 6.39:1 | AA |
+| text | ink-3 | tile | #A0988C | #221F1C | 5.75:1 | AA |
+| text | ink-3 | well | #A0988C | #2C2824 | 5.13:1 | AA |
+| text | moss | ground | #86B89A | #171513 | 8.1:1 | AA |
+| text | moss | tile | #86B89A | #221F1C | 7.29:1 | AA |
+| text | moss | well | #86B89A | #2C2824 | 6.5:1 | AA |
+| text | clay | ground | #E0896B | #171513 | 6.9:1 | AA |
+| text | clay | tile | #E0896B | #221F1C | 6.21:1 | AA |
+| text | clay | well | #E0896B | #2C2824 | 5.54:1 | AA |
+| text | indigo | ground | #8EA9D6 | #171513 | 7.63:1 | AA |
+| text | indigo | tile | #8EA9D6 | #221F1C | 6.87:1 | AA |
+| text | indigo | well | #8EA9D6 | #2C2824 | 6.13:1 | AA |
+| text | ochre | ground | #E0B054 | #171513 | 9.11:1 | AA |
+| text | ochre | tile | #E0B054 | #221F1C | 8.2:1 | AA |
+| text | ochre | well | #E0B054 | #2C2824 | 7.32:1 | AA |
+| graphic | ink | tile | #F5F0E8 | #221F1C | 14.45:1 | pass-3:1 |
+| graphic | stone | tile | #A0988C | #221F1C | 5.75:1 | pass-3:1 |
+| graphic | moss | tile | #86B89A | #221F1C | 7.29:1 | pass-3:1 |
+| graphic | clay | tile | #E0896B | #221F1C | 6.21:1 | pass-3:1 |
+| graphic | indigo | tile | #8EA9D6 | #221F1C | 6.87:1 | pass-3:1 |
+| graphic | sand | tile | #3C3630 | #221F1C | 1.38:1 | fill-only |
+| graphic | ochre | tile | #E0B054 | #221F1C | 8.2:1 | pass-3:1 |
+| graphic | ink-3 | tile | #A0988C | #221F1C | 5.75:1 | pass-3:1 |
+| graphic | raw-point | tile | #898278 | #221F1C | 4.32:1 | pass-3:1 |
+| graphic | raw-point | well | #8B8479 | #2C2824 | 3.95:1 | pass-3:1 |
+| graphic | early-hatch | tile | #847D73 | #221F1C | 4.03:1 | pass-3:1 |
+| graphic | early-hatch | well | #867F75 | #2C2824 | 3.69:1 | pass-3:1 |
+| text | nav-active-pill-fg | nav-pill | #A8D5B9 | #343B33 | 7.08:1 | AA |
+| text | cta-on-moss | moss | #171513 | #86B89A | 8.1:1 | AA |
+| text | ink | stale-banner | #F5F0E8 | #2F281B | 12.85:1 | AA |
+| text | ink-2 | stale-banner | #B8B0A4 | #2F281B | 6.79:1 | AA |
 
 ### dark: text on glass over worst-case backdrops
 
@@ -128,26 +144,26 @@ Rule from the table: regular glass (80%) carries primary ink only; any secondary
 
 | glass | alpha | backdrop | text | composite surface | ratio | status |
 |---|---|---|---|---|---|---|
-| regular | 0.8 | ground | ink | #24221F | 12.65:1 | AA |
-| regular | 0.8 | ground | ink-2 | #24221F | 7.21:1 | AA |
-| regular | 0.8 | tile | ink | #262421 | 12.34:1 | AA |
-| regular | 0.8 | tile | ink-2 | #262421 | 7.03:1 | AA |
-| regular | 0.8 | ink | ink | #4D4B46 | 6.94:1 | AA |
-| regular | 0.8 | ink | ink-2 | #4D4B46 | 3.96:1 | FAIL |
-| regular | 0.8 | moss | ink | #3E4038 | 8.39:1 | AA |
-| regular | 0.8 | moss | ink-2 | #3E4038 | 4.78:1 | AA |
-| regular | 0.8 | clay | ink | #48382D | 8.91:1 | AA |
-| regular | 0.8 | clay | ink-2 | #48382D | 5.08:1 | AA |
-| dense | 0.9 | ground | ink | #252320 | 12.49:1 | AA |
-| dense | 0.9 | ground | ink-2 | #252320 | 7.12:1 | AA |
-| dense | 0.9 | tile | ink | #262421 | 12.34:1 | AA |
-| dense | 0.9 | tile | ink-2 | #262421 | 7.03:1 | AA |
-| dense | 0.9 | ink | ink | #3A3734 | 9.43:1 | AA |
-| dense | 0.9 | ink | ink-2 | #3A3734 | 5.37:1 | AA |
-| dense | 0.9 | moss | ink | #32322C | 10.28:1 | AA |
-| dense | 0.9 | moss | ink-2 | #32322C | 5.86:1 | AA |
-| dense | 0.9 | clay | ink | #372E27 | 10.58:1 | AA |
-| dense | 0.9 | clay | ink-2 | #372E27 | 6.03:1 | AA |
+| regular | 0.8 | ground | ink | #201D1A | 14.78:1 | AA |
+| regular | 0.8 | ground | ink-2 | #201D1A | 7.81:1 | AA |
+| regular | 0.8 | tile | ink | #221F1C | 14.45:1 | AA |
+| regular | 0.8 | tile | ink-2 | #221F1C | 7.64:1 | AA |
+| regular | 0.8 | ink | ink | #4C4945 | 7.89:1 | AA |
+| regular | 0.8 | ink | ink-2 | #4C4945 | 4.17:1 | FAIL |
+| regular | 0.8 | moss | ink | #363E35 | 9.76:1 | AA |
+| regular | 0.8 | moss | ink-2 | #363E35 | 5.16:1 | AA |
+| regular | 0.8 | clay | ink | #48342C | 10.27:1 | AA |
+| regular | 0.8 | clay | ink-2 | #48342C | 5.43:1 | AA |
+| dense | 0.9 | ground | ink | #211E1B | 14.62:1 | AA |
+| dense | 0.9 | ground | ink-2 | #211E1B | 7.73:1 | AA |
+| dense | 0.9 | tile | ink | #221F1C | 14.45:1 | AA |
+| dense | 0.9 | tile | ink-2 | #221F1C | 7.64:1 | AA |
+| dense | 0.9 | ink | ink | #373430 | 10.91:1 | AA |
+| dense | 0.9 | ink | ink-2 | #373430 | 5.77:1 | AA |
+| dense | 0.9 | moss | ink | #2C2E29 | 12.1:1 | AA |
+| dense | 0.9 | moss | ink-2 | #2C2E29 | 6.4:1 | AA |
+| dense | 0.9 | clay | ink | #352A24 | 12.28:1 | AA |
+| dense | 0.9 | clay | ink-2 | #352A24 | 6.49:1 | AA |
 
 ### dark: color-vision simulation of semantic pairs
 
@@ -155,19 +171,19 @@ Luminance ratio between the two simulated colors. Below about 1.3:1 the pair rel
 
 | pair | vision | a | b | luminance ratio |
 |---|---|---|---|---|
-| moss/clay | normal | #9DAE92 | #D08A5C | 1.19:1 |
-| moss/clay | protan | #B1AA90 | #9E9158 | 1.36:1 |
-| moss/clay | deutan | #AEA893 | #AFA05C | 1.1:1 |
-| moss/clay | tritan | #9DACA6 | #E17C7F | 1.2:1 |
-| moss/indigo | normal | #9DAE92 | #8FAAC4 | 1.02:1 |
-| moss/indigo | protan | #B1AA90 | #A0AAC5 | 1.0:1 |
-| moss/indigo | deutan | #AEA893 | #9AA4C3 | 1.04:1 |
-| moss/indigo | tritan | #9DACA6 | #80B0B2 | 1.01:1 |
-| clay/indigo | normal | #D08A5C | #8FAAC4 | 1.17:1 |
-| clay/indigo | protan | #9E9158 | #A0AAC5 | 1.36:1 |
-| clay/indigo | deutan | #AFA05C | #9AA4C3 | 1.06:1 |
-| clay/indigo | tritan | #E17C7F | #80B0B2 | 1.19:1 |
-| ochre/clay | normal | #D0A754 | #D08A5C | 1.25:1 |
-| ochre/clay | protan | #B9A74C | #9E9158 | 1.31:1 |
-| ochre/clay | deutan | #C3B157 | #AFA05C | 1.22:1 |
-| ochre/clay | tritan | #E09A94 | #E17C7F | 1.25:1 |
+| moss/clay | normal | #86B89A | #E0896B | 1.17:1 |
+| moss/clay | protan | #B7B098 | #9F9468 | 1.4:1 |
+| moss/clay | deutan | #AFAA9C | #B4A76A | 1.04:1 |
+| moss/clay | tritan | #7DB7AF | #F27A81 | 1.18:1 |
+| moss/stone | normal | #86B89A | #A0988C | 1.27:1 |
+| moss/stone | protan | #B7B098 | #9C988B | 1.33:1 |
+| moss/stone | deutan | #AFAA9C | #9E9A8C | 1.21:1 |
+| moss/stone | tritan | #7DB7AF | #A49695 | 1.26:1 |
+| clay/stone | normal | #E0896B | #A0988C | 1.08:1 |
+| clay/stone | protan | #9F9468 | #9C988B | 1.05:1 |
+| clay/stone | deutan | #B4A76A | #9E9A8C | 1.16:1 |
+| clay/stone | tritan | #F27A81 | #A49695 | 1.07:1 |
+| moss/indigo | normal | #86B89A | #8EA9D6 | 1.06:1 |
+| moss/indigo | protan | #B7B098 | #9AABD8 | 1.05:1 |
+| moss/indigo | deutan | #AFAA9C | #92A5D5 | 1.06:1 |
+| moss/indigo | tritan | #7DB7AF | #78B2B8 | 1.05:1 |

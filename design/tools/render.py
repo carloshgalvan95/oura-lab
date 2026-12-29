@@ -21,7 +21,12 @@ def render(src, out, w, h, scale=2, transparent=False):
            f"--screenshot={os.path.abspath(out)}", "file://" + src]
     if transparent:
         cmd.insert(5, "--default-background-color=00000000")
-    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=45)
+    try:
+        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+    except subprocess.TimeoutExpired:
+        # Some headless builds write the screenshot and then do not exit.
+        if not os.path.exists(out) or os.path.getsize(out) == 0:
+            raise
     clean(out, dpi=72 * scale)
 
 if __name__ == "__main__":
