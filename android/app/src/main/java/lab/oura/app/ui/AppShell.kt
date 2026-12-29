@@ -1,6 +1,14 @@
 package lab.oura.app.ui
 
 import androidx.activity.compose.BackHandler
+import lab.oura.app.live.LiveState
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.border
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -42,6 +50,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
@@ -58,6 +68,7 @@ import lab.oura.app.story.StoryFeed
 import lab.oura.app.story.calendarCells
 import lab.oura.app.story.resolveDay
 import lab.oura.design.OuraLabChart
+import lab.oura.design.OuraLabMotion
 import lab.oura.design.OuraLabRadius
 import lab.oura.design.OuraLabSizeClass
 import lab.oura.design.OuraLabSpace
@@ -111,30 +122,37 @@ fun AppShell(
     val expanded = sizeClass == OuraLabSizeClass.EXPANDED
     val paneDetail = if (expanded) detail ?: DetailKind.Recovery else null
 
+    val tab: FiniteAnimationSpec<Float> = if (LocalReducedMotion.current) OuraLabMotion.reduced() else OuraLabMotion.tab()
     val content: @Composable (Dp?) -> Unit = { margin ->
-        when (destination) {
-            Destination.Today -> TodayScreen(
-                feed, freshness, zone, todayDate, { todayDay = it.toEpochDay() }, { detail = it },
-                refreshing, onRefresh,
-                posture = posture.takeIf { !expanded } ?: Posture.Unfolded,
-                marginOverride = margin,
-                activeDetail = paneDetail,
-            )
-            Destination.Highlights -> HighlightsScreen(
-                feed, filter, { filter = it }, { detail = it }, marginOverride = margin, activeDetail = paneDetail,
-            )
-            Destination.Nights -> NightsScreen(
-                feed, nightDate, { nightDay = it.toEpochDay() }, marginOverride = margin, showSummary = !expanded,
-            )
-            Destination.Account -> AccountScreen(
-                feed, freshness, zone, theme, onTheme, live,
-                modifier = if (margin == null) Modifier else Modifier.widthIn(max = AccountColumnMax),
-                onActed = { destination = Destination.Today },
-                inPane = margin != null,
-                marginOverride = margin,
-            )
+        Crossfade(targetState = destination, animationSpec = tab, label = "tab") { shown ->
+            when (shown) {
+                Destination.Today -> TodayScreen(
+                    feed, freshness, zone, todayDate, { todayDay = it.toEpochDay() }, { detail = it },
+                    refreshing, onRefresh,
+                    posture = posture.takeIf { !expanded } ?: Posture.Unfolded,
+                    marginOverride = margin,
+                    activeDetail = paneDetail,
+                )
+                Destination.Highlights -> HighlightsScreen(
+                    feed, filter, { filter = it }, { detail = it }, marginOverride = margin, activeDetail = paneDetail,
+                )
+                Destination.Nights -> NightsScreen(
+                    feed, nightDate, { nightDay = it.toEpochDay() }, marginOverride = margin, showSummary = !expanded,
+                )
+                Destination.Account -> AccountScreen(
+                    feed, freshness, zone, theme, onTheme, live,
+                    modifier = if (margin == null) Modifier else Modifier.widthIn(max = AccountColumnMax),
+                    onActed = { destination = Destination.Today },
+                    inPane = margin != null,
+                    marginOverride = margin,
+                )
+            }
         }
     }
+
+    val notice = live?.state?.let(::shellNotice)
+    var dismissedNotice by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(notice) { if (notice == null) dismissedNotice = null }
 
     Box(modifier.fillMaxSize().testTag("shell")) {
         if (expanded && destination == Destination.Account && posture !is Posture.Tabletop) {
@@ -173,6 +191,57 @@ fun AppShell(
                 }
             }
         }
+        if (notice != null && notice != dismissedNotice && destination != Destination.Account) {
+            val barHeight = if (expanded || detail != null) OuraLabSpace.S0 else OuraLabSpace.NavHeight
+            val side = OuraLabSizeClass.marginFor(windowWidth.value) + if (expanded) OuraLabSpace.RailWidth else OuraLabSpace.S0
+            ShellNotice(
+                text = notice,
+                warn = live.state.offline,
+                onDismiss = { dismissedNotice = notice },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = side, end = OuraLabSizeClass.marginFor(windowWidth.value), bottom = barHeight + navigationBarBottom() + OuraLabSpace.S),
+            )
+        }
+    }
+}
+
+/**
+ * What a screen other than Account says about the live state: the offline notice, or the note the
+ * last action left, such as the return from Oura. Account always shows both in its own card.
+ */
+internal fun shellNotice(state: LiveState.Ready): String? = if (state.offline) OfflineNotice else state.notice
+
+/** A raised notice above the bar. It is polite for a screen reader and goes away on Dismiss. */
+@Composable
+internal fun ShellNotice(text: String, warn: Boolean, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val shape = RoundedCornerShape(OuraLabRadius.Banner)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .widthIn(max = AccountColumnMax)
+            .cardShadow(OuraLabRadius.Banner)
+            .clip(shape)
+            .background(palette.tile)
+            .border(OuraLabStroke.Hairline, if (warn) palette.ochre else palette.hairline, shape)
+            .padding(start = OuraLabSpace.L)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .testTag("shell-notice"),
+        horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(text, style = type.caption.copy(color = if (warn) palette.ink else palette.ink2), modifier = Modifier.weight(1f).padding(vertical = OuraLabSpace.M))
+        Box(
+            Modifier
+                .heightIn(min = OuraLabSpace.TouchTarget)
+                .clip(RoundedCornerShape(OuraLabRadius.Full))
+                .clickable(role = Role.Button, onClick = onDismiss)
+                .padding(horizontal = OuraLabSpace.L)
+                .testTag("shell-notice-dismiss"),
+            contentAlignment = Alignment.Center,
+        ) { BasicText("Dismiss", style = type.bodyStrong.copy(color = palette.ink)) }
     }
 }
 
@@ -238,43 +307,51 @@ private fun TabletopShell(
     }
 }
 
+/**
+ * One nav glyph, drawn inside a square box with a single stroke weight and round caps, so the four
+ * icons read as a family. The box keeps half a stroke of room, so no edge is clipped.
+ */
 private fun DrawScope.drawNavIcon(destination: Destination, color: Color) {
-    val stroke = Stroke(width = OuraLabStroke.DataPrimary.toPx())
+    val weight = OuraLabStroke.NavIcon.toPx()
+    val stroke = Stroke(width = weight, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    val inset = weight / 2f
     val w = size.width
     val h = size.height
     when (destination) {
         Destination.Today -> {
-            drawCircle(color, radius = w * 0.40f, center = center, style = stroke)
+            drawCircle(color, radius = w / 2f - inset, center = center, style = stroke)
             drawCircle(color, radius = w * 0.14f, center = center)
         }
         Destination.Highlights -> {
-            val bar = w * 0.16f
-            listOf(0.30f to 0.35f, 0.60f to 0.8f, 0.90f to 0.55f).forEach { (x, fill) ->
-                drawRoundRect(
-                    color,
-                    Offset(w * x - bar, h * (0.9f - fill * 0.8f)),
-                    Size(bar, h * fill * 0.8f),
-                    CornerRadius(bar / 2f),
-                )
+            listOf(0.22f to 0.35f, 0.5f to 0.8f, 0.78f to 0.55f).forEach { (x, fill) ->
+                val bottom = h - inset
+                drawLine(color, Offset(w * x, bottom), Offset(w * x, bottom - fill * (h - 2 * inset)), weight, StrokeCap.Round)
             }
         }
         Destination.Nights -> {
-            val cell = w * 0.34f
-            listOf(0.12f, 0.54f).forEach { x ->
-                listOf(0.12f, 0.54f).forEach { y ->
-                    drawRoundRect(color, Offset(w * x, h * y), Size(cell, cell), CornerRadius(cell * 0.3f), style = stroke)
+            val gap = w * 0.16f
+            val cell = (w - 2 * inset - gap) / 2f
+            listOf(0f, 1f).forEach { column ->
+                listOf(0f, 1f).forEach { row ->
+                    drawRoundRect(
+                        color,
+                        Offset(inset + column * (cell + gap), inset + row * (cell + gap)),
+                        Size(cell, cell),
+                        CornerRadius(cell * 0.3f),
+                        style = stroke,
+                    )
                 }
             }
         }
         Destination.Account -> {
-            drawCircle(color, radius = w * 0.18f, center = Offset(w / 2f, h * 0.34f), style = stroke)
+            drawCircle(color, radius = w * 0.2f, center = Offset(w / 2f, h * 0.32f), style = stroke)
             drawArc(
                 color,
                 startAngle = 180f,
                 sweepAngle = 180f,
                 useCenter = false,
-                topLeft = Offset(w * 0.18f, h * 0.60f),
-                size = Size(w * 0.64f, h * 0.50f),
+                topLeft = Offset(inset, h * 0.62f),
+                size = Size(w - 2 * inset, h * 0.5f),
                 style = stroke,
             )
         }
