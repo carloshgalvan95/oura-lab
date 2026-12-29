@@ -65,3 +65,7 @@ jobs:
       - name: Build, test, and verify goldens
         working-directory: android
         run: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:verifyRoborazziDebug --no-daemon
+
+      - name: Build the release variant unsigned
+        working-directory: android
+        run: ./gradlew :app:assembleRelease --no-daemon
