@@ -38,7 +38,7 @@ dev = [
 ]
 infra = [
     "aws-cdk-lib==2.279.0",
-    "boto3==1.45.6",
+    "boto3==1.45.8",
     "constructs==10.8.1",
     "types-boto3[cognito-idp,dynamodb,s3,secretsmanager]==1.44.23",
 ]
