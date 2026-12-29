@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -425,29 +426,44 @@ fun ChartLegend(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** The forest of associations: one row per habit on a scale from -1 to +1. */
+/**
+ * The forest of associations: one row per habit on a scale from -1 to +1. One zero line runs behind
+ * every interval, so a bar that crosses zero reads at once. Each row names its point estimate and
+ * its n, with the with and without split when the snapshot carries it.
+ */
 @Composable
 fun ForestPlot(rows: List<AssociationRow>, modifier: Modifier = Modifier) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
+    val zeroLine = palette.stone.copy(alpha = ZeroLineAlpha)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) {
-        rows.forEach { row ->
-            val description = buildString {
-                append(row.label)
-                append(", association ${StoryFormat.signed(row.effect, 2)}, n ${row.n}")
-                if (row.early) append(", early signal")
-            }
-            Column(Modifier.semantics(mergeDescendants = true) { contentDescription = description }) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    BasicText(row.label, style = type.bodyStrong.copy(color = palette.ink))
-                    BasicText("n ${row.n}", style = type.caption.copy(color = palette.ink3))
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    drawLine(zeroLine, Offset(size.width / 2f, 0f), Offset(size.width / 2f, size.height), OuraLabStroke.Hairline.toPx())
+                },
+            verticalArrangement = Arrangement.spacedBy(OuraLabSpace.S),
+        ) {
+            rows.forEach { row ->
+                val reading = StoryFormat.associationReading(row.effect, row.n, row.nWith, row.nWithout)
+                val description = buildString {
+                    append(row.label)
+                    append(", association ${StoryFormat.signed(row.effect, 2)}, ${StoryFormat.nSplit(row.n, row.nWith, row.nWithout)}")
+                    if (row.early) append(", early signal")
                 }
-                Canvas(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(OuraLabChart.ForestRow - OuraLabSpace.L - OuraLabSpace.Xs)
-                        .clearAndSetSemantics { },
-                ) { drawForestRow(row, palette) }
+                Column(Modifier.semantics(mergeDescendants = true) { contentDescription = description }) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) {
+                        BasicText(row.label, style = type.bodyStrong.copy(color = palette.ink), modifier = Modifier.weight(1f))
+                        BasicText(reading, style = type.caption.copy(color = palette.ink3))
+                    }
+                    Canvas(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(OuraLabChart.ForestRow - OuraLabSpace.L - OuraLabSpace.Xs)
+                            .clearAndSetSemantics { },
+                    ) { drawForestRow(row, palette) }
+                }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -458,6 +474,9 @@ fun ForestPlot(rows: List<AssociationRow>, modifier: Modifier = Modifier) {
     }
 }
 
+/** The zero line of the forest: the stone color at 65%. */
+private const val ZeroLineAlpha = 0.65f
+
 private fun DrawScope.drawForestRow(row: AssociationRow, palette: OuraLabPalette) {
     val gap = OuraLabSpace.S.toPx()
     val left = gap
@@ -465,7 +484,6 @@ private fun DrawScope.drawForestRow(row: AssociationRow, palette: OuraLabPalette
     val midY = size.height / 2f
     fun x(v: Float) = left + (v.coerceIn(-1f, 1f) + 1f) / 2f * width
     if (row.early) drawHatch(Offset(left, 0f), Size(width, size.height), palette.earlyHatch)
-    drawLine(palette.hairline, Offset(x(0f), 0f), Offset(x(0f), size.height), OuraLabStroke.Hairline.toPx())
     drawLine(palette.ink2, Offset(x(row.low), midY), Offset(x(row.high), midY), OuraLabStroke.DataPrimary.toPx(), StrokeCap.Round)
     val center = Offset(x(row.effect), midY)
     val radius = OuraLabChart.ForestDotRadius.toPx()
