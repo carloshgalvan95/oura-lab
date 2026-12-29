@@ -97,21 +97,27 @@ def _color_names(kotlin: str, owner: str) -> set[str]:
 
 
 def test_every_light_color_has_a_dark_value_and_the_palette_maps_both() -> None:
-    """The dark set is as complete as the light set, and the palette reads both the same way."""
+    """The dark set is as complete as the light set, and the generated palette maps each color."""
     kotlin = GENERATED.read_text(encoding="utf-8")
     light = _color_names(kotlin, "OuraLabLightColors")
     dark = _color_names(kotlin, "OuraLabDarkColors")
     assert light == dark
+    fields = re.search(r"data class OuraLabPalette\((.*?)\n\)", kotlin, re.DOTALL)
+    assert fields is not None
+    palette_fields = set(re.findall(r"val (\w+): Color", fields.group(1)))
+    assert {name[0].lower() + name[1:] for name in light} == palette_fields
+    for owner, colors in (("Light", "OuraLabLightColors"), ("Dark", "OuraLabDarkColors")):
+        block = re.search(rf"val {owner} = OuraLabPalette\((.*?)\n    \)", kotlin, re.DOTALL)
+        assert block is not None
+        mapped = set(re.findall(rf"= {colors}\.(\w+),", block.group(1)))
+        assert mapped == light
     theme = (APP / "main" / "java" / "lab" / "oura" / "app" / "ui" / "OuraTheme.kt").read_text(
         encoding="utf-8"
     )
-    used_light = set(re.findall(r"OuraLabLightColors\.(\w+)", theme))
-    used_dark = set(re.findall(r"OuraLabDarkColors\.(\w+)", theme))
-    assert used_light == used_dark
-    assert used_dark <= dark
+    assert "OuraLabPalettes.of(" in theme
 
 
-def test_window_background_follows_the_ground_token_in_both_themes() -> None:
+def test_window_colors_follow_the_palette_tokens_in_both_themes() -> None:
     """The window paints the ground before Compose does, so a dark phone has no light flash."""
     tokens = json.loads(
         (ROOT / "design" / "tokens" / "design-tokens.json").read_text(encoding="utf-8")
@@ -119,9 +125,17 @@ def test_window_background_follows_the_ground_token_in_both_themes() -> None:
     res = APP / "main" / "res"
     for folder, theme in (("values", "light"), ("values-night", "dark")):
         colors = (res / folder / "colors.xml").read_text(encoding="utf-8")
-        match = re.search(r'<color name="oura_ground">(#[0-9A-Fa-f]{6})</color>', colors)
-        assert match is not None
-        assert match.group(1).lower() == tokens["color"][theme]["ground"]["$value"]["hex"].lower()
+        found = dict(re.findall(r'<color name="oura_(\w+)">#([0-9A-Fa-f]{6,8})</color>', colors))
+        assert found
+        for name, value in found.items():
+            token = tokens["color"][theme][name.replace("_", "-")]["$value"]
+            alpha = float(token.get("alpha", 1.0))
+            expected = token["hex"].removeprefix("#").upper()
+            if alpha < 1.0:
+                expected = f"{round(alpha * 255):02X}{expected}"
+            assert value.upper() == expected
+        ground = tokens["color"][theme]["ground"]["$value"]["hex"]
+        assert found["ground"].upper() == ground[1:].upper()
         themes = (res / folder / "themes.xml").read_text(encoding="utf-8")
         assert "@color/oura_ground" in themes
         light_bars = "true" if theme == "light" else "false"

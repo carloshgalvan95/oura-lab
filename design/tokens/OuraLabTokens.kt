@@ -7,121 +7,230 @@ import lab.oura.app.R
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import kotlin.math.pow
-import kotlin.math.roundToInt
 
 object OuraLabLightColors {
-    val Ground = Color(0xFFF4F0E8)
-    val Tile = Color(0xFFECE6DA)
-    val Sunken = Color(0xFFE2DACB)
-    val Hairline = Color(0xFFD9D1C1)
-    val Ink = Color(0xFF2B2A27)
-    val Ink2 = Color(0xFF5E5A52)
-    val Ink3 = Color(0xFF625D55)
-    val Stone = Color(0xFF77716A)
-    val Moss = Color(0xFF4E5B49)
-    val Clay = Color(0xFF9A5B3A)
-    val Indigo = Color(0xFF3F5A73)
-    val Ochre = Color(0xFF8F6A1F)
-    val Sand = Color(0xFFB39A72)
-    val GlassRegular = Color(0xFFF4F0E8).copy(alpha = 0.8f)
-    val GlassDense = Color(0xFFF4F0E8).copy(alpha = 0.9f) // when glass carries secondary text
+    val Ground = Color(0xFFFAF7F2)
+    val Tile = Color(0xFFFFFFFF)
+    val Well = Color(0xFFF3EDE3)
+    val Hairline = Color(0xFFE6DFD3)
+    val Ink = Color(0xFF23201C)
+    val Ink2 = Color(0xFF59534A)
+    val Ink3 = Color(0xFF666057)
+    val Stone = Color(0xFF756E64)
+    val Moss = Color(0xFF3D6B52)
+    val Clay = Color(0xFFAC4E30)
+    val Indigo = Color(0xFF3B5378)
+    val Ochre = Color(0xFF8A5E12)
+    val Sand = Color(0xFFDDD5C6)
+    val NavActivePillFg = Color(0xFF2F5841)
+    val CtaOnMoss = Color(0xFFFFFFFF)
+    val NavActivePillBg = Color(0x243D6B52)
+    val ShadowColor = Color(0x0B23201C)
+    val Scrim = Color(0x5223201C)
+    val GlassRegular = Color(0xFFFAF7F2).copy(alpha = 0.8f)
+    val GlassDense = Color(0xFFFAF7F2).copy(alpha = 0.9f)
     val GlassBorder = Color(0xFFFFFFFF).copy(alpha = 0.24f)
     val GlassHighlight = Color(0xFFFFFFFF).copy(alpha = 0.4f)
-    val Scrim = Color(0xFF2B2A27).copy(alpha = 0.36f)
     val Band = Moss.copy(alpha = 0.18f)
-    val BaseBand = Ink.copy(alpha = 0.05f)
+    val HoldBand = Ink.copy(alpha = 0.05f)
     val EarlyRegion = Ink3.copy(alpha = 0.28f)
-    val RawPoint = Ink3.copy(alpha = 0.55f)
-    val WeekendHatch = Ink3.copy(alpha = 0.6f)
-    val Push = Moss
-    val Hold = Indigo
-    val Recover = Clay
+    val RawPoint = Stone.copy(alpha = 0.85f)
+    val EarlyHatch = Stone.copy(alpha = 0.82f)
+    val Recover = Moss
+    val Hold = Stone
+    val Push = Clay
 }
 
 object OuraLabDarkColors {
-    val Ground = Color(0xFF1C1B19)
-    val Tile = Color(0xFF262421)
-    val Sunken = Color(0xFF302D29)
-    val Hairline = Color(0xFF3A3733)
-    val Ink = Color(0xFFEAE5DC)
-    val Ink2 = Color(0xFFB5AEA2)
-    val Ink3 = Color(0xFF9A9488)
-    val Stone = Color(0xFFA39D91)
-    val Moss = Color(0xFF9DAE92)
-    val Clay = Color(0xFFD08A5C)
-    val Indigo = Color(0xFF8FAAC4)
-    val Ochre = Color(0xFFD0A754)
-    val Sand = Color(0xFFA48D67)
-    val GlassRegular = Color(0xFF262421).copy(alpha = 0.8f)
-    val GlassDense = Color(0xFF262421).copy(alpha = 0.9f) // when glass carries secondary text
-    val GlassBorder = Color(0xFFEAE5DC).copy(alpha = 0.16f)
-    val GlassHighlight = Color(0xFFEAE5DC).copy(alpha = 0.1f)
-    val Scrim = Color(0xFF000000).copy(alpha = 0.4f)
+    val Ground = Color(0xFF171513)
+    val Tile = Color(0xFF221F1C)
+    val Well = Color(0xFF2C2824)
+    val Hairline = Color(0xFF38332D)
+    val Ink = Color(0xFFF5F0E8)
+    val Ink2 = Color(0xFFB8B0A4)
+    val Ink3 = Color(0xFFA0988C)
+    val Stone = Color(0xFFA0988C)
+    val Moss = Color(0xFF86B89A)
+    val Clay = Color(0xFFE0896B)
+    val Indigo = Color(0xFF8EA9D6)
+    val Ochre = Color(0xFFE0B054)
+    val Sand = Color(0xFF3C3630)
+    val NavActivePillFg = Color(0xFFA8D5B9)
+    val CtaOnMoss = Color(0xFF171513)
+    val NavActivePillBg = Color(0x2E86B89A)
+    val ShadowColor = Color(0x47000000)
+    val Scrim = Color(0x8F000000)
+    val GlassRegular = Color(0xFF221F1C).copy(alpha = 0.8f)
+    val GlassDense = Color(0xFF221F1C).copy(alpha = 0.9f)
+    val GlassBorder = Color(0xFFF5F0E8).copy(alpha = 0.16f)
+    val GlassHighlight = Color(0xFFF5F0E8).copy(alpha = 0.1f)
     val Band = Moss.copy(alpha = 0.18f)
-    val BaseBand = Ink.copy(alpha = 0.07f)
+    val HoldBand = Ink.copy(alpha = 0.07f)
     val EarlyRegion = Ink3.copy(alpha = 0.28f)
-    val RawPoint = Ink3.copy(alpha = 0.55f)
-    val WeekendHatch = Ink3.copy(alpha = 0.6f)
-    val Push = Moss
-    val Hold = Indigo
-    val Recover = Clay
+    val RawPoint = Stone.copy(alpha = 0.82f)
+    val EarlyHatch = Stone.copy(alpha = 0.78f)
+    val Recover = Moss
+    val Hold = Stone
+    val Push = Clay
+}
+
+/** Every color role of one theme. [OuraLabPalettes] fills it from the generated color objects. */
+@Immutable
+data class OuraLabPalette(
+    val dark: Boolean,
+    val ground: Color,
+    val tile: Color,
+    val well: Color,
+    val hairline: Color,
+    val ink: Color,
+    val ink2: Color,
+    val ink3: Color,
+    val stone: Color,
+    val moss: Color,
+    val clay: Color,
+    val indigo: Color,
+    val ochre: Color,
+    val sand: Color,
+    val navActivePillFg: Color,
+    val ctaOnMoss: Color,
+    val navActivePillBg: Color,
+    val shadowColor: Color,
+    val scrim: Color,
+    val glassRegular: Color,
+    val glassDense: Color,
+    val glassBorder: Color,
+    val glassHighlight: Color,
+    val band: Color,
+    val holdBand: Color,
+    val earlyRegion: Color,
+    val rawPoint: Color,
+    val earlyHatch: Color,
+    val recover: Color,
+    val hold: Color,
+    val push: Color,
+)
+
+object OuraLabPalettes {
+    val Light = OuraLabPalette(
+        dark = false,
+        ground = OuraLabLightColors.Ground,
+        tile = OuraLabLightColors.Tile,
+        well = OuraLabLightColors.Well,
+        hairline = OuraLabLightColors.Hairline,
+        ink = OuraLabLightColors.Ink,
+        ink2 = OuraLabLightColors.Ink2,
+        ink3 = OuraLabLightColors.Ink3,
+        stone = OuraLabLightColors.Stone,
+        moss = OuraLabLightColors.Moss,
+        clay = OuraLabLightColors.Clay,
+        indigo = OuraLabLightColors.Indigo,
+        ochre = OuraLabLightColors.Ochre,
+        sand = OuraLabLightColors.Sand,
+        navActivePillFg = OuraLabLightColors.NavActivePillFg,
+        ctaOnMoss = OuraLabLightColors.CtaOnMoss,
+        navActivePillBg = OuraLabLightColors.NavActivePillBg,
+        shadowColor = OuraLabLightColors.ShadowColor,
+        scrim = OuraLabLightColors.Scrim,
+        glassRegular = OuraLabLightColors.GlassRegular,
+        glassDense = OuraLabLightColors.GlassDense,
+        glassBorder = OuraLabLightColors.GlassBorder,
+        glassHighlight = OuraLabLightColors.GlassHighlight,
+        band = OuraLabLightColors.Band,
+        holdBand = OuraLabLightColors.HoldBand,
+        earlyRegion = OuraLabLightColors.EarlyRegion,
+        rawPoint = OuraLabLightColors.RawPoint,
+        earlyHatch = OuraLabLightColors.EarlyHatch,
+        recover = OuraLabLightColors.Recover,
+        hold = OuraLabLightColors.Hold,
+        push = OuraLabLightColors.Push,
+    )
+    val Dark = OuraLabPalette(
+        dark = true,
+        ground = OuraLabDarkColors.Ground,
+        tile = OuraLabDarkColors.Tile,
+        well = OuraLabDarkColors.Well,
+        hairline = OuraLabDarkColors.Hairline,
+        ink = OuraLabDarkColors.Ink,
+        ink2 = OuraLabDarkColors.Ink2,
+        ink3 = OuraLabDarkColors.Ink3,
+        stone = OuraLabDarkColors.Stone,
+        moss = OuraLabDarkColors.Moss,
+        clay = OuraLabDarkColors.Clay,
+        indigo = OuraLabDarkColors.Indigo,
+        ochre = OuraLabDarkColors.Ochre,
+        sand = OuraLabDarkColors.Sand,
+        navActivePillFg = OuraLabDarkColors.NavActivePillFg,
+        ctaOnMoss = OuraLabDarkColors.CtaOnMoss,
+        navActivePillBg = OuraLabDarkColors.NavActivePillBg,
+        shadowColor = OuraLabDarkColors.ShadowColor,
+        scrim = OuraLabDarkColors.Scrim,
+        glassRegular = OuraLabDarkColors.GlassRegular,
+        glassDense = OuraLabDarkColors.GlassDense,
+        glassBorder = OuraLabDarkColors.GlassBorder,
+        glassHighlight = OuraLabDarkColors.GlassHighlight,
+        band = OuraLabDarkColors.Band,
+        holdBand = OuraLabDarkColors.HoldBand,
+        earlyRegion = OuraLabDarkColors.EarlyRegion,
+        rawPoint = OuraLabDarkColors.RawPoint,
+        earlyHatch = OuraLabDarkColors.EarlyHatch,
+        recover = OuraLabDarkColors.Recover,
+        hold = OuraLabDarkColors.Hold,
+        push = OuraLabDarkColors.Push,
+    )
+    fun of(dark: Boolean): OuraLabPalette = if (dark) Dark else Light
 }
 
 object OuraLabFonts {
     val Serif = FontFamily(
-        Font(R.font.shippori_mincho_regular, FontWeight.Normal),
-        Font(R.font.shippori_mincho_medium, FontWeight.Medium),
-        Font(R.font.shippori_mincho_semibold, FontWeight.SemiBold),
+        Font(R.font.fraunces_medium, FontWeight.Medium),
+        Font(R.font.fraunces_semibold, FontWeight.SemiBold),
     )
     val Sans = FontFamily(
-        Font(R.font.schibsted_grotesk, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
-        Font(R.font.schibsted_grotesk, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
-        Font(R.font.schibsted_grotesk, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
-        Font(R.font.schibsted_grotesk_italic, FontWeight.Normal, FontStyle.Italic),
+        Font(R.font.dm_sans_regular, FontWeight.Normal),
+        Font(R.font.dm_sans_medium, FontWeight.Medium),
+        Font(R.font.dm_sans_semibold, FontWeight.SemiBold),
+        Font(R.font.dm_sans_bold, FontWeight.Bold),
+        Font(R.font.dm_sans_italic, FontWeight.Normal, FontStyle.Italic),
     )
 }
 
-enum class OuraLabSizeClass(val columns: Int, val margin: Dp, val typeBase: Float) {
-    COMPACT(2, 20.dp, 16f),
-    MEDIUM(4, 24.dp, 17f),
-    EXPANDED(4, 24.dp, 18f);
+enum class OuraLabSizeClass(val columns: Int, val margin: Dp) {
+    COMPACT(1, 18.dp),
+    MEDIUM(2, 24.dp),
+    EXPANDED(2, 24.dp);
     companion object {
         /** Width breakpoints from the Android window size classes: 600 and 840 dp. */
         fun fromWidth(widthDp: Float) = when { widthDp < 600f -> COMPACT; widthDp < 840f -> MEDIUM; else -> EXPANDED }
+
+        /** Fluid margin: 18 dp on a phone, 20 dp from 450 dp (Fold8 cover), 24 dp from 600 dp. */
+        fun marginFor(widthDp: Float): Dp = when { widthDp < 450f -> 18.dp; widthDp < 600f -> 20.dp; else -> 24.dp }
     }
 }
 
-/** Dual modular scale: text ratio 1.2, numerals ratio 1.333; base from the size class. Numbers always use tnum. */
-class OuraLabType(private val base: Float) {
-    private fun t(step: Int) = (base * 1.2.pow(step)).roundToInt().toFloat()
-    private fun n(step: Int) = (base * 1.333.pow(step)).roundToInt().toFloat()
-    private fun lh(size: Float, m: Float) = (kotlin.math.ceil(size * m / 2f) * 2f)
-    val display = t(4).let { s -> TextStyle(fontFamily = OuraLabFonts.Serif, fontWeight = FontWeight.Medium, fontSize = s.sp, lineHeight = lh(s, 1.18f).sp, letterSpacing = -0.005.em) }
-    val titleScreen = t(3).let { s -> TextStyle(fontFamily = OuraLabFonts.Serif, fontWeight = FontWeight.Medium, fontSize = s.sp, lineHeight = lh(s, 1.28f).sp, letterSpacing = 0.0.em) }
-    val titleSection = t(2).let { s -> TextStyle(fontFamily = OuraLabFonts.Serif, fontWeight = FontWeight.Medium, fontSize = s.sp, lineHeight = lh(s, 1.32f).sp, letterSpacing = 0.0.em) }
-    val titleTile = t(1).let { s -> TextStyle(fontFamily = OuraLabFonts.Serif, fontWeight = FontWeight.Medium, fontSize = s.sp, lineHeight = lh(s, 1.3f).sp, letterSpacing = 0.0.em) }
-    val body = t(0).let { s -> TextStyle(fontFamily = OuraLabFonts.Sans, fontWeight = FontWeight.Normal, fontSize = s.sp, lineHeight = lh(s, 1.5f).sp, letterSpacing = 0.0.em) }
-    val bodyStrong = t(0).let { s -> TextStyle(fontFamily = OuraLabFonts.Sans, fontWeight = FontWeight.SemiBold, fontSize = s.sp, lineHeight = lh(s, 1.5f).sp, letterSpacing = 0.0.em) }
-    val label = t(-1).let { s -> TextStyle(fontFamily = OuraLabFonts.Sans, fontWeight = FontWeight.Medium, fontSize = s.sp, lineHeight = lh(s, 1.38f).sp, letterSpacing = 0.01.em) }
-    val caption = t(-1).let { s -> TextStyle(fontFamily = OuraLabFonts.Sans, fontWeight = FontWeight.Normal, fontSize = s.sp, lineHeight = lh(s, 1.46f).sp, letterSpacing = 0.005.em) }
-    val annotation = t(-1).let { s -> TextStyle(fontFamily = OuraLabFonts.Sans, fontWeight = FontWeight.Normal, fontSize = s.sp, lineHeight = lh(s, 1.38f).sp, letterSpacing = 0.0.em, fontStyle = FontStyle.Italic) }
-    val micro = t(-2).let { s -> TextStyle(fontFamily = OuraLabFonts.Sans, fontWeight = FontWeight.Medium, fontSize = s.sp, lineHeight = lh(s, 1.45f).sp, letterSpacing = 0.02.em, fontFeatureSettings = "tnum") }
-    val metricM = n(1).let { s -> TextStyle(fontFamily = OuraLabFonts.Sans, fontWeight = FontWeight.Medium, fontSize = s.sp, lineHeight = lh(s, 1.15f).sp, letterSpacing = 0.0.em, fontFeatureSettings = "tnum") }
-    val metricL = n(2).let { s -> TextStyle(fontFamily = OuraLabFonts.Sans, fontWeight = FontWeight.Medium, fontSize = s.sp, lineHeight = lh(s, 1.15f).sp, letterSpacing = -0.01.em) }
-    val metricXl = n(3).let { s -> TextStyle(fontFamily = OuraLabFonts.Sans, fontWeight = FontWeight.Medium, fontSize = s.sp, lineHeight = lh(s, 1.12f).sp, letterSpacing = -0.01.em) }
-    val metric2xl = n(4).let { s -> TextStyle(fontFamily = OuraLabFonts.Sans, fontWeight = FontWeight.Medium, fontSize = s.sp, lineHeight = lh(s, 1.1f).sp, letterSpacing = -0.015.em) }
+/** The Direction 3 scale. Sizes are written per size class, not derived from a ratio. */
+class OuraLabType(sizeClass: OuraLabSizeClass) {
+    private val index = sizeClass.ordinal
+    val titleScreen = TextStyle(fontFamily = OuraLabFonts.Serif, fontWeight = FontWeight.SemiBold, fontSize = floatArrayOf(28f, 30f, 32f)[index].sp, lineHeight = floatArrayOf(34f, 36f, 38f)[index].sp, letterSpacing = -0.015.em, fontFeatureSettings = "pnum, lnum")
+    val titleCard = TextStyle(fontFamily = OuraLabFonts.Serif, fontWeight = FontWeight.Medium, fontSize = floatArrayOf(20f, 21f, 22f)[index].sp, lineHeight = floatArrayOf(25f, 26f, 28f)[index].sp, letterSpacing = -0.01.em, fontFeatureSettings = "pnum, lnum")
+    val metricXl = TextStyle(fontFamily = OuraLabFonts.Sans, fontWeight = FontWeight.Bold, fontSize = floatArrayOf(32f, 36f, 38f)[index].sp, lineHeight = floatArrayOf(36f, 40f, 42f)[index].sp, letterSpacing = -0.02.em, fontFeatureSettings = "pnum, lnum")
+    val metricL = TextStyle(fontFamily = OuraLabFonts.Sans, fontWeight = FontWeight.SemiBold, fontSize = floatArrayOf(25f, 26f, 28f)[index].sp, lineHeight = floatArrayOf(29f, 30f, 32f)[index].sp, letterSpacing = -0.02.em, fontFeatureSettings = "pnum, lnum")
+    val bodyStrong = TextStyle(fontFamily = OuraLabFonts.Sans, fontWeight = FontWeight.SemiBold, fontSize = floatArrayOf(14f, 14f, 15f)[index].sp, lineHeight = floatArrayOf(20f, 20f, 21f)[index].sp, letterSpacing = 0.0.em)
+    val body = TextStyle(fontFamily = OuraLabFonts.Sans, fontWeight = FontWeight.Normal, fontSize = floatArrayOf(14f, 14f, 15f)[index].sp, lineHeight = floatArrayOf(20f, 20f, 21f)[index].sp, letterSpacing = 0.0.em)
+    val caption = TextStyle(fontFamily = OuraLabFonts.Sans, fontWeight = FontWeight.Normal, fontSize = floatArrayOf(13f, 13f, 13f)[index].sp, lineHeight = floatArrayOf(18f, 18f, 18f)[index].sp, letterSpacing = 0.0.em, fontFeatureSettings = "tnum, lnum")
+    val annotation = TextStyle(fontFamily = OuraLabFonts.Sans, fontWeight = FontWeight.Normal, fontSize = floatArrayOf(12f, 12f, 12f)[index].sp, lineHeight = floatArrayOf(17f, 17f, 17f)[index].sp, letterSpacing = 0.0.em, fontStyle = FontStyle.Italic)
+    val kicker = TextStyle(fontFamily = OuraLabFonts.Sans, fontWeight = FontWeight.Bold, fontSize = floatArrayOf(11f, 11f, 11f)[index].sp, lineHeight = floatArrayOf(14f, 14f, 14f)[index].sp, letterSpacing = 0.06.em, fontFeatureSettings = "tnum, lnum")
+    val micro = TextStyle(fontFamily = OuraLabFonts.Sans, fontWeight = FontWeight.Medium, fontSize = floatArrayOf(11f, 11f, 11f)[index].sp, lineHeight = floatArrayOf(15f, 15f, 15f)[index].sp, letterSpacing = 0.01.em, fontFeatureSettings = "tnum, lnum")
 }
 
 object OuraLabSpace {
@@ -137,23 +246,29 @@ object OuraLabSpace {
     val S4xl = 48.dp
     val S5xl = 64.dp
     val Gutter = 16.dp
-    val TilePadding = 20.dp
-    val SectionGap = 48.dp
-    val TitleGap = 24.dp
-    val ScreenTopMa = 48.dp
+    val MarginCompact = 18.dp
+    val MarginCover = 20.dp
+    val MarginMedium = 24.dp
+    val MarginExpanded = 24.dp
+    val CardPadding = 18.dp
+    val CardGap = 14.dp
+    val WeekGap = 6.dp
     val CreaseMa = 48.dp
-    val NavHeight = 56.dp
+    val NavHeight = 76.dp
     val NavClearance = 96.dp
-    val RailWidth = 88.dp
+    val RailWidth = 80.dp
+    val TouchTarget = 48.dp
 }
 
 object OuraLabRadius {
     val None = 0.dp
     val Xs = 4.dp
     val Inner = 8.dp
-    val M = 12.dp
-    val Tile = 28.dp
-    val Sheet = 28.dp
+    val Cell = 12.dp
+    val Well = 16.dp
+    val Banner = 20.dp
+    val Mini = 22.dp
+    val Story = 24.dp
     val Full = 999.dp
 }
 
@@ -171,7 +286,7 @@ object OuraLabStroke {
     val DashOff = 4.dp
     val RefDashOn = 3.dp
     val RefDashOff = 4.dp
-    val HatchGap = 4.dp
+    val HatchGap = 5.dp
     val HatchWidth = 1.dp
     val Pebble = 4.dp
     val Selected = DataSecondary
@@ -179,6 +294,41 @@ object OuraLabStroke {
 
 object OuraLabSize {
     val ColumnMin = 10.dp
+    val NavIcon = 24.dp
+    val StoneSlot = 36.dp
+}
+
+/** The zone stones: a recover circle, a hold dot and a push oval (radii in dp). */
+object OuraLabStone {
+    val RecoverRadius = 4.dp
+    val HoldRadius = 3.dp
+    val PushRx = 5.5.dp
+    val PushRy = 2.8.dp
+}
+
+object OuraLabChart {
+    val RecoveryHeight = 176.dp
+    val DetailHeight = 232.dp
+    val MiniHeight = 64.dp
+    val ForestRow = 44.dp
+    val LagRow = 48.dp
+    val ZoneBar = 14.dp
+    val WeekStoneBox = 36.dp
+    val RawPointRadius = 2.5.dp
+    val TodayRadius = 5.dp
+    val ForestDotRadius = 4.5.dp
+    val StatIcon = 20.dp
+    val SkeletonLine = 12.dp
+    val BannerMin = 72.dp
+    val CalloutLane = 32.dp
+}
+
+/** The warm card shadow: blur and vertical offset per theme. The card also keeps its hairline border. */
+object OuraLabElevation {
+    val LightBlur = 10.dp
+    val LightOffsetY = 2.dp
+    val DarkBlur = 12.dp
+    val DarkOffsetY = 2.dp
 }
 
 object OuraLabPlotAspect {
@@ -192,6 +342,7 @@ object OuraLabMotion {
     const val QuickMs = 120
     const val OutMs = 150
     const val ShortMs = 200
+    const val FeedEnterMs = 280
     const val SheetMs = 320
     const val MistInMs = 350
     const val RakeSweepMs = 360
@@ -203,12 +354,15 @@ object OuraLabMotion {
     const val StoneStaggerMs = 70
     const val StonePauseMs = 100
     const val RippleStaggerMs = 60
+    const val FeedStaggerMs = 60
+    const val SkeletonPulseMs = 1200
     val SumiOut = CubicBezierEasing(0.3f, 0.0f, 0.2f, 1.0f)
     val Brush = CubicBezierEasing(0.55f, 0.0f, 0.25f, 1.0f)
     val Rake = CubicBezierEasing(0.15f, 0.45f, 0.25f, 1.0f)
     val Bloom = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
     val Shoji = CubicBezierEasing(0.32f, 0.72f, 0.0f, 1.0f)
     val Exit = CubicBezierEasing(0.4f, 0.0f, 1.0f, 1.0f)
+    val Pulse = CubicBezierEasing(0.45f, 0.0f, 0.55f, 1.0f)
     /** stone: settles in about 550 ms, no overshoot. */
     fun <T> stoneSpring() = spring<T>(dampingRatio = 1.0f, stiffness = 240.0f)
     /** reflow: settles in about 650 ms, no overshoot. */
@@ -222,9 +376,16 @@ object OuraLabMotion {
     fun <T> sheet() = tween<T>(SheetMs, easing = Shoji)
     fun <T> bloomClose() = tween<T>(SheetMs, easing = Exit)
     fun <T> reduced() = tween<T>(QuickMs)
+    /** A feed card arriving: fade and rise, staggered by [feedDelay]. */
+    fun <T> feedEnter(index: Int) = tween<T>(FeedEnterMs, delayMillis = feedDelay(index), easing = SumiOut)
+    /** Tab change and the detail screen opening. */
+    fun <T> tab() = tween<T>(ShortMs, easing = SumiOut)
+    fun <T> skeletonPulse() = tween<Float>(SkeletonPulseMs, easing = Pulse)
     const val BackScaleMin = 0.9f
+    /** Feed card order: at most four cards are staggered, the rest arrive with the fourth. */
+    fun feedDelay(index: Int): Int = index.coerceIn(0, 3) * FeedStaggerMs
     /** Stone placement order: hero first, then triads at 0, 70, 140 ms, a 100 ms pause, max 5 staggered tiles. */
     fun stoneDelay(index: Int): Int = if (index < 3) index * StoneStaggerMs else 2 * StoneStaggerMs + StonePauseMs + (index - 2) * StoneStaggerMs
-    // Compose UI 1.2+ scales these by the system animator duration scale. When
-    // Settings.Global.ANIMATOR_DURATION_SCALE is 0, skip rake and ripple (draw the final frame) and use reduced().
+    // Compose UI scales these by the system animator duration scale. When
+    // Settings.Global.ANIMATOR_DURATION_SCALE is 0 the app uses reduced(), a 120 ms fade, and no pulse.
 }

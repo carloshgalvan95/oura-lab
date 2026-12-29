@@ -1,5 +1,5 @@
 {
-  "$description": "Oura Lab design tokens, DTCG Format Module 2025.10. 1 px here equals 1 dp (Android) or 1 CSS px (PWA); type sizes are sp on Android.",
+  "$description": "Oura Lab design tokens, DTCG Format Module 2025.10. Direction 3, Story feed. 1 px here equals 1 dp (Android) or 1 CSS px (PWA); type sizes are sp on Android.",
   "color": {
     "light": {
       "ground": {
@@ -7,11 +7,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.9569,
-            0.9412,
-            0.9098
+            0.9804,
+            0.9686,
+            0.949
           ],
-          "hex": "#f4f0e8"
+          "hex": "#faf7f2"
         }
       },
       "tile": {
@@ -19,23 +19,23 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.9255,
-            0.902,
-            0.8549
+            1.0,
+            1.0,
+            1.0
           ],
-          "hex": "#ece6da"
+          "hex": "#ffffff"
         }
       },
-      "sunken": {
+      "well": {
         "$type": "color",
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.8863,
-            0.8549,
-            0.7961
+            0.9529,
+            0.9294,
+            0.8902
           ],
-          "hex": "#e2dacb"
+          "hex": "#f3ede3"
         }
       },
       "hairline": {
@@ -43,11 +43,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.851,
-            0.8196,
-            0.7569
+            0.902,
+            0.8745,
+            0.8275
           ],
-          "hex": "#d9d1c1"
+          "hex": "#e6dfd3"
         }
       },
       "ink": {
@@ -55,11 +55,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.1686,
-            0.1647,
-            0.1529
+            0.1373,
+            0.1255,
+            0.1098
           ],
-          "hex": "#2b2a27"
+          "hex": "#23201c"
         }
       },
       "ink-2": {
@@ -67,11 +67,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.3686,
-            0.3529,
-            0.3216
+            0.349,
+            0.3255,
+            0.2902
           ],
-          "hex": "#5e5a52"
+          "hex": "#59534a"
         }
       },
       "ink-3": {
@@ -79,11 +79,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.3843,
-            0.3647,
-            0.3333
+            0.4,
+            0.3765,
+            0.3412
           ],
-          "hex": "#625d55"
+          "hex": "#666057"
         }
       },
       "stone": {
@@ -91,11 +91,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.4667,
-            0.4431,
-            0.4157
+            0.4588,
+            0.4314,
+            0.3922
           ],
-          "hex": "#77716a"
+          "hex": "#756e64"
         }
       },
       "moss": {
@@ -103,11 +103,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.3059,
-            0.3569,
-            0.2863
+            0.2392,
+            0.4196,
+            0.3216
           ],
-          "hex": "#4e5b49"
+          "hex": "#3d6b52"
         }
       },
       "clay": {
@@ -115,11 +115,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.6039,
-            0.3569,
-            0.2275
+            0.6745,
+            0.3059,
+            0.1882
           ],
-          "hex": "#9a5b3a"
+          "hex": "#ac4e30"
         }
       },
       "indigo": {
@@ -127,11 +127,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.2471,
-            0.3529,
-            0.451
+            0.2314,
+            0.3255,
+            0.4706
           ],
-          "hex": "#3f5a73"
+          "hex": "#3b5378"
         }
       },
       "ochre": {
@@ -139,11 +139,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.5608,
-            0.4157,
-            0.1216
+            0.5412,
+            0.3686,
+            0.0706
           ],
-          "hex": "#8f6a1f"
+          "hex": "#8a5e12"
         }
       },
       "sand": {
@@ -151,11 +151,74 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.702,
-            0.6039,
-            0.4471
+            0.8667,
+            0.8353,
+            0.7765
           ],
-          "hex": "#b39a72"
+          "hex": "#ddd5c6"
+        }
+      },
+      "nav-active-pill-fg": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1843,
+            0.3451,
+            0.2549
+          ],
+          "hex": "#2f5841"
+        }
+      },
+      "cta-on-moss": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "hex": "#ffffff"
+        }
+      },
+      "nav-active-pill-bg": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.2392,
+            0.4196,
+            0.3216
+          ],
+          "hex": "#3d6b52",
+          "alpha": 0.14
+        }
+      },
+      "shadow-color": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1373,
+            0.1255,
+            0.1098
+          ],
+          "hex": "#23201c",
+          "alpha": 0.045
+        }
+      },
+      "scrim": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1373,
+            0.1255,
+            0.1098
+          ],
+          "hex": "#23201c",
+          "alpha": 0.32
         }
       },
       "glass": {
@@ -164,11 +227,11 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.9569,
-              0.9412,
-              0.9098
+              0.9804,
+              0.9686,
+              0.949
             ],
-            "hex": "#f4f0e8",
+            "hex": "#faf7f2",
             "alpha": 0.8
           }
         },
@@ -177,11 +240,11 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.9569,
-              0.9412,
-              0.9098
+              0.9804,
+              0.9686,
+              0.949
             ],
-            "hex": "#f4f0e8",
+            "hex": "#faf7f2",
             "alpha": 0.9
           }
         },
@@ -210,19 +273,6 @@
             "hex": "#ffffff",
             "alpha": 0.4
           }
-        },
-        "scrim": {
-          "$type": "color",
-          "$value": {
-            "colorSpace": "srgb",
-            "components": [
-              0.1686,
-              0.1647,
-              0.1529
-            ],
-            "hex": "#2b2a27",
-            "alpha": 0.36
-          }
         }
       },
       "data": {
@@ -250,15 +300,15 @@
           "$type": "color",
           "$value": "{color.light.stone}"
         },
-        "push": {
+        "recover": {
           "$type": "color",
           "$value": "{color.light.moss}"
         },
         "hold": {
           "$type": "color",
-          "$value": "{color.light.indigo}"
+          "$value": "{color.light.stone}"
         },
-        "recover": {
+        "push": {
           "$type": "color",
           "$value": "{color.light.clay}"
         },
@@ -267,12 +317,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.3059,
-              0.3569,
-              0.2863
+              0.4588,
+              0.4314,
+              0.3922
             ],
-            "hex": "#4e5b49",
-            "alpha": 0.55
+            "hex": "#756e64",
+            "alpha": 0.82
           }
         },
         "early-region": {
@@ -280,11 +330,11 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.3843,
-              0.3647,
-              0.3333
+              0.4,
+              0.3765,
+              0.3412
             ],
-            "hex": "#625d55",
+            "hex": "#666057",
             "alpha": 0.28
           }
         },
@@ -293,25 +343,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.3843,
-              0.3647,
-              0.3333
+              0.4588,
+              0.4314,
+              0.3922
             ],
-            "hex": "#625d55",
-            "alpha": 0.55
-          }
-        },
-        "weekend-hatch": {
-          "$type": "color",
-          "$value": {
-            "colorSpace": "srgb",
-            "components": [
-              0.3843,
-              0.3647,
-              0.3333
-            ],
-            "hex": "#625d55",
-            "alpha": 0.6
+            "hex": "#756e64",
+            "alpha": 0.85
           }
         },
         "band": {
@@ -319,24 +356,24 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.3059,
-              0.3569,
-              0.2863
+              0.2392,
+              0.4196,
+              0.3216
             ],
-            "hex": "#4e5b49",
+            "hex": "#3d6b52",
             "alpha": 0.18
           }
         },
-        "base-band": {
+        "hold-band": {
           "$type": "color",
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.1686,
-              0.1647,
-              0.1529
+              0.1373,
+              0.1255,
+              0.1098
             ],
-            "hex": "#2b2a27",
+            "hex": "#23201c",
             "alpha": 0.05
           }
         },
@@ -374,11 +411,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.1098,
-            0.1059,
-            0.098
+            0.0902,
+            0.0824,
+            0.0745
           ],
-          "hex": "#1c1b19"
+          "hex": "#171513"
         }
       },
       "tile": {
@@ -386,23 +423,23 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.149,
-            0.1412,
-            0.1294
+            0.1333,
+            0.1216,
+            0.1098
           ],
-          "hex": "#262421"
+          "hex": "#221f1c"
         }
       },
-      "sunken": {
+      "well": {
         "$type": "color",
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.1882,
-            0.1765,
-            0.1608
+            0.1725,
+            0.1569,
+            0.1412
           ],
-          "hex": "#302d29"
+          "hex": "#2c2824"
         }
       },
       "hairline": {
@@ -410,11 +447,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.2275,
-            0.2157,
-            0.2
+            0.2196,
+            0.2,
+            0.1765
           ],
-          "hex": "#3a3733"
+          "hex": "#38332d"
         }
       },
       "ink": {
@@ -422,11 +459,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.9176,
-            0.898,
-            0.8627
+            0.9608,
+            0.9412,
+            0.9098
           ],
-          "hex": "#eae5dc"
+          "hex": "#f5f0e8"
         }
       },
       "ink-2": {
@@ -434,11 +471,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.7098,
-            0.6824,
-            0.6353
+            0.7216,
+            0.6902,
+            0.6431
           ],
-          "hex": "#b5aea2"
+          "hex": "#b8b0a4"
         }
       },
       "ink-3": {
@@ -446,11 +483,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.6039,
-            0.5804,
-            0.5333
+            0.6275,
+            0.5961,
+            0.549
           ],
-          "hex": "#9a9488"
+          "hex": "#a0988c"
         }
       },
       "stone": {
@@ -458,11 +495,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.6392,
-            0.6157,
-            0.5686
+            0.6275,
+            0.5961,
+            0.549
           ],
-          "hex": "#a39d91"
+          "hex": "#a0988c"
         }
       },
       "moss": {
@@ -470,11 +507,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.6157,
-            0.6824,
-            0.5725
+            0.5255,
+            0.7216,
+            0.6039
           ],
-          "hex": "#9dae92"
+          "hex": "#86b89a"
         }
       },
       "clay": {
@@ -482,11 +519,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.8157,
-            0.5412,
-            0.3608
+            0.8784,
+            0.5373,
+            0.4196
           ],
-          "hex": "#d08a5c"
+          "hex": "#e0896b"
         }
       },
       "indigo": {
@@ -494,11 +531,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.5608,
-            0.6667,
-            0.7686
+            0.5569,
+            0.6627,
+            0.8392
           ],
-          "hex": "#8faac4"
+          "hex": "#8ea9d6"
         }
       },
       "ochre": {
@@ -506,11 +543,11 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.8157,
-            0.6549,
+            0.8784,
+            0.6902,
             0.3294
           ],
-          "hex": "#d0a754"
+          "hex": "#e0b054"
         }
       },
       "sand": {
@@ -518,11 +555,74 @@
         "$value": {
           "colorSpace": "srgb",
           "components": [
-            0.6431,
-            0.5529,
-            0.4039
+            0.2353,
+            0.2118,
+            0.1882
           ],
-          "hex": "#a48d67"
+          "hex": "#3c3630"
+        }
+      },
+      "nav-active-pill-fg": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.6588,
+            0.8353,
+            0.7255
+          ],
+          "hex": "#a8d5b9"
+        }
+      },
+      "cta-on-moss": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0902,
+            0.0824,
+            0.0745
+          ],
+          "hex": "#171513"
+        }
+      },
+      "nav-active-pill-bg": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5255,
+            0.7216,
+            0.6039
+          ],
+          "hex": "#86b89a",
+          "alpha": 0.18
+        }
+      },
+      "shadow-color": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hex": "#000000",
+          "alpha": 0.28
+        }
+      },
+      "scrim": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hex": "#000000",
+          "alpha": 0.56
         }
       },
       "glass": {
@@ -531,11 +631,11 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.149,
-              0.1412,
-              0.1294
+              0.1333,
+              0.1216,
+              0.1098
             ],
-            "hex": "#262421",
+            "hex": "#221f1c",
             "alpha": 0.8
           }
         },
@@ -544,11 +644,11 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.149,
-              0.1412,
-              0.1294
+              0.1333,
+              0.1216,
+              0.1098
             ],
-            "hex": "#262421",
+            "hex": "#221f1c",
             "alpha": 0.9
           }
         },
@@ -557,11 +657,11 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.9176,
-              0.898,
-              0.8627
+              0.9608,
+              0.9412,
+              0.9098
             ],
-            "hex": "#eae5dc",
+            "hex": "#f5f0e8",
             "alpha": 0.16
           }
         },
@@ -570,25 +670,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.9176,
-              0.898,
-              0.8627
+              0.9608,
+              0.9412,
+              0.9098
             ],
-            "hex": "#eae5dc",
+            "hex": "#f5f0e8",
             "alpha": 0.1
-          }
-        },
-        "scrim": {
-          "$type": "color",
-          "$value": {
-            "colorSpace": "srgb",
-            "components": [
-              0.0,
-              0.0,
-              0.0
-            ],
-            "hex": "#000000",
-            "alpha": 0.4
           }
         }
       },
@@ -617,15 +704,15 @@
           "$type": "color",
           "$value": "{color.dark.stone}"
         },
-        "push": {
+        "recover": {
           "$type": "color",
           "$value": "{color.dark.moss}"
         },
         "hold": {
           "$type": "color",
-          "$value": "{color.dark.indigo}"
+          "$value": "{color.dark.stone}"
         },
-        "recover": {
+        "push": {
           "$type": "color",
           "$value": "{color.dark.clay}"
         },
@@ -634,12 +721,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.6157,
-              0.6824,
-              0.5725
+              0.6275,
+              0.5961,
+              0.549
             ],
-            "hex": "#9dae92",
-            "alpha": 0.55
+            "hex": "#a0988c",
+            "alpha": 0.78
           }
         },
         "early-region": {
@@ -647,11 +734,11 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.6039,
-              0.5804,
-              0.5333
+              0.6275,
+              0.5961,
+              0.549
             ],
-            "hex": "#9a9488",
+            "hex": "#a0988c",
             "alpha": 0.28
           }
         },
@@ -660,25 +747,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.6039,
-              0.5804,
-              0.5333
+              0.6275,
+              0.5961,
+              0.549
             ],
-            "hex": "#9a9488",
-            "alpha": 0.55
-          }
-        },
-        "weekend-hatch": {
-          "$type": "color",
-          "$value": {
-            "colorSpace": "srgb",
-            "components": [
-              0.6039,
-              0.5804,
-              0.5333
-            ],
-            "hex": "#9a9488",
-            "alpha": 0.6
+            "hex": "#a0988c",
+            "alpha": 0.82
           }
         },
         "band": {
@@ -686,24 +760,24 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.6157,
-              0.6824,
-              0.5725
+              0.5255,
+              0.7216,
+              0.6039
             ],
-            "hex": "#9dae92",
+            "hex": "#86b89a",
             "alpha": 0.18
           }
         },
-        "base-band": {
+        "hold-band": {
           "$type": "color",
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.9176,
-              0.898,
-              0.8627
+              0.9608,
+              0.9412,
+              0.9098
             ],
-            "hex": "#eae5dc",
+            "hex": "#f5f0e8",
             "alpha": 0.07
           }
         },
@@ -741,7 +815,7 @@
       "serif": {
         "$type": "fontFamily",
         "$value": [
-          "Shippori Mincho",
+          "Fraunces",
           "Noto Serif",
           "serif"
         ]
@@ -749,9 +823,8 @@
       "sans": {
         "$type": "fontFamily",
         "$value": [
-          "Schibsted Grotesk",
+          "DM Sans",
           "Roboto",
-          "Helvetica Neue",
           "sans-serif"
         ]
       }
@@ -768,35 +841,16 @@
       "semibold": {
         "$type": "fontWeight",
         "$value": 600
+      },
+      "bold": {
+        "$type": "fontWeight",
+        "$value": 700
       }
     }
   },
   "typography": {
     "compact": {
-      "$description": "compact width class, base 16, text ratio 1.2, numeral ratio 1.333",
-      "display": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.serif}",
-          "fontSize": {
-            "value": 33,
-            "unit": "px"
-          },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": -0.17,
-            "unit": "px"
-          },
-          "lineHeight": 1.2121
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 40,
-            "scale": "text",
-            "step": 4
-          }
-        }
-      },
+      "$description": "compact width class; sizes are sp and line heights are sp",
       "title-screen": {
         "$type": "typography",
         "$value": {
@@ -805,87 +859,87 @@
             "value": 28,
             "unit": "px"
           },
-          "fontWeight": 500,
+          "fontWeight": 600,
           "letterSpacing": {
-            "value": 0.0,
+            "value": -0.42,
             "unit": "px"
           },
-          "lineHeight": 1.2857
+          "lineHeight": 1.2143
         },
         "$extensions": {
           "com.ouralab.type": {
-            "lineHeightPx": 36,
-            "scale": "text",
-            "step": 3
+            "lineHeightPx": 34,
+            "trackingEm": -0.015,
+            "fontFeatureSettings": "pnum, lnum"
           }
         }
       },
-      "title-section": {
+      "title-card": {
         "$type": "typography",
         "$value": {
           "fontFamily": "{font.family.serif}",
           "fontSize": {
-            "value": 23,
+            "value": 20,
             "unit": "px"
           },
           "fontWeight": 500,
           "letterSpacing": {
-            "value": 0.0,
+            "value": -0.2,
             "unit": "px"
           },
-          "lineHeight": 1.3913
+          "lineHeight": 1.25
         },
         "$extensions": {
           "com.ouralab.type": {
-            "lineHeightPx": 32,
-            "scale": "text",
-            "step": 2
+            "lineHeightPx": 25,
+            "trackingEm": -0.01,
+            "fontFeatureSettings": "pnum, lnum"
           }
         }
       },
-      "title-tile": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.serif}",
-          "fontSize": {
-            "value": 19,
-            "unit": "px"
-          },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": 0.0,
-            "unit": "px"
-          },
-          "lineHeight": 1.3684
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 26,
-            "scale": "text",
-            "step": 1
-          }
-        }
-      },
-      "body": {
+      "metric-xl": {
         "$type": "typography",
         "$value": {
           "fontFamily": "{font.family.sans}",
           "fontSize": {
-            "value": 16,
+            "value": 32,
             "unit": "px"
           },
-          "fontWeight": 400,
+          "fontWeight": 700,
           "letterSpacing": {
-            "value": 0.0,
+            "value": -0.64,
             "unit": "px"
           },
-          "lineHeight": 1.5
+          "lineHeight": 1.125
         },
         "$extensions": {
           "com.ouralab.type": {
-            "lineHeightPx": 24,
-            "scale": "text",
-            "step": 0
+            "lineHeightPx": 36,
+            "trackingEm": -0.02,
+            "fontFeatureSettings": "pnum, lnum"
+          }
+        }
+      },
+      "metric-l": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.sans}",
+          "fontSize": {
+            "value": 25,
+            "unit": "px"
+          },
+          "fontWeight": 600,
+          "letterSpacing": {
+            "value": -0.5,
+            "unit": "px"
+          },
+          "lineHeight": 1.16
+        },
+        "$extensions": {
+          "com.ouralab.type": {
+            "lineHeightPx": 29,
+            "trackingEm": -0.02,
+            "fontFeatureSettings": "pnum, lnum"
           }
         }
       },
@@ -894,7 +948,7 @@
         "$value": {
           "fontFamily": "{font.family.sans}",
           "fontSize": {
-            "value": 16,
+            "value": 14,
             "unit": "px"
           },
           "fontWeight": 600,
@@ -902,36 +956,34 @@
             "value": 0.0,
             "unit": "px"
           },
-          "lineHeight": 1.5
+          "lineHeight": 1.4286
         },
         "$extensions": {
           "com.ouralab.type": {
-            "lineHeightPx": 24,
-            "scale": "text",
-            "step": 0
+            "lineHeightPx": 20,
+            "trackingEm": 0.0
           }
         }
       },
-      "label": {
+      "body": {
         "$type": "typography",
         "$value": {
           "fontFamily": "{font.family.sans}",
           "fontSize": {
-            "value": 13,
+            "value": 14,
             "unit": "px"
           },
-          "fontWeight": 500,
+          "fontWeight": 400,
           "letterSpacing": {
-            "value": 0.13,
+            "value": 0.0,
             "unit": "px"
           },
-          "lineHeight": 1.3846
+          "lineHeight": 1.4286
         },
         "$extensions": {
           "com.ouralab.type": {
-            "lineHeightPx": 18,
-            "scale": "text",
-            "step": -1
+            "lineHeightPx": 20,
+            "trackingEm": 0.0
           }
         }
       },
@@ -945,29 +997,6 @@
           },
           "fontWeight": 400,
           "letterSpacing": {
-            "value": 0.07,
-            "unit": "px"
-          },
-          "lineHeight": 1.5385
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 20,
-            "scale": "text",
-            "step": -1
-          }
-        }
-      },
-      "annotation": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.sans}",
-          "fontSize": {
-            "value": 13,
-            "unit": "px"
-          },
-          "fontWeight": 400,
-          "letterSpacing": {
             "value": 0.0,
             "unit": "px"
           },
@@ -976,9 +1005,55 @@
         "$extensions": {
           "com.ouralab.type": {
             "lineHeightPx": 18,
-            "scale": "text",
-            "step": -1,
+            "trackingEm": 0.0,
+            "fontFeatureSettings": "tnum, lnum"
+          }
+        }
+      },
+      "annotation": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.sans}",
+          "fontSize": {
+            "value": 12,
+            "unit": "px"
+          },
+          "fontWeight": 400,
+          "letterSpacing": {
+            "value": 0.0,
+            "unit": "px"
+          },
+          "lineHeight": 1.4167
+        },
+        "$extensions": {
+          "com.ouralab.type": {
+            "lineHeightPx": 17,
+            "trackingEm": 0.0,
             "fontStyle": "italic"
+          }
+        }
+      },
+      "kicker": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.sans}",
+          "fontSize": {
+            "value": 11,
+            "unit": "px"
+          },
+          "fontWeight": 700,
+          "letterSpacing": {
+            "value": 0.66,
+            "unit": "px"
+          },
+          "lineHeight": 1.2727
+        },
+        "$extensions": {
+          "com.ouralab.type": {
+            "lineHeightPx": 14,
+            "trackingEm": 0.06,
+            "fontFeatureSettings": "tnum, lnum",
+            "textTransform": "uppercase"
           }
         }
       },
@@ -992,31 +1067,56 @@
           },
           "fontWeight": 500,
           "letterSpacing": {
-            "value": 0.22,
+            "value": 0.11,
             "unit": "px"
           },
-          "lineHeight": 1.4545
+          "lineHeight": 1.3636
         },
         "$extensions": {
           "com.ouralab.type": {
-            "lineHeightPx": 16,
-            "scale": "text",
-            "step": -2,
-            "fontFeatureSettings": "tnum"
+            "lineHeightPx": 15,
+            "trackingEm": 0.01,
+            "fontFeatureSettings": "tnum, lnum"
+          }
+        }
+      }
+    },
+    "medium": {
+      "$description": "medium width class; sizes are sp and line heights are sp",
+      "title-screen": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.serif}",
+          "fontSize": {
+            "value": 30,
+            "unit": "px"
+          },
+          "fontWeight": 600,
+          "letterSpacing": {
+            "value": -0.45,
+            "unit": "px"
+          },
+          "lineHeight": 1.2
+        },
+        "$extensions": {
+          "com.ouralab.type": {
+            "lineHeightPx": 36,
+            "trackingEm": -0.015,
+            "fontFeatureSettings": "pnum, lnum"
           }
         }
       },
-      "metric-m": {
+      "title-card": {
         "$type": "typography",
         "$value": {
-          "fontFamily": "{font.family.sans}",
+          "fontFamily": "{font.family.serif}",
           "fontSize": {
             "value": 21,
             "unit": "px"
           },
           "fontWeight": 500,
           "letterSpacing": {
-            "value": 0.0,
+            "value": -0.21,
             "unit": "px"
           },
           "lineHeight": 1.2381
@@ -1024,9 +1124,31 @@
         "$extensions": {
           "com.ouralab.type": {
             "lineHeightPx": 26,
-            "scale": "num",
-            "step": 1,
-            "fontFeatureSettings": "tnum"
+            "trackingEm": -0.01,
+            "fontFeatureSettings": "pnum, lnum"
+          }
+        }
+      },
+      "metric-xl": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.sans}",
+          "fontSize": {
+            "value": 36,
+            "unit": "px"
+          },
+          "fontWeight": 700,
+          "letterSpacing": {
+            "value": -0.72,
+            "unit": "px"
+          },
+          "lineHeight": 1.1111
+        },
+        "$extensions": {
+          "com.ouralab.type": {
+            "lineHeightPx": 40,
+            "trackingEm": -0.02,
+            "fontFeatureSettings": "pnum, lnum"
           }
         }
       },
@@ -1035,21 +1157,207 @@
         "$value": {
           "fontFamily": "{font.family.sans}",
           "fontSize": {
-            "value": 28,
+            "value": 26,
+            "unit": "px"
+          },
+          "fontWeight": 600,
+          "letterSpacing": {
+            "value": -0.52,
+            "unit": "px"
+          },
+          "lineHeight": 1.1538
+        },
+        "$extensions": {
+          "com.ouralab.type": {
+            "lineHeightPx": 30,
+            "trackingEm": -0.02,
+            "fontFeatureSettings": "pnum, lnum"
+          }
+        }
+      },
+      "body-strong": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.sans}",
+          "fontSize": {
+            "value": 14,
+            "unit": "px"
+          },
+          "fontWeight": 600,
+          "letterSpacing": {
+            "value": 0.0,
+            "unit": "px"
+          },
+          "lineHeight": 1.4286
+        },
+        "$extensions": {
+          "com.ouralab.type": {
+            "lineHeightPx": 20,
+            "trackingEm": 0.0
+          }
+        }
+      },
+      "body": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.sans}",
+          "fontSize": {
+            "value": 14,
+            "unit": "px"
+          },
+          "fontWeight": 400,
+          "letterSpacing": {
+            "value": 0.0,
+            "unit": "px"
+          },
+          "lineHeight": 1.4286
+        },
+        "$extensions": {
+          "com.ouralab.type": {
+            "lineHeightPx": 20,
+            "trackingEm": 0.0
+          }
+        }
+      },
+      "caption": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.sans}",
+          "fontSize": {
+            "value": 13,
+            "unit": "px"
+          },
+          "fontWeight": 400,
+          "letterSpacing": {
+            "value": 0.0,
+            "unit": "px"
+          },
+          "lineHeight": 1.3846
+        },
+        "$extensions": {
+          "com.ouralab.type": {
+            "lineHeightPx": 18,
+            "trackingEm": 0.0,
+            "fontFeatureSettings": "tnum, lnum"
+          }
+        }
+      },
+      "annotation": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.sans}",
+          "fontSize": {
+            "value": 12,
+            "unit": "px"
+          },
+          "fontWeight": 400,
+          "letterSpacing": {
+            "value": 0.0,
+            "unit": "px"
+          },
+          "lineHeight": 1.4167
+        },
+        "$extensions": {
+          "com.ouralab.type": {
+            "lineHeightPx": 17,
+            "trackingEm": 0.0,
+            "fontStyle": "italic"
+          }
+        }
+      },
+      "kicker": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.sans}",
+          "fontSize": {
+            "value": 11,
+            "unit": "px"
+          },
+          "fontWeight": 700,
+          "letterSpacing": {
+            "value": 0.66,
+            "unit": "px"
+          },
+          "lineHeight": 1.2727
+        },
+        "$extensions": {
+          "com.ouralab.type": {
+            "lineHeightPx": 14,
+            "trackingEm": 0.06,
+            "fontFeatureSettings": "tnum, lnum",
+            "textTransform": "uppercase"
+          }
+        }
+      },
+      "micro": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.sans}",
+          "fontSize": {
+            "value": 11,
             "unit": "px"
           },
           "fontWeight": 500,
           "letterSpacing": {
-            "value": -0.28,
+            "value": 0.11,
             "unit": "px"
           },
-          "lineHeight": 1.2143
+          "lineHeight": 1.3636
         },
         "$extensions": {
           "com.ouralab.type": {
-            "lineHeightPx": 34,
-            "scale": "num",
-            "step": 2
+            "lineHeightPx": 15,
+            "trackingEm": 0.01,
+            "fontFeatureSettings": "tnum, lnum"
+          }
+        }
+      }
+    },
+    "expanded": {
+      "$description": "expanded width class; sizes are sp and line heights are sp",
+      "title-screen": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.serif}",
+          "fontSize": {
+            "value": 32,
+            "unit": "px"
+          },
+          "fontWeight": 600,
+          "letterSpacing": {
+            "value": -0.48,
+            "unit": "px"
+          },
+          "lineHeight": 1.1875
+        },
+        "$extensions": {
+          "com.ouralab.type": {
+            "lineHeightPx": 38,
+            "trackingEm": -0.015,
+            "fontFeatureSettings": "pnum, lnum"
+          }
+        }
+      },
+      "title-card": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.serif}",
+          "fontSize": {
+            "value": 22,
+            "unit": "px"
+          },
+          "fontWeight": 500,
+          "letterSpacing": {
+            "value": -0.22,
+            "unit": "px"
+          },
+          "lineHeight": 1.2727
+        },
+        "$extensions": {
+          "com.ouralab.type": {
+            "lineHeightPx": 28,
+            "trackingEm": -0.01,
+            "fontFeatureSettings": "pnum, lnum"
           }
         }
       },
@@ -1061,300 +1369,18 @@
             "value": 38,
             "unit": "px"
           },
-          "fontWeight": 500,
+          "fontWeight": 700,
           "letterSpacing": {
-            "value": -0.38,
+            "value": -0.76,
             "unit": "px"
           },
-          "lineHeight": 1.1579
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 44,
-            "scale": "num",
-            "step": 3
-          }
-        }
-      },
-      "metric-2xl": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.sans}",
-          "fontSize": {
-            "value": 51,
-            "unit": "px"
-          },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": -0.77,
-            "unit": "px"
-          },
-          "lineHeight": 1.1373
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 58,
-            "scale": "num",
-            "step": 4
-          }
-        }
-      }
-    },
-    "medium": {
-      "$description": "medium width class, base 17, text ratio 1.2, numeral ratio 1.333",
-      "display": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.serif}",
-          "fontSize": {
-            "value": 35,
-            "unit": "px"
-          },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": -0.18,
-            "unit": "px"
-          },
-          "lineHeight": 1.2
+          "lineHeight": 1.1053
         },
         "$extensions": {
           "com.ouralab.type": {
             "lineHeightPx": 42,
-            "scale": "text",
-            "step": 4
-          }
-        }
-      },
-      "title-screen": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.serif}",
-          "fontSize": {
-            "value": 29,
-            "unit": "px"
-          },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": 0.0,
-            "unit": "px"
-          },
-          "lineHeight": 1.3103
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 38,
-            "scale": "text",
-            "step": 3
-          }
-        }
-      },
-      "title-section": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.serif}",
-          "fontSize": {
-            "value": 24,
-            "unit": "px"
-          },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": 0.0,
-            "unit": "px"
-          },
-          "lineHeight": 1.3333
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 32,
-            "scale": "text",
-            "step": 2
-          }
-        }
-      },
-      "title-tile": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.serif}",
-          "fontSize": {
-            "value": 20,
-            "unit": "px"
-          },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": 0.0,
-            "unit": "px"
-          },
-          "lineHeight": 1.3
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 26,
-            "scale": "text",
-            "step": 1
-          }
-        }
-      },
-      "body": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.sans}",
-          "fontSize": {
-            "value": 17,
-            "unit": "px"
-          },
-          "fontWeight": 400,
-          "letterSpacing": {
-            "value": 0.0,
-            "unit": "px"
-          },
-          "lineHeight": 1.5294
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 26,
-            "scale": "text",
-            "step": 0
-          }
-        }
-      },
-      "body-strong": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.sans}",
-          "fontSize": {
-            "value": 17,
-            "unit": "px"
-          },
-          "fontWeight": 600,
-          "letterSpacing": {
-            "value": 0.0,
-            "unit": "px"
-          },
-          "lineHeight": 1.5294
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 26,
-            "scale": "text",
-            "step": 0
-          }
-        }
-      },
-      "label": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.sans}",
-          "fontSize": {
-            "value": 14,
-            "unit": "px"
-          },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": 0.14,
-            "unit": "px"
-          },
-          "lineHeight": 1.4286
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 20,
-            "scale": "text",
-            "step": -1
-          }
-        }
-      },
-      "caption": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.sans}",
-          "fontSize": {
-            "value": 14,
-            "unit": "px"
-          },
-          "fontWeight": 400,
-          "letterSpacing": {
-            "value": 0.07,
-            "unit": "px"
-          },
-          "lineHeight": 1.5714
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 22,
-            "scale": "text",
-            "step": -1
-          }
-        }
-      },
-      "annotation": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.sans}",
-          "fontSize": {
-            "value": 14,
-            "unit": "px"
-          },
-          "fontWeight": 400,
-          "letterSpacing": {
-            "value": 0.0,
-            "unit": "px"
-          },
-          "lineHeight": 1.4286
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 20,
-            "scale": "text",
-            "step": -1,
-            "fontStyle": "italic"
-          }
-        }
-      },
-      "micro": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.sans}",
-          "fontSize": {
-            "value": 12,
-            "unit": "px"
-          },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": 0.24,
-            "unit": "px"
-          },
-          "lineHeight": 1.5
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 18,
-            "scale": "text",
-            "step": -2,
-            "fontFeatureSettings": "tnum"
-          }
-        }
-      },
-      "metric-m": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.sans}",
-          "fontSize": {
-            "value": 23,
-            "unit": "px"
-          },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": 0.0,
-            "unit": "px"
-          },
-          "lineHeight": 1.2174
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 28,
-            "scale": "num",
-            "step": 1,
-            "fontFeatureSettings": "tnum"
+            "trackingEm": -0.02,
+            "fontFeatureSettings": "pnum, lnum"
           }
         }
       },
@@ -1363,128 +1389,77 @@
         "$value": {
           "fontFamily": "{font.family.sans}",
           "fontSize": {
-            "value": 30,
+            "value": 28,
             "unit": "px"
           },
-          "fontWeight": 500,
+          "fontWeight": 600,
           "letterSpacing": {
-            "value": -0.3,
+            "value": -0.56,
             "unit": "px"
           },
-          "lineHeight": 1.2
+          "lineHeight": 1.1429
         },
         "$extensions": {
           "com.ouralab.type": {
-            "lineHeightPx": 36,
-            "scale": "num",
-            "step": 2
+            "lineHeightPx": 32,
+            "trackingEm": -0.02,
+            "fontFeatureSettings": "pnum, lnum"
           }
         }
       },
-      "metric-xl": {
+      "body-strong": {
         "$type": "typography",
         "$value": {
           "fontFamily": "{font.family.sans}",
           "fontSize": {
-            "value": 40,
+            "value": 15,
             "unit": "px"
           },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": -0.4,
-            "unit": "px"
-          },
-          "lineHeight": 1.15
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 46,
-            "scale": "num",
-            "step": 3
-          }
-        }
-      },
-      "metric-2xl": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.sans}",
-          "fontSize": {
-            "value": 54,
-            "unit": "px"
-          },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": -0.81,
-            "unit": "px"
-          },
-          "lineHeight": 1.1111
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 60,
-            "scale": "num",
-            "step": 4
-          }
-        }
-      }
-    },
-    "expanded": {
-      "$description": "expanded width class, base 18, text ratio 1.2, numeral ratio 1.333",
-      "display": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.serif}",
-          "fontSize": {
-            "value": 37,
-            "unit": "px"
-          },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": -0.18,
-            "unit": "px"
-          },
-          "lineHeight": 1.1892
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 44,
-            "scale": "text",
-            "step": 4
-          }
-        }
-      },
-      "title-screen": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.serif}",
-          "fontSize": {
-            "value": 31,
-            "unit": "px"
-          },
-          "fontWeight": 500,
+          "fontWeight": 600,
           "letterSpacing": {
             "value": 0.0,
             "unit": "px"
           },
-          "lineHeight": 1.2903
+          "lineHeight": 1.4
         },
         "$extensions": {
           "com.ouralab.type": {
-            "lineHeightPx": 40,
-            "scale": "text",
-            "step": 3
+            "lineHeightPx": 21,
+            "trackingEm": 0.0
           }
         }
       },
-      "title-section": {
+      "body": {
         "$type": "typography",
         "$value": {
-          "fontFamily": "{font.family.serif}",
+          "fontFamily": "{font.family.sans}",
           "fontSize": {
-            "value": 26,
+            "value": 15,
             "unit": "px"
           },
-          "fontWeight": 500,
+          "fontWeight": 400,
+          "letterSpacing": {
+            "value": 0.0,
+            "unit": "px"
+          },
+          "lineHeight": 1.4
+        },
+        "$extensions": {
+          "com.ouralab.type": {
+            "lineHeightPx": 21,
+            "trackingEm": 0.0
+          }
+        }
+      },
+      "caption": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.sans}",
+          "fontSize": {
+            "value": 13,
+            "unit": "px"
+          },
+          "fontWeight": 400,
           "letterSpacing": {
             "value": 0.0,
             "unit": "px"
@@ -1493,124 +1468,9 @@
         },
         "$extensions": {
           "com.ouralab.type": {
-            "lineHeightPx": 36,
-            "scale": "text",
-            "step": 2
-          }
-        }
-      },
-      "title-tile": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.serif}",
-          "fontSize": {
-            "value": 22,
-            "unit": "px"
-          },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": 0.0,
-            "unit": "px"
-          },
-          "lineHeight": 1.3636
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 30,
-            "scale": "text",
-            "step": 1
-          }
-        }
-      },
-      "body": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.sans}",
-          "fontSize": {
-            "value": 18,
-            "unit": "px"
-          },
-          "fontWeight": 400,
-          "letterSpacing": {
-            "value": 0.0,
-            "unit": "px"
-          },
-          "lineHeight": 1.5556
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 28,
-            "scale": "text",
-            "step": 0
-          }
-        }
-      },
-      "body-strong": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.sans}",
-          "fontSize": {
-            "value": 18,
-            "unit": "px"
-          },
-          "fontWeight": 600,
-          "letterSpacing": {
-            "value": 0.0,
-            "unit": "px"
-          },
-          "lineHeight": 1.5556
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 28,
-            "scale": "text",
-            "step": 0
-          }
-        }
-      },
-      "label": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.sans}",
-          "fontSize": {
-            "value": 15,
-            "unit": "px"
-          },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": 0.15,
-            "unit": "px"
-          },
-          "lineHeight": 1.4667
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 22,
-            "scale": "text",
-            "step": -1
-          }
-        }
-      },
-      "caption": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.sans}",
-          "fontSize": {
-            "value": 15,
-            "unit": "px"
-          },
-          "fontWeight": 400,
-          "letterSpacing": {
-            "value": 0.07,
-            "unit": "px"
-          },
-          "lineHeight": 1.4667
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 22,
-            "scale": "text",
-            "step": -1
+            "lineHeightPx": 18,
+            "trackingEm": 0.0,
+            "fontFeatureSettings": "tnum, lnum"
           }
         }
       },
@@ -1619,7 +1479,7 @@
         "$value": {
           "fontFamily": "{font.family.sans}",
           "fontSize": {
-            "value": 15,
+            "value": 12,
             "unit": "px"
           },
           "fontWeight": 400,
@@ -1627,14 +1487,37 @@
             "value": 0.0,
             "unit": "px"
           },
-          "lineHeight": 1.4667
+          "lineHeight": 1.4167
         },
         "$extensions": {
           "com.ouralab.type": {
-            "lineHeightPx": 22,
-            "scale": "text",
-            "step": -1,
+            "lineHeightPx": 17,
+            "trackingEm": 0.0,
             "fontStyle": "italic"
+          }
+        }
+      },
+      "kicker": {
+        "$type": "typography",
+        "$value": {
+          "fontFamily": "{font.family.sans}",
+          "fontSize": {
+            "value": 11,
+            "unit": "px"
+          },
+          "fontWeight": 700,
+          "letterSpacing": {
+            "value": 0.66,
+            "unit": "px"
+          },
+          "lineHeight": 1.2727
+        },
+        "$extensions": {
+          "com.ouralab.type": {
+            "lineHeightPx": 14,
+            "trackingEm": 0.06,
+            "fontFeatureSettings": "tnum, lnum",
+            "textTransform": "uppercase"
           }
         }
       },
@@ -1643,115 +1526,21 @@
         "$value": {
           "fontFamily": "{font.family.sans}",
           "fontSize": {
-            "value": 13,
+            "value": 11,
             "unit": "px"
           },
           "fontWeight": 500,
           "letterSpacing": {
-            "value": 0.26,
+            "value": 0.11,
             "unit": "px"
           },
-          "lineHeight": 1.5385
+          "lineHeight": 1.3636
         },
         "$extensions": {
           "com.ouralab.type": {
-            "lineHeightPx": 20,
-            "scale": "text",
-            "step": -2,
-            "fontFeatureSettings": "tnum"
-          }
-        }
-      },
-      "metric-m": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.sans}",
-          "fontSize": {
-            "value": 24,
-            "unit": "px"
-          },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": 0.0,
-            "unit": "px"
-          },
-          "lineHeight": 1.1667
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 28,
-            "scale": "num",
-            "step": 1,
-            "fontFeatureSettings": "tnum"
-          }
-        }
-      },
-      "metric-l": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.sans}",
-          "fontSize": {
-            "value": 32,
-            "unit": "px"
-          },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": -0.32,
-            "unit": "px"
-          },
-          "lineHeight": 1.1875
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 38,
-            "scale": "num",
-            "step": 2
-          }
-        }
-      },
-      "metric-xl": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.sans}",
-          "fontSize": {
-            "value": 43,
-            "unit": "px"
-          },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": -0.43,
-            "unit": "px"
-          },
-          "lineHeight": 1.1628
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 50,
-            "scale": "num",
-            "step": 3
-          }
-        }
-      },
-      "metric-2xl": {
-        "$type": "typography",
-        "$value": {
-          "fontFamily": "{font.family.sans}",
-          "fontSize": {
-            "value": 57,
-            "unit": "px"
-          },
-          "fontWeight": 500,
-          "letterSpacing": {
-            "value": -0.85,
-            "unit": "px"
-          },
-          "lineHeight": 1.1228
-        },
-        "$extensions": {
-          "com.ouralab.type": {
-            "lineHeightPx": 64,
-            "scale": "num",
-            "step": 4
+            "lineHeightPx": 15,
+            "trackingEm": 0.01,
+            "fontFeatureSettings": "tnum, lnum"
           }
         }
       }
@@ -1844,31 +1633,52 @@
         "unit": "px"
       }
     },
-    "tile-padding": {
+    "margin-compact": {
+      "$type": "dimension",
+      "$value": {
+        "value": 18,
+        "unit": "px"
+      }
+    },
+    "margin-cover": {
       "$type": "dimension",
       "$value": {
         "value": 20,
         "unit": "px"
       }
     },
-    "section-gap": {
-      "$type": "dimension",
-      "$value": {
-        "value": 48,
-        "unit": "px"
-      }
-    },
-    "title-gap": {
+    "margin-medium": {
       "$type": "dimension",
       "$value": {
         "value": 24,
         "unit": "px"
       }
     },
-    "screen-top-ma": {
+    "margin-expanded": {
       "$type": "dimension",
       "$value": {
-        "value": 48,
+        "value": 24,
+        "unit": "px"
+      }
+    },
+    "card-padding": {
+      "$type": "dimension",
+      "$value": {
+        "value": 18,
+        "unit": "px"
+      }
+    },
+    "card-gap": {
+      "$type": "dimension",
+      "$value": {
+        "value": 14,
+        "unit": "px"
+      }
+    },
+    "week-gap": {
+      "$type": "dimension",
+      "$value": {
+        "value": 6,
         "unit": "px"
       }
     },
@@ -1882,7 +1692,7 @@
     "nav-height": {
       "$type": "dimension",
       "$value": {
-        "value": 56,
+        "value": 76,
         "unit": "px"
       }
     },
@@ -1896,13 +1706,20 @@
     "rail-width": {
       "$type": "dimension",
       "$value": {
-        "value": 88,
+        "value": 80,
+        "unit": "px"
+      }
+    },
+    "touch-target": {
+      "$type": "dimension",
+      "$value": {
+        "value": 48,
         "unit": "px"
       }
     },
     "size-class": {
       "compact": {
-        "$description": "phones 360 to 430 dp, Fold8 cover 475 x 751 dp",
+        "$description": "phones 360 to 430 dp, Fold8 cover 475 x 751 dp (margin 20 from 450 dp)",
         "min-width": {
           "$type": "dimension",
           "$value": {
@@ -1919,12 +1736,12 @@
         },
         "columns": {
           "$type": "number",
-          "$value": 2
+          "$value": 1
         },
         "margin": {
           "$type": "dimension",
           "$value": {
-            "value": 20,
+            "value": 18,
             "unit": "px"
           }
         },
@@ -1954,7 +1771,7 @@
         },
         "columns": {
           "$type": "number",
-          "$value": 4
+          "$value": 2
         },
         "margin": {
           "$type": "dimension",
@@ -1972,7 +1789,7 @@
         }
       },
       "expanded": {
-        "$description": "Fold8 inner landscape 933 x 704 dp (hinge vertical at x 466), two panes of 2 columns",
+        "$description": "Fold8 inner landscape 933 x 704 dp (hinge vertical at x 466), rail plus list and detail",
         "min-width": {
           "$type": "dimension",
           "$value": {
@@ -1989,7 +1806,7 @@
         },
         "columns": {
           "$type": "number",
-          "$value": 4
+          "$value": 2
         },
         "margin": {
           "$type": "dimension",
@@ -2046,24 +1863,38 @@
         "unit": "px"
       }
     },
-    "m": {
+    "cell": {
       "$type": "dimension",
       "$value": {
         "value": 12,
         "unit": "px"
       }
     },
-    "tile": {
+    "well": {
       "$type": "dimension",
       "$value": {
-        "value": 28,
+        "value": 16,
         "unit": "px"
       }
     },
-    "sheet": {
+    "banner": {
       "$type": "dimension",
       "$value": {
-        "value": 28,
+        "value": 20,
+        "unit": "px"
+      }
+    },
+    "mini": {
+      "$type": "dimension",
+      "$value": {
+        "value": 22,
+        "unit": "px"
+      }
+    },
+    "story": {
+      "$type": "dimension",
+      "$value": {
+        "value": 24,
         "unit": "px"
       }
     },
@@ -2170,7 +2001,7 @@
     "hatch-gap": {
       "$type": "dimension",
       "$value": {
-        "value": 4,
+        "value": 5,
         "unit": "px"
       }
     },
@@ -2200,10 +2031,188 @@
         "value": 10,
         "unit": "px"
       }
+    },
+    "nav-icon": {
+      "$type": "dimension",
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      }
+    },
+    "stone-slot": {
+      "$type": "dimension",
+      "$value": {
+        "value": 36,
+        "unit": "px"
+      }
+    }
+  },
+  "stone": {
+    "recover-radius": {
+      "$type": "dimension",
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    },
+    "hold-radius": {
+      "$type": "dimension",
+      "$value": {
+        "value": 3,
+        "unit": "px"
+      }
+    },
+    "push-rx": {
+      "$type": "dimension",
+      "$value": {
+        "value": 5.5,
+        "unit": "px"
+      }
+    },
+    "push-ry": {
+      "$type": "dimension",
+      "$value": {
+        "value": 2.8,
+        "unit": "px"
+      }
+    }
+  },
+  "chart": {
+    "recovery-height": {
+      "$type": "dimension",
+      "$value": {
+        "value": 176,
+        "unit": "px"
+      }
+    },
+    "detail-height": {
+      "$type": "dimension",
+      "$value": {
+        "value": 232,
+        "unit": "px"
+      }
+    },
+    "mini-height": {
+      "$type": "dimension",
+      "$value": {
+        "value": 64,
+        "unit": "px"
+      }
+    },
+    "forest-row": {
+      "$type": "dimension",
+      "$value": {
+        "value": 44,
+        "unit": "px"
+      }
+    },
+    "lag-row": {
+      "$type": "dimension",
+      "$value": {
+        "value": 48,
+        "unit": "px"
+      }
+    },
+    "zone-bar": {
+      "$type": "dimension",
+      "$value": {
+        "value": 14,
+        "unit": "px"
+      }
+    },
+    "week-stone-box": {
+      "$type": "dimension",
+      "$value": {
+        "value": 36,
+        "unit": "px"
+      }
+    },
+    "raw-point-radius": {
+      "$type": "dimension",
+      "$value": {
+        "value": 2.5,
+        "unit": "px"
+      }
+    },
+    "today-radius": {
+      "$type": "dimension",
+      "$value": {
+        "value": 5,
+        "unit": "px"
+      }
+    },
+    "forest-dot-radius": {
+      "$type": "dimension",
+      "$value": {
+        "value": 4.5,
+        "unit": "px"
+      }
+    },
+    "stat-icon": {
+      "$type": "dimension",
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      }
+    },
+    "skeleton-line": {
+      "$type": "dimension",
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      }
+    },
+    "banner-min": {
+      "$type": "dimension",
+      "$value": {
+        "value": 72,
+        "unit": "px"
+      }
+    },
+    "callout-lane": {
+      "$type": "dimension",
+      "$value": {
+        "value": 32,
+        "unit": "px"
+      }
     }
   },
   "elevation": {
-    "$description": "Matte everywhere: tiles are separated by tone and a 1dp hairline, never by shadow. Glass floats by blur, border and highlight only.",
+    "$description": "A story card floats on a warm shadow and keeps a 1dp hairline border, which is the fallback when no blur is drawn. Glass is the scrub callout only.",
+    "story-card": {
+      "light": {
+        "blur": {
+          "$type": "dimension",
+          "$value": {
+            "value": 10,
+            "unit": "px"
+          }
+        },
+        "offset-y": {
+          "$type": "dimension",
+          "$value": {
+            "value": 2,
+            "unit": "px"
+          }
+        }
+      },
+      "dark": {
+        "blur": {
+          "$type": "dimension",
+          "$value": {
+            "value": 12,
+            "unit": "px"
+          }
+        },
+        "offset-y": {
+          "$type": "dimension",
+          "$value": {
+            "value": 2,
+            "unit": "px"
+          }
+        }
+      }
+    },
     "glass-blur": {
       "$type": "dimension",
       "$value": {
@@ -2243,6 +2252,13 @@
         "$type": "duration",
         "$value": {
           "value": 200,
+          "unit": "ms"
+        }
+      },
+      "feed-enter": {
+        "$type": "duration",
+        "$value": {
+          "value": 280,
           "unit": "ms"
         }
       },
@@ -2322,6 +2338,20 @@
           "value": 60,
           "unit": "ms"
         }
+      },
+      "feed-stagger": {
+        "$type": "duration",
+        "$value": {
+          "value": 60,
+          "unit": "ms"
+        }
+      },
+      "skeleton-pulse": {
+        "$type": "duration",
+        "$value": {
+          "value": 1200,
+          "unit": "ms"
+        }
       }
     },
     "easing": {
@@ -2376,6 +2406,15 @@
           0.4,
           0.0,
           1.0,
+          1.0
+        ]
+      },
+      "pulse": {
+        "$type": "cubicBezier",
+        "$value": [
+          0.45,
+          0.0,
+          0.55,
           1.0
         ]
       }
@@ -2537,6 +2576,39 @@
             "unit": "ms"
           },
           "timingFunction": "{motion.easing.exit}"
+        }
+      },
+      "feed-enter": {
+        "$type": "transition",
+        "$value": {
+          "duration": "{motion.duration.feed-enter}",
+          "delay": {
+            "value": 0,
+            "unit": "ms"
+          },
+          "timingFunction": "{motion.easing.sumi-out}"
+        }
+      },
+      "tab-change": {
+        "$type": "transition",
+        "$value": {
+          "duration": "{motion.duration.short}",
+          "delay": {
+            "value": 0,
+            "unit": "ms"
+          },
+          "timingFunction": "{motion.easing.sumi-out}"
+        }
+      },
+      "skeleton-pulse": {
+        "$type": "transition",
+        "$value": {
+          "duration": "{motion.duration.skeleton-pulse}",
+          "delay": {
+            "value": 0,
+            "unit": "ms"
+          },
+          "timingFunction": "{motion.easing.pulse}"
         }
       }
     },

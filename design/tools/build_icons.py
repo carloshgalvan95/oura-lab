@@ -7,13 +7,14 @@ Run: python3 tools/build_icons.py
 """
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_marks import DOT_R, DOT_X, DOT_Y, ENSO_D
-from sheet_common import ROOT, palette
+from build_marks import CLAY, CLAY_D, DOT_R, DOT_X, DOT_Y, ENSO_D, INK, WASHI
+from sheet_common import ROOT
 
-P = palette()
+# The icon keeps the concept A colors on purpose. The app palette changes with the design
+# direction; the icon does not, so these values are pinned and not read from the palette.
 THEMES = {
-    "light": dict(bg=P["light"]["ground"], line=P["light"]["ink"], stone=P["light"]["clay"]),
-    "dark": dict(bg=P["dark"]["ground"], line=P["dark"]["ink"], stone=P["dark"]["clay"]),
+    "light": dict(bg="#F4F0E8", line=INK, stone=CLAY),
+    "dark": dict(bg="#1C1B19", line=WASHI, stone=CLAY_D),
 }
 CX, CY = 32.0, 32.0  # center of the enso on its 64 grid
 A = os.path.join(ROOT, "icons", "android"); W_ = os.path.join(ROOT, "icons", "pwa"); PNG = os.path.join(ROOT, "icons", "png")

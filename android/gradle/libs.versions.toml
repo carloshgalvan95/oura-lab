@@ -27,6 +27,10 @@ activity-compose = { module = "androidx.activity:activity-compose", version.ref 
 core-ktx = { module = "androidx.core:core-ktx", version.ref = "core" }
 window = { module = "androidx.window:window", version.ref = "window" }
 browser = { module = "androidx.browser:browser", version.ref = "browser" }
+material3 = { module = "androidx.compose.material3:material3" }
+adaptive-layout = { module = "androidx.compose.material3.adaptive:adaptive-layout" }
+adaptive-navigation = { module = "androidx.compose.material3.adaptive:adaptive-navigation" }
+adaptive = { module = "androidx.compose.material3.adaptive:adaptive" }
 window-size = { module = "androidx.compose.material3:material3-window-size-class" }
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }

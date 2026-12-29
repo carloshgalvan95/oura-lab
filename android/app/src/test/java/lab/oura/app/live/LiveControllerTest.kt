@@ -319,4 +319,69 @@ class LiveControllerTest {
         assertTrue(ready.needsReauth)
         assertEquals("Oura is disconnected.", ready.notice)
     }
+
+    private class SteppingClock(private var now: java.time.Instant) : java.time.Clock() {
+        override fun getZone(): java.time.ZoneId = java.time.ZoneOffset.UTC
+        override fun withZone(zone: java.time.ZoneId): java.time.Clock = this
+        override fun instant(): java.time.Instant = now
+        fun advance(seconds: Long) {
+            now = now.plusSeconds(seconds)
+        }
+    }
+
+    @Test
+    fun aStaleBriefReloadsOnReturnOnceInFiveMinutes() {
+        signedIn()
+        var snapshotCalls = 0
+        routes["GET /v1/snapshot/latest"] = {
+            snapshotCalls++
+            reply(200, snapshotBody.replace("\"stale\":false", "\"stale\":true"))
+        }
+        routes["GET /v1/status"] = { reply(200, statusBody.format("false")) }
+        val clock = SteppingClock(java.time.Instant.parse("2024-06-28T10:00:00Z"))
+        val stale = LiveController(
+            auth = auth,
+            api = api,
+            repository = LiveBriefRepository(api, cache),
+            cache = cache,
+            opener = { _, _, _ -> },
+            cognitoRedirectUri = "ouralab://auth/callback",
+            ouraReturnUri = "ouralab://oauth/oura",
+            executor = { it.run() },
+            clock = clock,
+        )
+
+        stale.onAppResumed()
+        assertEquals(0, snapshotCalls)
+
+        stale.start()
+        assertEquals(1, snapshotCalls)
+
+        stale.onAppResumed()
+        assertEquals(2, snapshotCalls)
+
+        clock.advance(120)
+        stale.onAppResumed()
+        assertEquals(2, snapshotCalls)
+
+        clock.advance(300)
+        stale.onAppResumed()
+        assertEquals(3, snapshotCalls)
+    }
+
+    @Test
+    fun aFreshBriefIsNotReloadedOnReturn() {
+        signedIn()
+        var snapshotCalls = 0
+        routes["GET /v1/snapshot/latest"] = {
+            snapshotCalls++
+            reply(200, snapshotBody)
+        }
+        routes["GET /v1/status"] = { reply(200, statusBody.format("false")) }
+
+        controller.start()
+        controller.onAppResumed()
+
+        assertEquals(1, snapshotCalls)
+    }
 }

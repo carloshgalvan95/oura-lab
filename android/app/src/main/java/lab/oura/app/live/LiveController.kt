@@ -4,6 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.net.URI
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicInteger
 import lab.oura.app.auth.AuthSession
@@ -17,6 +20,8 @@ import lab.oura.app.snapshot.BriefLoad
 import lab.oura.app.snapshot.BriefRepository
 import lab.oura.app.snapshot.Snapshot
 import lab.oura.app.snapshot.SnapshotCache
+import lab.oura.app.story.StoryBuilder
+import lab.oura.app.story.freshnessOf
 
 sealed interface LiveState {
     data object Loading : LiveState
@@ -65,8 +70,12 @@ class LiveController(
     private val cognitoRedirectUri: String,
     private val ouraReturnUri: String,
     private val executor: Executor,
+    private val clock: Clock = Clock.systemUTC(),
 ) {
     private val running = AtomicInteger(0)
+
+    @Volatile
+    private var lastAutoRefresh: Instant? = null
 
     /** True from the moment the Oura page is handed to the browser until the app hears back. */
     @Volatile
@@ -108,8 +117,28 @@ class LiveController(
      * clears the flag, so one return never reloads twice.
      */
     fun onAppResumed() {
-        if (!awaitingOura) return
-        awaitingOura = false
+        if (awaitingOura) {
+            awaitingOura = false
+            refresh()
+            return
+        }
+        refreshIfStale()
+    }
+
+    /**
+     * A brief that went stale while the app was away is reloaded once on return. A second return
+     * within [AUTO_REFRESH_GAP] does not ask again, so a snapshot that is still old on the server
+     * does not cost a request on every resume.
+     */
+    private fun refreshIfStale() {
+        val ready = state as? LiveState.Ready ?: return
+        if (busy) return
+        val now = clock.instant()
+        val last = lastAutoRefresh
+        if (last != null && Duration.between(last, now) < AUTO_REFRESH_GAP) return
+        val feed = StoryBuilder.from(ready.snapshot)
+        if (!freshnessOf(ready.snapshot, feed, now).stale) return
+        lastAutoRefresh = now
         refresh()
     }
 
@@ -247,5 +276,9 @@ class LiveController(
                 busy = running.decrementAndGet() > 0
             }
         }
+    }
+
+    private companion object {
+        val AUTO_REFRESH_GAP: Duration = Duration.ofMinutes(5)
     }
 }

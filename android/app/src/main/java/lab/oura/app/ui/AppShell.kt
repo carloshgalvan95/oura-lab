@@ -1,0 +1,319 @@
+package lab.oura.app.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.adaptive.layout.AnimatedPane
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
+import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
+import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
+import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldValue
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import java.time.LocalDate
+import java.time.ZoneId
+import lab.oura.app.story.Freshness
+import lab.oura.app.story.StoryFeed
+import lab.oura.design.OuraLabRadius
+import lab.oura.design.OuraLabSizeClass
+import lab.oura.design.OuraLabSpace
+import lab.oura.design.OuraLabStroke
+
+/** The four places of the app. */
+enum class Destination(val label: String) {
+    Today("Today"),
+    Highlights("Highlights"),
+    Nights("Nights"),
+    Account("Account"),
+}
+
+/**
+ * The app frame. A phone gets a vertical feed above a fixed 76 dp bar. The expanded window gets an
+ * 80 dp rail and a list and detail pair around a crease centered on the fold. A detail on a phone
+ * takes the whole screen and hides the bar.
+ */
+@Composable
+fun AppShell(
+    feed: StoryFeed,
+    freshness: Freshness,
+    zone: ZoneId,
+    theme: ThemePreference,
+    onTheme: (ThemePreference) -> Unit,
+    live: LiveAccount?,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    windowWidth: Dp,
+    posture: Posture,
+    modifier: Modifier = Modifier,
+    startAt: Destination = Destination.Today,
+    startDetail: DetailKind? = null,
+    startDay: LocalDate? = null,
+) {
+    val sizeClass = OuraLabSizeClass.fromWidth(windowWidth.value)
+    var destination by rememberSaveable { mutableStateOf(startAt) }
+    var detail by rememberSaveable { mutableStateOf(startDetail) }
+    var chosenDay by rememberSaveable { mutableStateOf(startDay?.toEpochDay()) }
+    var filter by rememberSaveable { mutableStateOf(HighlightFilter.All) }
+    val selectedDate = chosenDay?.let(LocalDate::ofEpochDay)
+
+    val content: @Composable (Dp?) -> Unit = { margin ->
+        when (destination) {
+            Destination.Today -> TodayScreen(
+                feed, freshness, zone, selectedDate, { chosenDay = it.toEpochDay() }, { detail = it },
+                refreshing, onRefresh,
+                posture = posture.takeIf { sizeClass != OuraLabSizeClass.EXPANDED } ?: Posture.Unfolded,
+                marginOverride = margin,
+            )
+            Destination.Highlights -> HighlightsScreen(feed, filter, { filter = it }, { detail = it }, marginOverride = margin)
+            Destination.Nights -> NightsScreen(feed, selectedDate, { chosenDay = it.toEpochDay() }, marginOverride = margin)
+            Destination.Account -> AccountScreen(
+                feed, freshness, zone, theme, onTheme, live,
+                onActed = { destination = Destination.Today },
+            )
+        }
+    }
+
+    Box(modifier.fillMaxSize().testTag("shell")) {
+        if (sizeClass == OuraLabSizeClass.EXPANDED) {
+            ExpandedShell(
+                destination = destination,
+                onDestination = { destination = it },
+                windowWidth = windowWidth,
+                posture = posture,
+                listPane = { content(OuraLabSpace.S0) },
+                detailPane = { DetailScreen(detail ?: DetailKind.Recovery, feed, onBack = null, marginOverride = OuraLabSpace.S0) },
+            )
+        } else {
+            BackHandler(enabled = detail != null) { detail = null }
+            val open = detail
+            if (open != null) {
+                DetailScreen(open, feed, onBack = { detail = null })
+            } else {
+                Box(Modifier.fillMaxSize()) {
+                    content(null)
+                    NavBar(destination, { destination = it }, Modifier.align(Alignment.BottomCenter))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+private fun ExpandedShell(
+    destination: Destination,
+    onDestination: (Destination) -> Unit,
+    windowWidth: Dp,
+    posture: Posture,
+    listPane: @Composable () -> Unit,
+    detailPane: @Composable () -> Unit,
+) {
+    if (posture is Posture.Tabletop) {
+        TabletopShell(destination, onDestination, posture, listPane, detailPane)
+        return
+    }
+    val plan = panePlan(windowWidth, posture)
+    val directive = PaneScaffoldDirective(
+        maxHorizontalPartitions = 2,
+        horizontalPartitionSpacerSize = plan.crease,
+        maxVerticalPartitions = 1,
+        verticalPartitionSpacerSize = OuraLabSpace.S0,
+        defaultPanePreferredWidth = plan.list,
+        excludedBounds = emptyList(),
+    )
+    val value = ThreePaneScaffoldValue(
+        primary = PaneAdaptedValue.Expanded,
+        secondary = PaneAdaptedValue.Expanded,
+        tertiary = PaneAdaptedValue.Hidden,
+    )
+    Row(Modifier.fillMaxSize()) {
+        NavRail(destination, onDestination)
+        ListDetailPaneScaffold(
+            directive = directive,
+            value = value,
+            modifier = Modifier.weight(1f).padding(start = plan.margin, end = plan.margin).testTag("list-detail"),
+            listPane = { AnimatedPane(Modifier.preferredWidth(plan.list)) { listPane() } },
+            detailPane = { AnimatedPane { detailPane() } },
+        )
+    }
+}
+
+/** The rail, then the finding above the hinge and the list below it, around a horizontal crease. */
+@Composable
+private fun TabletopShell(
+    destination: Destination,
+    onDestination: (Destination) -> Unit,
+    posture: Posture.Tabletop,
+    listPane: @Composable () -> Unit,
+    detailPane: @Composable () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize().testTag("tabletop")) {
+        val plan = tabletopPlan(maxHeight, posture)
+        Row(Modifier.fillMaxSize()) {
+            NavRail(destination, onDestination)
+            Column(Modifier.weight(1f).padding(horizontal = OuraLabSpace.MarginExpanded)) {
+                Box(Modifier.fillMaxWidth().height(plan.top)) { detailPane() }
+                Spacer(Modifier.height(plan.crease))
+                Box(Modifier.fillMaxWidth().weight(1f)) { listPane() }
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawNavIcon(destination: Destination, color: Color) {
+    val stroke = Stroke(width = OuraLabStroke.DataPrimary.toPx())
+    val w = size.width
+    val h = size.height
+    when (destination) {
+        Destination.Today -> {
+            drawCircle(color, radius = w * 0.40f, center = center, style = stroke)
+            drawCircle(color, radius = w * 0.14f, center = center)
+        }
+        Destination.Highlights -> {
+            val bar = w * 0.16f
+            listOf(0.30f to 0.35f, 0.60f to 0.8f, 0.90f to 0.55f).forEach { (x, fill) ->
+                drawRoundRect(
+                    color,
+                    Offset(w * x - bar, h * (0.9f - fill * 0.8f)),
+                    Size(bar, h * fill * 0.8f),
+                    CornerRadius(bar / 2f),
+                )
+            }
+        }
+        Destination.Nights -> {
+            val cell = w * 0.34f
+            listOf(0.12f, 0.54f).forEach { x ->
+                listOf(0.12f, 0.54f).forEach { y ->
+                    drawRoundRect(color, Offset(w * x, h * y), Size(cell, cell), CornerRadius(cell * 0.3f), style = stroke)
+                }
+            }
+        }
+        Destination.Account -> {
+            drawCircle(color, radius = w * 0.18f, center = Offset(w / 2f, h * 0.34f), style = stroke)
+            drawArc(
+                color,
+                startAngle = 180f,
+                sweepAngle = 180f,
+                useCenter = false,
+                topLeft = Offset(w * 0.18f, h * 0.60f),
+                size = Size(w * 0.64f, h * 0.50f),
+                style = stroke,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NavItem(
+    destination: Destination,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val ink = if (selected) palette.navActivePillFg else palette.ink2
+    Column(
+        modifier
+            .clickable(role = Role.Tab, onClick = onSelect)
+            .semantics(mergeDescendants = true) {
+                contentDescription = destination.label
+                this.selected = selected
+            }
+            .testTag("nav-${destination.name.lowercase()}"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            Modifier
+                .size(width = OuraLabSpace.S5xl, height = OuraLabSpace.S3xl)
+                .clip(RoundedCornerShape(OuraLabRadius.Full))
+                .background(if (selected) palette.navActivePillBg else Color.Transparent),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(lab.oura.design.OuraLabSize.NavIcon).clearAndSetSemantics { }) { drawNavIcon(destination, ink) }
+        }
+        BasicText(destination.label, style = type.micro.copy(color = ink))
+    }
+}
+
+/** The fixed 76 dp bar of a phone. It sits on the ground edge and clears the system bar. */
+@Composable
+fun NavBar(selected: Destination, onSelect: (Destination) -> Unit, modifier: Modifier = Modifier) {
+    val palette = LocalOuraPalette.current
+    Box(
+        modifier
+            .fillMaxWidth()
+            .background(palette.tile)
+            .drawBehind {
+                drawLine(palette.hairline, Offset.Zero, Offset(size.width, 0f), OuraLabStroke.Hairline.toPx())
+            }
+            .testTag("nav-bar"),
+    ) {
+        Row(Modifier.navigationBarsPadding().height(OuraLabSpace.NavHeight).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Destination.entries.forEach { item ->
+                NavItem(item, item == selected, { onSelect(item) }, Modifier.weight(1f).fillMaxHeight())
+            }
+        }
+    }
+}
+
+/** The 80 dp rail of the expanded window. */
+@Composable
+fun NavRail(selected: Destination, onSelect: (Destination) -> Unit, modifier: Modifier = Modifier) {
+    val palette = LocalOuraPalette.current
+    Column(
+        modifier
+            .width(OuraLabSpace.RailWidth)
+            .fillMaxHeight()
+            .background(palette.tile)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .testTag("nav-rail"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(OuraLabSpace.S, Alignment.CenterVertically),
+    ) {
+        Destination.entries.forEach { item ->
+            NavItem(item, item == selected, { onSelect(item) }, Modifier.fillMaxWidth().height(OuraLabSpace.S5xl))
+        }
+    }
+}

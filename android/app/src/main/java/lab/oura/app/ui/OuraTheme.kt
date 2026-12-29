@@ -1,118 +1,73 @@
 package lab.oura.app.ui
 
+import android.content.SharedPreferences
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import lab.oura.design.OuraLabDarkColors
-import lab.oura.design.OuraLabLightColors
+import lab.oura.design.OuraLabPalette
+import lab.oura.design.OuraLabPalettes
+import lab.oura.design.OuraLabSizeClass
 import lab.oura.design.OuraLabType
 
-data class OuraPalette(
-    val dark: Boolean,
-    val ground: Color,
-    val tile: Color,
-    val sunken: Color,
-    val hairline: Color,
-    val ink: Color,
-    val ink2: Color,
-    val ink3: Color,
-    val clay: Color,
-    val ochre: Color,
-    val moss: Color,
-    val stone: Color,
-    val sand: Color,
-    val rawPoint: Color,
-    val earlyRegion: Color,
-    val weekendHatch: Color,
-    val baseBand: Color,
-    val push: Color,
-    val hold: Color,
-    val recover: Color,
-    val scrim: Color,
-    val glassDense: Color,
-    val glassBorder: Color,
-)
-
-fun palette(dark: Boolean): OuraPalette = if (dark) {
-    OuraPalette(
-        dark = true,
-        ground = OuraLabDarkColors.Ground,
-        tile = OuraLabDarkColors.Tile,
-        sunken = OuraLabDarkColors.Sunken,
-        hairline = OuraLabDarkColors.Hairline,
-        ink = OuraLabDarkColors.Ink,
-        ink2 = OuraLabDarkColors.Ink2,
-        ink3 = OuraLabDarkColors.Ink3,
-        clay = OuraLabDarkColors.Clay,
-        ochre = OuraLabDarkColors.Ochre,
-        moss = OuraLabDarkColors.Moss,
-        stone = OuraLabDarkColors.Stone,
-        sand = OuraLabDarkColors.Sand,
-        rawPoint = OuraLabDarkColors.RawPoint,
-        earlyRegion = OuraLabDarkColors.EarlyRegion,
-        weekendHatch = OuraLabDarkColors.WeekendHatch,
-        baseBand = OuraLabDarkColors.BaseBand,
-        push = OuraLabDarkColors.Push,
-        hold = OuraLabDarkColors.Hold,
-        recover = OuraLabDarkColors.Recover,
-        scrim = OuraLabDarkColors.Scrim,
-        glassDense = OuraLabDarkColors.GlassDense,
-        glassBorder = OuraLabDarkColors.GlassBorder,
-    )
-} else {
-    OuraPalette(
-        dark = false,
-        ground = OuraLabLightColors.Ground,
-        tile = OuraLabLightColors.Tile,
-        sunken = OuraLabLightColors.Sunken,
-        hairline = OuraLabLightColors.Hairline,
-        ink = OuraLabLightColors.Ink,
-        ink2 = OuraLabLightColors.Ink2,
-        ink3 = OuraLabLightColors.Ink3,
-        clay = OuraLabLightColors.Clay,
-        ochre = OuraLabLightColors.Ochre,
-        moss = OuraLabLightColors.Moss,
-        stone = OuraLabLightColors.Stone,
-        sand = OuraLabLightColors.Sand,
-        rawPoint = OuraLabLightColors.RawPoint,
-        earlyRegion = OuraLabLightColors.EarlyRegion,
-        weekendHatch = OuraLabLightColors.WeekendHatch,
-        baseBand = OuraLabLightColors.BaseBand,
-        push = OuraLabLightColors.Push,
-        hold = OuraLabLightColors.Hold,
-        recover = OuraLabLightColors.Recover,
-        scrim = OuraLabLightColors.Scrim,
-        glassDense = OuraLabLightColors.GlassDense,
-        glassBorder = OuraLabLightColors.GlassBorder,
-    )
-}
-
-val LocalOuraPalette = staticCompositionLocalOf { palette(dark = false) }
-val LocalOuraType = staticCompositionLocalOf { OuraLabType(16f) }
+val LocalOuraPalette = staticCompositionLocalOf { OuraLabPalettes.Light }
+val LocalOuraType = staticCompositionLocalOf { OuraLabType(OuraLabSizeClass.COMPACT) }
+val LocalOuraSizeClass = staticCompositionLocalOf { OuraLabSizeClass.COMPACT }
 val LocalReducedMotion = staticCompositionLocalOf { false }
 
+/** The user's choice of theme. System follows the phone. */
+enum class ThemePreference(val label: String) {
+    System("System"),
+    Light("Light"),
+    Dark("Dark");
+
+    /** Whether the dark palette applies, given what the system reports. */
+    fun resolveDark(systemDark: Boolean): Boolean = when (this) {
+        System -> systemDark
+        Light -> false
+        Dark -> true
+    }
+
+    companion object {
+        fun parse(value: String?): ThemePreference = entries.firstOrNull { it.name == value } ?: System
+    }
+}
+
+/** Keeps the theme choice in plain preferences. It holds no health data and no identifier. */
+class ThemeStore(private val prefs: SharedPreferences) {
+    fun read(): ThemePreference = ThemePreference.parse(prefs.getString(KEY, null))
+
+    fun write(preference: ThemePreference) {
+        prefs.edit().putString(KEY, preference.name).apply()
+    }
+
+    companion object {
+        const val FILE = "oura_lab_theme"
+        const val KEY = "theme"
+    }
+}
+
+/** Palette, type, size class and motion for one screen, with the ground painted behind it. */
 @Composable
 fun OuraTheme(
     dark: Boolean,
-    typeBase: Float,
+    sizeClass: OuraLabSizeClass,
     reducedMotion: Boolean,
     content: @Composable () -> Unit,
 ) {
-    val colors = palette(dark)
-    CompositionLocalProvider(
-        LocalOuraPalette provides colors,
-        LocalOuraType provides OuraLabType(typeBase),
-        LocalReducedMotion provides reducedMotion,
-    ) {
+    val palette = OuraLabPalettes.of(dark)
+    OuraOverlayTheme(dark, sizeClass, reducedMotion) {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(colors.ground),
+                .background(palette.ground),
         ) {
             content()
         }
@@ -123,14 +78,43 @@ fun OuraTheme(
 @Composable
 fun OuraOverlayTheme(
     dark: Boolean,
-    typeBase: Float,
+    sizeClass: OuraLabSizeClass,
     reducedMotion: Boolean,
     content: @Composable () -> Unit,
 ) {
+    val palette = OuraLabPalettes.of(dark)
     CompositionLocalProvider(
-        LocalOuraPalette provides palette(dark),
-        LocalOuraType provides OuraLabType(typeBase),
+        LocalOuraPalette provides palette,
+        LocalOuraType provides OuraLabType(sizeClass),
+        LocalOuraSizeClass provides sizeClass,
         LocalReducedMotion provides reducedMotion,
-        content = content,
+    ) {
+        MaterialTheme(colorScheme = materialScheme(palette), content = content)
+    }
+}
+
+/** Only the pull to refresh indicator reads these. Everything else draws from the palette. */
+private fun materialScheme(p: OuraLabPalette) = if (p.dark) {
+    darkColorScheme(
+        primary = p.moss,
+        onPrimary = p.ctaOnMoss,
+        background = p.ground,
+        surface = p.tile,
+        onSurface = p.ink,
+        surfaceContainer = p.tile,
+        surfaceContainerHigh = p.tile,
+    )
+} else {
+    lightColorScheme(
+        primary = p.moss,
+        onPrimary = p.ctaOnMoss,
+        background = p.ground,
+        surface = p.tile,
+        onSurface = p.ink,
+        surfaceContainer = p.tile,
+        surfaceContainerHigh = p.tile,
     )
 }
+
+@Composable
+fun resolveDark(preference: ThemePreference): Boolean = preference.resolveDark(isSystemInDarkTheme())

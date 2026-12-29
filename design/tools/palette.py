@@ -5,44 +5,68 @@ WCAG 2.x relative luminance and contrast ratio, sRGB.
 """
 import json, os, sys
 
-# Base: Mickey's approved "Washi tray" palette (brand_research_mickey.md, section 2.2).
-# Changes by this package, all for legibility: ink-3 darkened in both themes so it passes 4.5:1 on tiles,
-# plus sunken and sand added for wells and sleep-stage fills. Glass tints follow Mickey: canvas (light) or tile (dark).
+# Direction 3, "Story feed": alabaster paper in light, espresso in dark. Warm neutrals, one moss
+# series, clay for the low side, indigo only for the second series of a line chart. Roles that are
+# not on this list are not used by the app.
 PALETTE = {
     "light": {
-        "ground":   "#F4F0E8",  # canvas, washi paper
-        "tile":     "#ECE6DA",  # matte bento tile
-        "sunken":   "#E2DACB",  # wells, segmented track, night bands
-        "hairline": "#D9D1C1",  # 1dp tile edge, the only optional gridline
-        "ink":      "#2B2A27",  # sumi: primary text, today stone
-        "ink-2":    "#5E5A52",  # secondary text
-        "ink-3":    "#625D55",  # tertiary text, axis labels (Mickey #6F6A60 fails on tile)
-        "stone":    "#77716A",  # baselines, references, light sleep
-        "moss":     "#4E5B49",  # default single series, push verdict
-        "clay":     "#9A5B3A",  # recover verdict, brand stone, rare emphasis
-        "indigo":   "#3F5A73",  # hold verdict, comparison series
-        "ochre":    "#8F6A1F",  # 4th series, early-signal tag
-        "sand":     "#B39A72",  # fills only: REM, weekend
-        "glass-tint": "#F4F0E8",
+        "ground":   "#FAF7F2",  # screen paper (alabaster)
+        "tile":     "#FFFFFF",  # elevated card
+        "well":     "#F3EDE3",  # sunken plot well, selected day, skeleton block
+        "hairline": "#E6DFD3",  # 1dp card border and gridline
+        "ink":      "#23201C",  # primary text, today stone
+        "ink-2":    "#59534A",  # secondary text
+        "ink-3":    "#666057",  # tertiary text, ticks
+        "stone":    "#756E64",  # hold, reference lines, raw points
+        "moss":     "#3D6B52",  # main series, recover, primary action
+        "clay":     "#AC4E30",  # push, below the zero line
+        "indigo":   "#3B5378",  # second series of a line chart only
+        "ochre":    "#8A5E12",  # stale banner and early signal edge
+        "sand":     "#DDD5C6",  # skeleton pulse, empty-state lines
+        "nav-active-pill-fg": "#2F5841",  # label and icon on the active nav pill
+        "cta-on-moss": "#FFFFFF",  # text on a moss button
+        "glass-tint": "#FAF7F2",
     },
     "dark": {
-        "ground":   "#1C1B19",
-        "tile":     "#262421",
-        "sunken":   "#302D29",
-        "hairline": "#3A3733",
-        "ink":      "#EAE5DC",
-        "ink-2":    "#B5AEA2",
-        "ink-3":    "#9A9488",  # Mickey #8F897E is 4.4 on tile
-        "stone":    "#A39D91",
-        "moss":     "#9DAE92",
-        "clay":     "#D08A5C",
-        "indigo":   "#8FAAC4",
-        "ochre":    "#D0A754",
-        "sand":     "#A48D67",
-        "glass-tint": "#262421",
+        "ground":   "#171513",
+        "tile":     "#221F1C",
+        "well":     "#2C2824",
+        "hairline": "#38332D",
+        "ink":      "#F5F0E8",
+        "ink-2":    "#B8B0A4",
+        "ink-3":    "#A0988C",
+        "stone":    "#A0988C",
+        "moss":     "#86B89A",
+        "clay":     "#E0896B",
+        "indigo":   "#8EA9D6",
+        "ochre":    "#E0B054",
+        "sand":     "#3C3630",
+        "nav-active-pill-fg": "#A8D5B9",
+        "cta-on-moss": "#171513",
+        "glass-tint": "#221F1C",
     },
 }
-GLASS_ALPHA = {"regular": 0.80, "dense": 0.90}  # dense when glass carries secondary text (Mickey's rule)
+# Colors that carry an alpha: role -> (base color, alpha). A base that is a palette role is named
+# by it, any other base is a hex.
+ALPHA = {
+    "light": {
+        "nav-active-pill-bg": ("moss", 0.14),
+        "shadow-color": ("#23201C", 0.045),
+        "scrim": ("#23201C", 0.32),
+    },
+    "dark": {
+        "nav-active-pill-bg": ("moss", 0.18),
+        "shadow-color": ("#000000", 0.28),
+        "scrim": ("#000000", 0.56),
+    },
+}
+# Marks drawn over a tile or a well: role -> (palette role, alpha). The dark alphas are the floor
+# that keeps these marks at 3:1 or more on both surfaces.
+MARK_ALPHA = {
+    "light": {"raw-point": ("stone", 0.85), "early-hatch": ("stone", 0.82)},
+    "dark": {"raw-point": ("stone", 0.82), "early-hatch": ("stone", 0.78)},
+}
+GLASS_ALPHA = {"regular": 0.80, "dense": 0.90}  # dense when glass carries secondary text
 
 def _lin(c):
     c = c / 255.0
@@ -65,7 +89,7 @@ def blend(fg, bg, alpha):
 
 # (foreground role, background role, requirement, kind)
 TEXT_FG = ["ink", "ink-2", "ink-3", "moss", "clay", "indigo", "ochre"]
-TEXT_BG = ["ground", "tile", "sunken"]
+TEXT_BG = ["ground", "tile", "well"]
 GRAPHIC_FG = ["ink", "stone", "moss", "clay", "indigo", "sand", "ochre", "ink-3"]
 GRAPHIC_BG = ["tile"]
 
@@ -89,7 +113,25 @@ def run():
                 r = ratio(p[fg], p[bg])
                 status = "pass-3:1" if r >= 3 else ("fill-only" if fg == "sand" else "decorative-only")
                 rows.append({"kind": "graphic", "fg": fg, "bg": bg, "fg_hex": p[fg], "bg_hex": p[bg], "ratio": round(r, 2), "status": status})
-        out["themes"][theme] = {"palette": p, "checks": rows}
+        for mark, (base, alpha) in MARK_ALPHA[theme].items():
+            for bg in ("tile", "well"):
+                shown = blend(p[base], p[bg], alpha)
+                r = ratio(shown, p[bg])
+                rows.append({"kind": "graphic", "fg": mark, "bg": bg, "fg_hex": shown, "bg_hex": p[bg], "ratio": round(r, 2),
+                             "status": "pass-3:1" if r >= 3 else "below-3:1"})
+                if r < 3:
+                    ok_all = False
+        pill = blend(p["moss"], p["tile"], ALPHA[theme]["nav-active-pill-bg"][1])
+        banner = blend(p["ochre"], p["ground"], 0.08 if theme == "light" else 0.12)
+        for fg, bg, bg_hex in (("nav-active-pill-fg", "nav-pill", pill), ("cta-on-moss", "moss", p["moss"]),
+                               ("ink", "stale-banner", banner), ("ink-2", "stale-banner", banner)):
+            r = ratio(p[fg], bg_hex)
+            rows.append({"kind": "text", "fg": fg, "bg": bg, "fg_hex": p[fg], "bg_hex": bg_hex, "ratio": round(r, 2),
+                         "status": "AA" if r >= 4.5 else "FAIL"})
+            if r < 4.5:
+                ok_all = False
+        out["themes"][theme] = {"palette": p, "alpha": {k: {"base": b, "alpha": a} for k, (b, a) in ALPHA[theme].items()},
+                                "marks": {k: {"base": b, "alpha": a} for k, (b, a) in MARK_ALPHA[theme].items()}, "checks": rows}
     return out, ok_all
 
 # Machado, Oliveira, Fernandes 2009 simulation matrices, severity 1.0, applied in linear RGB
@@ -107,7 +149,7 @@ def simulate(hexv, kind):
     enc = [(12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055) for v in o]
     return "#" + "".join(f"{round(v * 255):02X}" for v in enc)
 
-SEMANTIC_PAIRS = [("moss", "clay"), ("moss", "indigo"), ("clay", "indigo"), ("ochre", "clay")]
+SEMANTIC_PAIRS = [("moss", "clay"), ("moss", "stone"), ("clay", "stone"), ("moss", "indigo")]
 
 def glass_rows(p):
     """Text on glass, composited over worst-case backdrops (what can scroll under the nav or sheet)."""

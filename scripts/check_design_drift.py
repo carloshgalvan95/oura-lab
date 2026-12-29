@@ -1,4 +1,4 @@
-"""Regenerate tokens, marks, and icon vectors, and fail if they changed.
+"""Regenerate tokens, Android colors, marks, and icon vectors, and fail if they changed.
 
 This does not launch Chrome and does not rewrite PNG mocks. Run it from the
 repository root:
@@ -34,6 +34,8 @@ def outputs() -> list[Path]:
         / "oura"
         / "design"
         / "OuraLabTokens.kt",
+        ROOT / "android" / "app" / "src" / "main" / "res" / "values" / "colors.xml",
+        ROOT / "android" / "app" / "src" / "main" / "res" / "values-night" / "colors.xml",
         DESIGN / "palette" / "contrast.json",
         DESIGN / "palette" / "contrast_report.md",
     ]

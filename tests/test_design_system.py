@@ -47,7 +47,9 @@ def test_tokens_match_css_and_compose() -> None:
             hex_value = str(value["hex"]).lower().removeprefix("#")
             red, green, blue = (int(hex_value[i : i + 2], 16) for i in (0, 2, 4))
             assert f"#{hex_value}" in css or f"{red} {green} {blue}" in css
-            assert f"0x{hex_value}" in kotlin.replace("0xff", "0x")
+            alpha = float(value.get("alpha", 1.0))
+            prefix = f"{round(alpha * 255):02x}" if alpha < 1.0 else "ff"
+            assert f"0x{prefix}{hex_value}" in kotlin or f"alpha = {alpha:g}f" in kotlin
         elif kind == "dimension" and isinstance(value, dict):
             number = value["value"]
             text = str(int(number)) if float(number).is_integer() else str(number)
@@ -84,6 +86,26 @@ def test_palette_contrast_thresholds() -> None:
                 graphics += 1
     assert text_on_tile == 6
     assert graphics > 0
+
+
+def test_mark_alphas_keep_the_dark_opacity_floor() -> None:
+    """Raw points and the early-signal hatch stay at 3:1 on tile and well, in both themes."""
+    report = json.loads((DESIGN / "palette" / "contrast.json").read_text(encoding="utf-8"))
+    tokens = json.loads((DESIGN / "tokens" / "design-tokens.json").read_text(encoding="utf-8"))
+    expected = {
+        "light": {"raw-point": 0.85, "early-hatch": 0.82},
+        "dark": {"raw-point": 0.82, "early-hatch": 0.78},
+    }
+    for theme, marks in expected.items():
+        for name, alpha in marks.items():
+            assert tokens["color"][theme]["data"][name]["$value"]["alpha"] == alpha
+            rows = [
+                c
+                for c in report["themes"][theme]["checks"]
+                if c["fg"] == name and c["kind"] == "graphic"
+            ]
+            assert {row["bg"] for row in rows} == {"tile", "well"}
+            assert all(row["ratio"] >= 3.0 for row in rows)
 
 
 def test_svg_marks_and_icons_are_well_formed() -> None:

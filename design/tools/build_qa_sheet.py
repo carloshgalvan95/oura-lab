@@ -17,7 +17,7 @@ cols = 7
 rows = -(-len(pngs) // cols)
 H = 120 + rows * 232
 html = f"""<!doctype html><html><head><meta charset="utf-8"><style>{font_css("../fonts")}
-body{{margin:0;background:{p['sunken']};font-family:"Schibsted Grotesk";color:{p['ink']}}} .wrap{{padding:32px 36px}}
+body{{margin:0;background:{p['well']};font-family:"Schibsted Grotesk";color:{p['ink']}}} .wrap{{padding:32px 36px}}
 h1{{font-family:"Shippori Mincho";font-weight:500;font-size:26px;margin:0 0 4px}} .sub{{font-size:13px;color:{p['ink-2']};margin:0 0 18px}}
 .grid{{display:grid;grid-template-columns:repeat({cols},1fr);gap:16px}} figure{{margin:0}}
 .im{{height:180px;background:repeating-conic-gradient(#d8d0c2 0 25%,#e6dfd2 0 50%) 0 0/12px 12px;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;outline:1px solid {p['hairline']}}}
