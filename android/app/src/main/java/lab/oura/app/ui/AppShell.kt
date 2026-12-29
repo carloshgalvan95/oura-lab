@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.adaptive.layout.AnimatedPane
@@ -39,6 +40,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -53,10 +55,16 @@ import java.time.LocalDate
 import java.time.ZoneId
 import lab.oura.app.story.Freshness
 import lab.oura.app.story.StoryFeed
+import lab.oura.app.story.calendarCells
+import lab.oura.app.story.resolveDay
+import lab.oura.design.OuraLabChart
 import lab.oura.design.OuraLabRadius
 import lab.oura.design.OuraLabSizeClass
 import lab.oura.design.OuraLabSpace
 import lab.oura.design.OuraLabStroke
+
+/** The widest the Account column grows on an expanded window, so its lines stay short. */
+internal val AccountColumnMax = OuraLabChart.AccountColumnMax
 
 /** The four places of the app. */
 enum class Destination(val label: String) {
@@ -87,49 +95,80 @@ fun AppShell(
     startAt: Destination = Destination.Today,
     startDetail: DetailKind? = null,
     startDay: LocalDate? = null,
+    startNight: LocalDate? = null,
 ) {
     val sizeClass = OuraLabSizeClass.fromWidth(windowWidth.value)
     var destination by rememberSaveable { mutableStateOf(startAt) }
     var detail by rememberSaveable { mutableStateOf(startDetail) }
-    var chosenDay by rememberSaveable { mutableStateOf(startDay?.toEpochDay()) }
+    var todayDay by rememberSaveable { mutableStateOf(startDay?.toEpochDay()) }
+    var nightDay by rememberSaveable { mutableStateOf(startNight?.toEpochDay()) }
     var filter by rememberSaveable { mutableStateOf(HighlightFilter.All) }
-    val selectedDate = chosenDay?.let(LocalDate::ofEpochDay)
+    val recovery = feed.recovery
+    val latestDate = recovery?.latest?.date
+    val todayDate = resolveDay(todayDay?.let(LocalDate::ofEpochDay), recovery?.let { story -> calendarCells(story.nights, 7).map { it.first } }.orEmpty(), latestDate)
+    val nightDate = resolveDay(nightDay?.let(LocalDate::ofEpochDay), recovery?.let { story -> calendarCells(story.nights, 28).map { it.first } }.orEmpty(), latestDate)
+
+    val expanded = sizeClass == OuraLabSizeClass.EXPANDED
+    val paneDetail = if (expanded) detail ?: DetailKind.Recovery else null
 
     val content: @Composable (Dp?) -> Unit = { margin ->
         when (destination) {
             Destination.Today -> TodayScreen(
-                feed, freshness, zone, selectedDate, { chosenDay = it.toEpochDay() }, { detail = it },
+                feed, freshness, zone, todayDate, { todayDay = it.toEpochDay() }, { detail = it },
                 refreshing, onRefresh,
-                posture = posture.takeIf { sizeClass != OuraLabSizeClass.EXPANDED } ?: Posture.Unfolded,
+                posture = posture.takeIf { !expanded } ?: Posture.Unfolded,
                 marginOverride = margin,
+                activeDetail = paneDetail,
             )
-            Destination.Highlights -> HighlightsScreen(feed, filter, { filter = it }, { detail = it }, marginOverride = margin)
-            Destination.Nights -> NightsScreen(feed, selectedDate, { chosenDay = it.toEpochDay() }, marginOverride = margin)
+            Destination.Highlights -> HighlightsScreen(
+                feed, filter, { filter = it }, { detail = it }, marginOverride = margin, activeDetail = paneDetail,
+            )
+            Destination.Nights -> NightsScreen(
+                feed, nightDate, { nightDay = it.toEpochDay() }, marginOverride = margin, showSummary = !expanded,
+            )
             Destination.Account -> AccountScreen(
                 feed, freshness, zone, theme, onTheme, live,
+                modifier = if (margin == null) Modifier else Modifier.widthIn(max = AccountColumnMax),
                 onActed = { destination = Destination.Today },
+                inPane = margin != null,
+                marginOverride = margin,
             )
         }
     }
 
     Box(modifier.fillMaxSize().testTag("shell")) {
-        if (sizeClass == OuraLabSizeClass.EXPANDED) {
+        if (expanded && destination == Destination.Account && posture !is Posture.Tabletop) {
+            Row(Modifier.fillMaxSize()) {
+                NavRail(destination, { destination = it })
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().padding(horizontal = OuraLabSpace.MarginExpanded),
+                    contentAlignment = Alignment.TopCenter,
+                ) { content(OuraLabSpace.S0) }
+            }
+        } else if (expanded) {
             ExpandedShell(
                 destination = destination,
                 onDestination = { destination = it },
                 windowWidth = windowWidth,
                 posture = posture,
                 listPane = { content(OuraLabSpace.S0) },
-                detailPane = { DetailScreen(detail ?: DetailKind.Recovery, feed, onBack = null, marginOverride = OuraLabSpace.S0) },
+                detailPane = {
+                    if (destination == Destination.Nights) {
+                        NightPane(feed, nightDate)
+                    } else {
+                        DetailScreen(paneDetail ?: DetailKind.Recovery, feed, onBack = null, focusDate = todayDate, marginOverride = OuraLabSpace.S0)
+                    }
+                },
             )
         } else {
             BackHandler(enabled = detail != null) { detail = null }
             val open = detail
             if (open != null) {
-                DetailScreen(open, feed, onBack = { detail = null })
+                DetailScreen(open, feed, onBack = { detail = null }, focusDate = todayDate)
             } else {
                 Box(Modifier.fillMaxSize()) {
                     content(null)
+                    BarFade(Modifier.align(Alignment.BottomCenter))
                     NavBar(destination, { destination = it }, Modifier.align(Alignment.BottomCenter))
                 }
             }
@@ -274,6 +313,20 @@ private fun NavItem(
         }
         BasicText(destination.label, style = type.micro.copy(color = ink))
     }
+}
+
+/** A short fade from the screen into the ground color right above the bar, so a card never ends in a hard cut. */
+@Composable
+private fun BarFade(modifier: Modifier = Modifier) {
+    val palette = LocalOuraPalette.current
+    Box(
+        modifier
+            .padding(bottom = OuraLabSpace.NavHeight + navigationBarBottom())
+            .fillMaxWidth()
+            .height(OuraLabSpace.S3xl)
+            .background(Brush.verticalGradient(listOf(Color.Transparent, palette.ground)))
+            .testTag("bar-fade"),
+    )
 }
 
 /** The fixed 76 dp bar of a phone. It sits on the ground edge and clears the system bar. */

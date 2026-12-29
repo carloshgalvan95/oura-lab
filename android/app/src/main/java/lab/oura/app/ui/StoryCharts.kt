@@ -9,6 +9,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,22 +24,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -50,17 +58,21 @@ import lab.oura.app.story.AssociationRow
 import lab.oura.app.story.BalanceStory
 import lab.oura.app.story.LagRow
 import lab.oura.app.story.Night
-import lab.oura.app.story.RecoveryScale
 import lab.oura.app.story.RecoveryStory
 import lab.oura.app.story.StoryFormat
 import lab.oura.app.story.WeightStory
 import lab.oura.app.story.Zone
 import lab.oura.app.story.ZoneShare
+import lab.oura.app.story.axisTicks
+import lab.oura.app.story.balanceExtent
+import lab.oura.app.story.weightDomain
 import lab.oura.app.story.monotoneSpline
+import lab.oura.app.story.recoveryDomain
 import lab.oura.design.OuraLabChart
 import lab.oura.design.OuraLabPalette
 import lab.oura.design.OuraLabRadius
 import lab.oura.design.OuraLabSpace
+import lab.oura.design.OuraLabStone
 import lab.oura.design.OuraLabStroke
 
 /** The plot rectangle of a chart and the two maps from data to pixels. */
@@ -74,10 +86,26 @@ private class Plot(val left: Float, val top: Float, val width: Float, val height
         top + (max - value.coerceIn(min, max)) / (max - min) * height
 }
 
-private fun DrawScope.plotOf(padX: Dp, top: Dp, bottom: Dp): Plot {
+private fun DrawScope.plotOf(padX: Dp, top: Dp, bottom: Dp, right: Dp = padX): Plot {
     val left = padX.toPx()
-    return Plot(left, top.toPx(), size.width - 2 * left, size.height - top.toPx() - bottom.toPx())
+    return Plot(left, top.toPx(), size.width - left - right.toPx(), size.height - top.toPx() - bottom.toPx())
 }
+
+/** The margin right of the recovery plot. The zone words sit in it, so no curve ever runs under a word. */
+internal val ZoneLabelMargin = OuraLabChart.AxisMargin
+
+private val ZoneLabelGap = OuraLabChart.AxisGap
+
+/** The margin right of a weight or balance detail plot. The axis values sit in it. */
+internal val AxisLabelMargin = OuraLabChart.AxisMargin
+
+const val WeightLegend = "Dots: readings ${StoryFormat.MIDDOT} Line: trend"
+const val BalanceLegend = "Green: recovery > stress ${StoryFormat.MIDDOT} Clay: stress > recovery"
+
+/** The dot that ends the 7-night mean curve. */
+private val CurveEndRadius = OuraLabChart.CurveEndRadius
+
+const val RecoveryLegend = "Dots: nightly ${StoryFormat.MIDDOT} Line: 7-night mean"
 
 private fun TextMeasurer.label(text: String, style: TextStyle) = measure(text, style, maxLines = 1)
 
@@ -89,10 +117,10 @@ fun scrubIndex(x: Float, left: Float, right: Float, count: Int): Int {
 }
 
 /** One gesture that reads a night on tap and follows a horizontal drag. No debounce, so there is no lag. */
-private fun Modifier.scrub(count: Int, padX: Dp, onIndex: (Int) -> Unit): Modifier =
-    pointerInput(count) {
+private fun Modifier.scrub(count: Int, padX: Dp, onIndex: (Int) -> Unit, padRight: Dp = padX): Modifier =
+    pointerInput(count, padX, padRight) {
         val left = padX.toPx()
-        val right = size.width - left
+        val right = size.width - padRight.toPx()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             onIndex(scrubIndex(down.position.x, left, right, count))
@@ -121,6 +149,15 @@ private fun DrawScope.drawAxisLabel(
     drawText(layout, topLeft = Offset(x, y))
 }
 
+/** Axis values in the right margin, each centered on its height and kept inside the canvas. */
+private fun DrawScope.drawAxisTicks(measurer: TextMeasurer, style: TextStyle, plot: Plot, ticks: List<Pair<String, Float>>) {
+    ticks.forEach { (text, y) ->
+        val layout = measurer.label(text, style)
+        val top = (y - layout.size.height / 2f).coerceIn(0f, max(0f, size.height - layout.size.height))
+        drawText(layout, topLeft = Offset(plot.right + ZoneLabelGap.toPx(), top))
+    }
+}
+
 private fun DrawScope.drawDateAxis(
     measurer: TextMeasurer,
     dates: List<LocalDate>,
@@ -139,8 +176,10 @@ private fun DrawScope.drawDateAxis(
 }
 
 /**
- * The recovery chart: the hold band, raw nights as stones, a 7-night monotone spline in moss, and
- * today as a dot. [window] is the number of nights shown. A tap or drag reads one night.
+ * The recovery chart: the hold band, raw nights as dots, a 7-night monotone spline in moss that ends
+ * in a dot, and the marked night as a double ring joined to the curve by a dashed guide. The three
+ * zone words sit in a reserved right margin. [window] is the number of nights shown, and a tap or drag
+ * reads one night. With no [markedDate] the latest night is marked.
  */
 @Composable
 fun RecoveryChart(
@@ -150,32 +189,31 @@ fun RecoveryChart(
     selected: Int? = null,
     onScrub: ((Int) -> Unit)? = null,
     topLane: Dp = OuraLabSpace.S0,
+    markedDate: LocalDate? = null,
 ) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
     val measurer = rememberTextMeasurer()
     val shown = story.nights.takeLast(window)
     val smooth = story.smooth.takeLast(window)
-    val latest = story.latest
-    val description = recoveryDescription(story)
-    val scrubModifier = if (onScrub == null) Modifier else Modifier.scrub(shown.size, OuraLabSpace.M, onScrub)
+    val marked = story.nightOn(markedDate)
+    val description = recoveryDescription(story, marked)
+    val scrubModifier = if (onScrub == null) Modifier else Modifier.scrub(shown.size, OuraLabSpace.M, onScrub, ZoneLabelMargin)
     Canvas(
         modifier
             .fillMaxWidth()
             .then(scrubModifier)
             .semantics { contentDescription = description },
     ) {
-        val plot = plotOf(OuraLabSpace.M, OuraLabSpace.M + topLane, OuraLabSpace.S2xl)
-        val min = RecoveryScale.Min
-        val max = RecoveryScale.Max
+        val plot = plotOf(OuraLabSpace.M, OuraLabSpace.M + topLane, OuraLabSpace.S2xl, ZoneLabelMargin)
+        val (min, max) = recoveryDomain(shown.map { it.index } + smooth)
         val bandTop = plot.y(story.holdHigh, min, max)
         val bandBottom = plot.y(story.holdLow, min, max)
         drawRect(palette.holdBand, Offset(plot.left, bandTop), Size(plot.width, bandBottom - bandTop))
         if (story.early) drawHatch(Offset(plot.left, plot.top), Size(plot.width, plot.height), palette.earlyHatch)
         val zeroY = plot.y(0f, min, max)
         drawLine(palette.hairline, Offset(plot.left, zeroY), Offset(plot.right, zeroY), OuraLabStroke.Hairline.toPx())
-        drawAxisLabel(measurer, "hold", type.micro.copy(color = palette.ink3), plot.right - OuraLabSpace.S.toPx(), bandTop + OuraLabSpace.Xs.toPx(), 1f, plot)
-        drawAxisLabel(measurer, "0", type.micro.copy(color = palette.ink3), plot.left, zeroY - OuraLabSpace.L.toPx(), 0f, plot)
+        drawZoneLabels(measurer, type.micro.copy(color = palette.ink3), plot, min, max, story.holdLow, story.holdHigh)
 
         shown.forEachIndexed { i, night ->
             val value = night.index ?: return@forEachIndexed
@@ -194,15 +232,51 @@ fun RecoveryChart(
             monotoneSpline(xs, ys).forEachIndexed { k, (px, py) -> if (k == 0) path.moveTo(px, py) else path.lineTo(px, py) }
             drawPath(path, palette.moss, style = Stroke(OuraLabStroke.Hero.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
-        val todayIndex = shown.indexOfLast { it.date == latest?.date && it.index != null }
-        if (todayIndex >= 0) {
-            val center = Offset(plot.x(todayIndex, shown.size), plot.y(shown[todayIndex].index ?: 0f, min, max))
-            drawCircle(palette.well, OuraLabChart.TodayRadius.toPx() + OuraLabStroke.TodayHalo.toPx(), center)
-            drawCircle(palette.ink, OuraLabChart.TodayRadius.toPx(), center)
+        if (xs.isNotEmpty()) drawCircle(palette.moss, CurveEndRadius.toPx(), Offset(xs.last(), ys.last()))
+        val markedIndex = shown.indexOfLast { it.date == marked?.date && it.index != null }
+        if (markedIndex >= 0) {
+            val x = plot.x(markedIndex, shown.size)
+            val dot = Offset(x, plot.y(shown[markedIndex].index ?: 0f, min, max))
+            smooth.getOrNull(markedIndex)?.let { mean -> drawGuide(dot, Offset(x, plot.y(mean, min, max)), palette.ink3) }
+            val zone = shown[markedIndex].zone
+            drawMarked(dot, zone?.let { zoneColor(it, palette) } ?: palette.ink, palette)
         }
         selected?.let { drawSelection(plot, it, shown.size, shown.getOrNull(it)?.index?.let { v -> plot.y(v, min, max) }, palette) }
         drawDateAxis(measurer, shown.map { it.date }, type.micro.copy(color = palette.ink3), plot, "Today")
     }
+}
+
+/** recover above the hold band, hold in its middle, push below it, each centered in its own span. */
+private fun DrawScope.drawZoneLabels(
+    measurer: TextMeasurer,
+    style: TextStyle,
+    plot: Plot,
+    min: Float,
+    max: Float,
+    low: Float,
+    high: Float,
+) {
+    val gap = ZoneLabelGap.toPx()
+    listOf(Triple("recover", max, high), Triple("hold", high, low), Triple("push", low, min)).forEach { (word, upper, lower) ->
+        val layout = measurer.label(word, style)
+        val centerY = (plot.y(upper, min, max) + plot.y(lower, min, max)) / 2f
+        val x = (plot.right + gap).coerceAtMost(size.width - layout.size.width - gap / 2f)
+        drawText(layout, topLeft = Offset(x, centerY - layout.size.height / 2f))
+    }
+}
+
+/** A dashed vertical guide from a night to the 7-night mean at the same position. */
+private fun DrawScope.drawGuide(from: Offset, to: Offset, color: Color) {
+    val dash = PathEffect.dashPathEffect(floatArrayOf(OuraLabStroke.RefDashOn.toPx(), OuraLabStroke.RefDashOff.toPx()))
+    drawLine(color, from, to, OuraLabStroke.Hairline.toPx(), pathEffect = dash)
+}
+
+/** The marked night: a well halo, a ring and a center in the color of its zone. */
+private fun DrawScope.drawMarked(center: Offset, color: Color, palette: OuraLabPalette) {
+    val radius = OuraLabChart.TodayRadius.toPx()
+    drawCircle(palette.well, radius + OuraLabStroke.TodayHalo.toPx() * 1.75f, center)
+    drawCircle(color, radius, center, style = Stroke(OuraLabStroke.DataSecondary.toPx()))
+    drawCircle(color, radius * 0.55f, center)
 }
 
 private fun DrawScope.drawSelection(plot: Plot, index: Int, count: Int, y: Float?, palette: OuraLabPalette) {
@@ -213,11 +287,12 @@ private fun DrawScope.drawSelection(plot: Plot, index: Int, count: Int, y: Float
     }
 }
 
-private fun recoveryDescription(story: RecoveryStory): String {
-    val latest = story.latest ?: return "Recovery chart, no readings"
-    val index = latest.index ?: return "Recovery chart, no readings"
-    val zone = latest.zone ?: return "Recovery chart"
-    return "Recovery chart. Last night ${StoryFormat.signed(index, 2)}, ${zone.word} zone. n ${story.n}."
+private fun recoveryDescription(story: RecoveryStory, night: Night?): String {
+    if (story.latest == null) return "Recovery chart, no readings"
+    val index = night?.index ?: return "Recovery chart. ${night?.let { StoryFormat.dayAndDate(it.date) } ?: "Chosen night"}, no reading. n ${story.n}."
+    val zone = night.zone ?: return "Recovery chart"
+    val which = if (night.date == story.latest.date) "Last night" else StoryFormat.dayAndDate(night.date)
+    return "Recovery chart. $which ${StoryFormat.signed(index, 2)}, ${zone.word} zone. n ${story.n}."
 }
 
 /** The text of a night for a callout: date, figure and zone word. */
@@ -245,7 +320,8 @@ fun WeightChart(
     val values = story.kg.takeLast(window)
     val present = values.filterNotNull()
     val description = story.last?.let { "Weight chart. Last ${StoryFormat.kg(it)}. n ${story.n}." } ?: "Weight chart, no readings"
-    val scrubModifier = if (onScrub == null) Modifier else Modifier.scrub(values.size, OuraLabSpace.M, onScrub)
+    val rightMargin = if (detail) AxisLabelMargin else OuraLabSpace.M
+    val scrubModifier = if (onScrub == null) Modifier else Modifier.scrub(values.size, OuraLabSpace.M, onScrub, rightMargin)
     Canvas(
         modifier
             .fillMaxWidth()
@@ -253,13 +329,12 @@ fun WeightChart(
             .semantics { contentDescription = description },
     ) {
         val bottom = if (detail) OuraLabSpace.S2xl else OuraLabSpace.S
-        val plot = plotOf(OuraLabSpace.M, OuraLabSpace.S + topLane, bottom)
+        val plot = plotOf(OuraLabSpace.M, OuraLabSpace.S + topLane, bottom, rightMargin)
         if (present.isEmpty()) return@Canvas
-        val lo = present.min()
-        val hi = present.max()
-        val pad = max((hi - lo) * 0.15f, 0.02f)
-        val min = lo - pad
-        val maxV = hi + pad
+        val (min, maxV) = weightDomain(values) ?: return@Canvas
+        if (detail) {
+            drawAxisTicks(measurer, type.micro.copy(color = palette.ink3), plot, axisTicks(min, maxV).map { StoryFormat.kg(it) to plot.y(it, min, maxV) })
+        }
         if (story.early) drawHatch(Offset(plot.left, plot.top), Size(plot.width, plot.height), palette.earlyHatch)
         values.forEachIndexed { i, kg ->
             if (kg != null) drawCircle(palette.rawPoint, OuraLabChart.RawPointRadius.toPx(), Offset(plot.x(i, values.size), plot.y(kg, min, maxV)))
@@ -318,7 +393,8 @@ fun BalanceChart(
     val dates = story.dates.takeLast(window)
     val values = story.values.takeLast(window)
     val description = story.last?.let { "Balance chart. Last night ${StoryFormat.minutes(it)}. n ${story.n}." } ?: "Balance chart, no readings"
-    val scrubModifier = if (onScrub == null) Modifier else Modifier.scrub(values.size, OuraLabSpace.M, onScrub)
+    val rightMargin = if (detail) AxisLabelMargin else OuraLabSpace.M
+    val scrubModifier = if (onScrub == null) Modifier else Modifier.scrub(values.size, OuraLabSpace.M, onScrub, rightMargin)
     Canvas(
         modifier
             .fillMaxWidth()
@@ -326,8 +402,8 @@ fun BalanceChart(
             .semantics { contentDescription = description },
     ) {
         val bottom = if (detail) OuraLabSpace.S2xl else OuraLabSpace.S
-        val plot = plotOf(OuraLabSpace.M, OuraLabSpace.S + topLane, bottom)
-        val extent = max(values.filterNotNull().maxOfOrNull { abs(it) } ?: 1f, 1f)
+        val plot = plotOf(OuraLabSpace.M, OuraLabSpace.S + topLane, bottom, rightMargin)
+        val extent = balanceExtent(values)
         val mid = plot.top + plot.height / 2f
         val slot = plot.width / values.size.coerceAtLeast(1)
         val barWidth = max(slot * 0.62f, 1f)
@@ -352,33 +428,65 @@ fun BalanceChart(
             }
         }
         drawLine(palette.ink3, Offset(plot.left, mid), Offset(plot.right, mid), OuraLabStroke.Hairline.toPx())
-        if (detail) drawDateAxis(measurer, dates, type.micro.copy(color = palette.ink3), plot, "Latest")
+        if (detail) {
+            val ticks = listOf(extent, 0f, -extent).map { StoryFormat.balanceTick(it) to mid - it / extent * (plot.height / 2f) }
+            drawAxisTicks(measurer, type.micro.copy(color = palette.ink3), plot, ticks)
+            drawDateAxis(measurer, dates, type.micro.copy(color = palette.ink3), plot, "Latest")
+        }
     }
 }
 
-/** The forest of associations: one row per habit on a scale from -1 to +1. */
+/** One line of key under a chart, inside its well. */
+@Composable
+fun ChartLegend(text: String, modifier: Modifier = Modifier) {
+    BasicText(
+        text,
+        style = LocalOuraType.current.micro.copy(color = LocalOuraPalette.current.ink3),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = OuraLabSpace.M, end = OuraLabSpace.M, bottom = OuraLabSpace.S)
+            .testTag("chart-legend"),
+    )
+}
+
+/**
+ * The forest of associations: one row per habit on a scale from -1 to +1. One zero line runs behind
+ * every interval, so a bar that crosses zero reads at once. Each row names its point estimate and
+ * its n, with the with and without split when the snapshot carries it.
+ */
 @Composable
 fun ForestPlot(rows: List<AssociationRow>, modifier: Modifier = Modifier) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
+    val zeroLine = palette.stone.copy(alpha = ZeroLineAlpha)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) {
-        rows.forEach { row ->
-            val description = buildString {
-                append(row.label)
-                append(", association ${StoryFormat.signed(row.effect, 2)}, n ${row.n}")
-                if (row.early) append(", early signal")
-            }
-            Column(Modifier.semantics(mergeDescendants = true) { contentDescription = description }) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    BasicText(row.label, style = type.bodyStrong.copy(color = palette.ink))
-                    BasicText("n ${row.n}", style = type.caption.copy(color = palette.ink3))
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    drawLine(zeroLine, Offset(size.width / 2f, 0f), Offset(size.width / 2f, size.height), OuraLabStroke.Hairline.toPx())
+                },
+            verticalArrangement = Arrangement.spacedBy(OuraLabSpace.S),
+        ) {
+            rows.forEach { row ->
+                val reading = StoryFormat.associationReading(row.effect, row.n, row.nWith, row.nWithout)
+                val description = buildString {
+                    append(row.label)
+                    append(", association ${StoryFormat.signed(row.effect, 2)}, ${StoryFormat.nSplit(row.n, row.nWith, row.nWithout)}")
+                    if (row.early) append(", early signal")
                 }
-                Canvas(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(OuraLabChart.ForestRow - OuraLabSpace.L - OuraLabSpace.Xs)
-                        .clearAndSetSemantics { },
-                ) { drawForestRow(row, palette) }
+                Column(Modifier.semantics(mergeDescendants = true) { contentDescription = description }) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) {
+                        BasicText(row.label, style = type.bodyStrong.copy(color = palette.ink), modifier = Modifier.weight(1f))
+                        BasicText(reading, style = type.caption.copy(color = palette.ink3))
+                    }
+                    Canvas(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(OuraLabChart.ForestRow - OuraLabSpace.L - OuraLabSpace.Xs)
+                            .clearAndSetSemantics { },
+                    ) { drawForestRow(row, palette) }
+                }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -389,6 +497,9 @@ fun ForestPlot(rows: List<AssociationRow>, modifier: Modifier = Modifier) {
     }
 }
 
+/** The zero line of the forest: the stone color at 65%. */
+private const val ZeroLineAlpha = 0.65f
+
 private fun DrawScope.drawForestRow(row: AssociationRow, palette: OuraLabPalette) {
     val gap = OuraLabSpace.S.toPx()
     val left = gap
@@ -396,7 +507,6 @@ private fun DrawScope.drawForestRow(row: AssociationRow, palette: OuraLabPalette
     val midY = size.height / 2f
     fun x(v: Float) = left + (v.coerceIn(-1f, 1f) + 1f) / 2f * width
     if (row.early) drawHatch(Offset(left, 0f), Size(width, size.height), palette.earlyHatch)
-    drawLine(palette.hairline, Offset(x(0f), 0f), Offset(x(0f), size.height), OuraLabStroke.Hairline.toPx())
     drawLine(palette.ink2, Offset(x(row.low), midY), Offset(x(row.high), midY), OuraLabStroke.DataPrimary.toPx(), StrokeCap.Round)
     val center = Offset(x(row.effect), midY)
     val radius = OuraLabChart.ForestDotRadius.toPx()
@@ -408,7 +518,66 @@ private fun DrawScope.drawForestRow(row: AssociationRow, palette: OuraLabPalette
     }
 }
 
-/** The lag stone map: one row per pair, three columns for 0, 1 and 2 days later. */
+/** Every encoding of the lag map, in the order the legend shows them. */
+val LagLegendItems: List<String> = listOf(
+    "Circle: together",
+    "Oval: opposite",
+    "Size: strength",
+    "Hatched: early signal",
+    "Dash: too few nights",
+)
+
+/** The words of the lag legend as one line, for a screen reader. */
+val LagLegendWords: String = LagLegendItems.joinToString(" ${StoryFormat.MIDDOT} ")
+
+/** A key under the lag map. Each entry has a small drawing of its mark. It wraps on a narrow window. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun LagLegend(modifier: Modifier = Modifier) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    FlowRow(
+        modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics {
+                contentDescription = LagLegendWords
+                testTag = "lag-legend"
+            },
+        horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.M),
+        verticalArrangement = Arrangement.spacedBy(OuraLabSpace.Xs),
+    ) {
+        LagLegendItems.forEachIndexed { i, text ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.Xs)) {
+                Canvas(Modifier.size(width = OuraLabSpace.L, height = OuraLabSpace.L)) {
+                    val c = center
+                    when (i) {
+                        0 -> drawCircle(palette.moss, OuraLabStone.RecoverRadius.toPx(), c)
+                        1 -> drawOval(
+                            palette.clay,
+                            Offset(c.x - OuraLabStone.PushRx.toPx(), c.y - OuraLabStone.PushRy.toPx()),
+                            Size(OuraLabStone.PushRx.toPx() * 2, OuraLabStone.PushRy.toPx() * 2),
+                        )
+                        2 -> {
+                            drawCircle(palette.ink2, OuraLabStone.HoldRadius.toPx() * 0.6f, Offset(c.x - OuraLabSpace.Xs.toPx(), c.y))
+                            drawCircle(palette.ink2, OuraLabStone.RecoverRadius.toPx() * 1.1f, Offset(c.x + OuraLabSpace.Xs.toPx() / 2f, c.y))
+                        }
+                        3 -> drawHatch(Offset(c.x - OuraLabSpace.M.toPx() / 2f, c.y - OuraLabSpace.M.toPx() / 2f), Size(OuraLabSpace.M.toPx(), OuraLabSpace.M.toPx()), palette.earlyHatch)
+                        else -> drawLine(
+                            palette.sand,
+                            Offset(c.x - OuraLabSpace.S.toPx() * 0.75f, c.y),
+                            Offset(c.x + OuraLabSpace.S.toPx() * 0.75f, c.y),
+                            OuraLabStroke.DataPrimary.toPx(),
+                            StrokeCap.Round,
+                        )
+                    }
+                }
+                BasicText(text, style = type.micro.copy(color = palette.ink2))
+            }
+        }
+    }
+}
+
+/** The lag stone map: one row per pair, three columns for 0, 1 and 2 days later, then its legend. */
 @Composable
 fun LagStoneMap(rows: List<LagRow>, modifier: Modifier = Modifier) {
     val palette = LocalOuraPalette.current
@@ -450,6 +619,7 @@ fun LagStoneMap(rows: List<LagRow>, modifier: Modifier = Modifier) {
                 }
             }
         }
+        LagLegend(Modifier.padding(top = OuraLabSpace.Xs))
     }
 }
 
@@ -465,13 +635,16 @@ private fun lagWords(label: String, lag: Int, rho: Float?, n: Int, early: Boolea
     return "$label, $timing, $reading, n $n" + if (early) ", early signal" else ""
 }
 
-/** A round moss stone for a positive rho and a flat ink stone for a negative one, area by |rho|. */
+/** Moss for a positive rho and clay for a negative one, the same pair Recovery and Balance use. */
+internal fun lagStoneColor(rho: Float, palette: OuraLabPalette): Color = if (rho >= 0f) palette.moss else palette.clay
+
+/** A round moss stone for a positive rho and a flat clay oval for a negative one, area by |rho|. */
 private fun DrawScope.drawLagStone(rho: Float, hollow: Boolean, palette: OuraLabPalette) {
     val maxRadius = size.height * 0.36f
     val radius = maxRadius * sqrt(abs(rho).coerceIn(0.08f, 1f))
     val rx = if (rho >= 0f) radius else radius * 1.5f
     val ry = if (rho >= 0f) radius else radius / 1.5f
-    val color = if (rho >= 0f) palette.moss else palette.ink2
+    val color = lagStoneColor(rho, palette)
     val topLeft = Offset(center.x - rx, center.y - ry)
     if (hollow) {
         drawOval(palette.well, topLeft, Size(rx * 2, ry * 2))
@@ -562,7 +735,7 @@ fun NightsLegend(modifier: Modifier = Modifier) {
     }
 }
 
-/** The seven day strip. Each column is a day: letter, date and stone. The chosen day has a well fill and an ink border. */
+/** The seven day strip. Each column is a framed day: letter, date and stone. The chosen day has a well fill and a 1.5 dp ink border. */
 @Composable
 fun WeekStrip(
     days: List<Pair<LocalDate, Night?>>,
@@ -581,8 +754,13 @@ fun WeekStrip(
                 Modifier
                     .weight(1f)
                     .clip(shape)
-                    .then(if (isSelected) Modifier.background(palette.well).border(OuraLabStroke.Selected, palette.ink, shape) else Modifier)
-                    .androidClickable(words, onClick = { onSelect(date) })
+                    .background(if (isSelected) palette.well else palette.tile)
+                    .border(
+                        if (isSelected) OuraLabStroke.Selected else OuraLabStroke.Hairline,
+                        if (isSelected) palette.ink else palette.hairline,
+                        shape,
+                    )
+                    .androidClickable(words, isSelected, onClick = { onSelect(date) })
                     .padding(vertical = OuraLabSpace.S),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -618,7 +796,7 @@ fun NightCalendar(
                             .clip(shape)
                             .background(palette.well)
                             .then(if (isSelected) Modifier.border(OuraLabStroke.Selected, palette.ink, shape) else Modifier)
-                            .androidClickable(words, onClick = { onSelect(date) }),
+                            .androidClickable(words, isSelected, onClick = { onSelect(date) }),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
@@ -638,39 +816,65 @@ fun NightCalendar(
     }
 }
 
-/** A 7 bar balance strip for the night summary. */
+/** The lane above and below the bars of the balance strip, where the chosen night writes its value. */
+private val BalanceLabelLane = OuraLabChart.BalanceLabelLane
+
+/**
+ * A 7 bar balance strip for the night summary. The last day is the chosen one: its weekday is bold in
+ * ink and its bar writes its value in whole minutes. A line under the bars gives the scale.
+ */
 @Composable
 fun BalanceWeekStrip(week: List<Pair<LocalDate, Float?>>, modifier: Modifier = Modifier) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
-    val extent = max(week.mapNotNull { it.second }.maxOfOrNull { abs(it) } ?: 1f, 1f)
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.WeekGap)) {
-        week.forEach { (date, value) ->
-            val words = "${StoryFormat.monthDay(date)}, balance ${value?.let { StoryFormat.minutes(it) } ?: "no reading"}"
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = words }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Canvas(Modifier.fillMaxWidth().height(OuraLabChart.MiniHeight).clearAndSetSemantics { }) {
-                    val mid = size.height / 2f
-                    val w = size.width * 0.5f
-                    if (value == null) {
-                        drawLine(palette.sand, Offset(center.x - w / 2f, mid), Offset(center.x + w / 2f, mid), OuraLabStroke.DataPrimary.toPx(), StrokeCap.Round)
-                    } else {
-                        val h = abs(value) / extent * (size.height / 2f)
-                        drawRoundRect(
-                            if (value >= 0f) palette.recover else palette.push,
-                            Offset(center.x - w / 2f, if (value >= 0f) mid - h else mid),
-                            Size(w, max(h, 1f)),
-                            CornerRadius(OuraLabRadius.Xs.toPx() / 2f),
-                        )
+    val measurer = rememberTextMeasurer()
+    val extent = balanceExtent(week.map { it.second })
+    val chosen = week.lastOrNull()?.first
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OuraLabSpace.Xs)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.WeekGap)) {
+            week.forEach { (date, value) ->
+                val isChosen = date == chosen
+                val words = "${StoryFormat.monthDay(date)}, balance ${value?.let { StoryFormat.minutes(it) } ?: "no reading"}"
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = words }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Canvas(Modifier.fillMaxWidth().height(OuraLabChart.MiniHeight + BalanceLabelLane * 2).clearAndSetSemantics { }) {
+                        val lane = BalanceLabelLane.toPx()
+                        val half = (size.height - lane * 2f) / 2f
+                        val mid = lane + half
+                        val w = size.width * 0.5f
+                        if (value == null) {
+                            drawLine(palette.sand, Offset(center.x - w / 2f, mid), Offset(center.x + w / 2f, mid), OuraLabStroke.DataPrimary.toPx(), StrokeCap.Round)
+                        } else {
+                            val h = abs(value) / extent * half
+                            val top = if (value >= 0f) mid - h else mid
+                            drawRoundRect(
+                                if (value >= 0f) palette.recover else palette.push,
+                                Offset(center.x - w / 2f, top),
+                                Size(w, max(h, 1f)),
+                                CornerRadius(OuraLabRadius.Xs.toPx() / 2f),
+                            )
+                            if (isChosen) {
+                                val label = measurer.label(StoryFormat.balanceBarLabel(value), type.micro.copy(color = palette.ink, fontWeight = FontWeight.Bold))
+                                val y = if (value >= 0f) top - label.size.height - OuraLabSpace.S2xs.toPx() else top + max(h, 1f) + OuraLabSpace.S2xs.toPx()
+                                drawText(label, topLeft = Offset((center.x - label.size.width / 2f).coerceIn(0f, max(0f, size.width - label.size.width)), y))
+                            }
+                        }
+                        drawLine(palette.ink3, Offset(0f, mid), Offset(size.width, mid), OuraLabStroke.Hairline.toPx())
                     }
-                    drawLine(palette.ink3, Offset(0f, mid), Offset(size.width, mid), OuraLabStroke.Hairline.toPx())
+                    BasicText(
+                        StoryFormat.dayShort(date),
+                        style = type.micro.copy(color = if (isChosen) palette.ink else palette.ink3, fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Normal),
+                    )
                 }
-                BasicText(StoryFormat.dayLetter(date), style = type.micro.copy(color = palette.ink3))
             }
         }
+        BasicText(StoryFormat.balanceScale(extent), style = type.micro.copy(color = palette.ink3), modifier = Modifier.testTag("balance-scale"))
     }
 }
 
-private fun Modifier.androidClickable(description: String, onClick: () -> Unit): Modifier =
+private fun Modifier.androidClickable(description: String, selected: Boolean, onClick: () -> Unit): Modifier =
     this
         .clickable(role = Role.Button, onClick = onClick)
-        .semantics(mergeDescendants = true) { contentDescription = description }
+        .semantics(mergeDescendants = true) {
+            contentDescription = description
+            this.selected = selected
+        }

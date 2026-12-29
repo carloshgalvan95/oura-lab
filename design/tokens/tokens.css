@@ -110,7 +110,7 @@
   --ol-stone-hold-radius: 3px;
   --ol-stone-push-rx: 5.5px;
   --ol-stone-push-ry: 2.8px;
-  --ol-chart-recovery-height: 176px;
+  --ol-chart-recovery-height: 160px;
   --ol-chart-detail-height: 232px;
   --ol-chart-mini-height: 64px;
   --ol-chart-forest-row: 44px;
@@ -124,6 +124,12 @@
   --ol-chart-skeleton-line: 12px;
   --ol-chart-banner-min: 72px;
   --ol-chart-callout-lane: 32px;
+  --ol-chart-axis-margin: 56px;
+  --ol-chart-axis-gap: 10px;
+  --ol-chart-curve-end-radius: 3.5px;
+  --ol-chart-balance-label-lane: 16px;
+  --ol-chart-refresh-spinner: 24px;
+  --ol-chart-account-column-max: 560px;
   --ol-plot-aspect-detail-compact: 1.8;
   --ol-plot-aspect-detail-medium: 2.2;
   --ol-plot-aspect-detail-expanded: 2.0;

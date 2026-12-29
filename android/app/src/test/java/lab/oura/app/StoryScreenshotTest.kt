@@ -195,4 +195,58 @@ class StoryScreenshotTest {
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("src/test/snapshots/d3_detail_scrub_phone_light.png", options)
     }
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun homePullingPhoneLight() {
+        shell("d3_home_pulling_phone_light", dark = false, width = Dp(393f), capture = false)
+        compose.onRoot().performTouchInput {
+            down(Offset(centerX, 300f))
+            moveBy(Offset(0f, 60f))
+            moveBy(Offset(0f, 120f))
+            moveBy(Offset(0f, 400f))
+        }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("src/test/snapshots/d3_home_pulling_phone_light.png", options)
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-mdpi")
+    fun homeTallPhoneLight() = shell("d3_home_tall_phone_light", dark = false, width = Dp(412f))
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun homePickedDayPhoneLight() =
+        shell("d3_home_picked_day_phone_light", dark = false, width = Dp(393f), day = LocalDate.of(2024, 6, 24))
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun nightsPickedPhoneDark() =
+        shell("d3_nights_picked_phone_dark", dark = true, width = Dp(393f), at = Destination.Nights)
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailWeightPhoneLight() = shell("d3_detail_weight_phone_light", dark = false, width = Dp(393f), detail = DetailKind.Weight)
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailBalancePhoneLight() = shell("d3_detail_balance_phone_light", dark = false, width = Dp(393f), detail = DetailKind.Balance)
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailRecoveryPhoneDark() = shell("d3_detail_recovery_phone_dark", dark = true, width = Dp(393f), detail = DetailKind.Recovery)
+
+    @Test
+    @Config(qualifiers = "w933dp-h704dp-mdpi")
+    fun fold8NightsUnfoldedLight() = shell(
+        "d3_fold8_nights_unfolded_light", dark = false, width = Dp(933f), at = Destination.Nights,
+        posture = Posture.Flat(Dp(466.5f), Dp(0f)),
+    )
+
+    @Test
+    @Config(qualifiers = "w933dp-h704dp-mdpi")
+    fun fold8AccountUnfoldedLight() = shell(
+        "d3_fold8_account_unfolded_light", dark = false, width = Dp(933f), at = Destination.Account, live = true,
+        posture = Posture.Flat(Dp(466.5f), Dp(0f)),
+    )
 }

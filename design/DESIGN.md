@@ -128,7 +128,8 @@ All numbers are for the Fold8 and should be checked on the real device (section 
 | Inner landscape | 933 x 704 | expanded | `NavigationRail` (80 dp), then a list pane and a detail pane. A 48 dp crease ma is centered on the fold (x 466). |
 
 - The list and detail use `ListDetailPaneScaffold`. The selected card opens its detail in the right pane. Nothing is drawn across the hinge.
-- The detail pane does not repeat the hero title of the card. The kicker and the numeral carry the context.
+- The detail pane does not repeat the hero title or the hero numeral of the card: it opens on the combined kicker, then the range, the chart card and the context cards. The card whose detail is open takes a 1.5 dp ink border in the list pane.
+- Nights puts the 28-night calendar in the list pane and the chosen night in the detail pane: the figure, the recovery curve with that night marked, the place against the hold band, the balance, the 7-night mean and the balance strip. Account is one centered column, at most 560 dp wide, with no second pane.
 - Read `WindowInfoTracker` for the folding feature. When it separates the window, the hinge bounds add to the crease ma.
 - The selected card, the range and the scroll position survive a fold and unfold.
 
@@ -136,7 +137,7 @@ All numbers are for the Fold8 and should be checked on the real device (section 
 
 | Aspect | compact | medium | expanded |
 |---|---|---|---|
-| Recovery chart height | 176 dp | 176 dp | 232 dp in the detail pane |
+| Recovery chart height | 160 dp | 160 dp | 232 dp in the detail pane |
 | Mini chart height | 64 dp | 64 dp | 64 dp |
 | X ticks | 2 or 3 | 3 to 5 | 5 to 7 |
 | Chart text | 11 sp | 11 sp | 12 sp |
@@ -149,21 +150,22 @@ Strokes are constant across classes. The detail chart is 232 dp high.
 The Recovery index has three zones. The middle band, from -0.50 to +0.75, is called **hold**. The word "your base" is not used. An index of 0.75 or more is **recover**. An index of -0.50 or less is **push**. The zone word always sits next to the figure, for example `−0.85 · push zone`.
 
 ### 9.2 Stones
-A night is a stone: a moss circle (r 4) for recover, a stone dot (r 3) for hold, a clay oval (5.5 x 2.8) for push. Shape comes first and color second. The selected day has a `well` fill and a 1.5 dp ink border.
+A night is a stone: a moss circle (r 4) for recover, a stone dot (r 3) for hold, a clay oval (5.5 x 2.8) for push. Shape comes first and color second. The selected day has a `well` fill and a 1.5 dp ink border. An unselected day of the 7-day strip is a framed tile: `tile` fill, a 1 dp hairline and the well radius.
 
 ### 9.3 New components
-- **7-day strip.** Seven equal columns with a 6 dp gap. Each column has a one letter day, a two digit date and a stone. Today is selected by default.
+- **7-day strip.** Seven equal columns with a 6 dp gap. Each column is a framed tile with a one letter day, a two digit date and a stone. The latest night is selected by default. Picking a day moves the Recovery card on Today to that day (kicker, figure, zone, the marked night on the chart and the description) and opens the Recovery detail on it. Nights keeps its own chosen night, so a pick in one never moves the other.
 - **28-night calendar** (Nights). Cells are 12 dp radius. Each cell shows a stone, a date and a legend entry. Tapping a night selects it.
 - **Zone bar.** One proportional bar of recover, hold and push with a count on each segment. It never encodes p or q.
+- **Pull to refresh.** The spinner sits in the title row at the trailing edge and fills in as the pull grows. It does not travel down the feed, so it never covers a day of the strip.
 - **Stale banner.** Ochre at 8% (light) or 12% (dark), a 1 dp ochre border, a 20 dp radius, at least 72 dp high. Text: "Not updated since <date>", "Last sync <date, time> · Pull to refresh", and a `Refresh` button.
 
 ### 9.4 Cards
-- **Recovery story card.** Kicker `RECOVERY · N <n>`, the figure and the zone, a verdict headline in Fraunces, and a `well` that holds the chart. The scale is -1.6 to +1.5. The chart has the hold band, raw points, a 7-night monotone spline in moss, and today as a dot. A footer states the weekly change and n. A tap opens the detail.
+- **Recovery story card.** Kicker `RECOVERY · N <n>`, the figure and the zone, a verdict headline in Fraunces, and a `well` that holds the chart. The kicker names the day on screen (`RECOVERY · FRI 28 · N <n>`) and a day with no reading says "No reading". The scale runs from -1.6 to +1.5 and grows only when a reading falls outside it, with no "0" label. The chart has the hold band, raw points, a 7-night monotone spline in moss that ends in a dot, and the marked night as a double ring joined to the curve by a dashed guide. The words recover, hold and push sit in a right margin so no curve runs under a word. A micro legend names the dots and the line. A footer states the weekly change and n. A tap opens the detail. On a 412 x 915 phone the first fold ends in the Associations card, and a 32 dp fade above the bar softens the cut.
 - **Weight mini card.** The last weight in kg as the main figure (`metric-l`), a weekly trend such as `+0.2 kg / wk`, and a scatter with a trend line.
 - **Balance mini card.** The last night in signed minutes, and seven bars in moss above zero and clay below. There is no weekend hatch.
 - **Associations story card.** A forest of habit-a to habit-d against an outcome, with the sentence "An association, not a cause." and an `early signal` chip when n is below 5.
-- **Lags story card.** A stone map for lags of 0, 1 and 2 days. A positive rho is a moss circle, a negative rho is an `ink-2` oval, and the size follows the size of rho. A missing lag is a dash, never a zero. The same sentence and chip rules apply.
-- **Interval caption.** Under a forest, `Interval bars` or `<level>% interval bars` states what the bars are.
+- **Lags story card.** A stone map for lags of 0, 1 and 2 days. A positive rho is a moss circle, a negative rho is a clay oval, and the size follows the size of rho. A legend under the map names circle, oval, hollow (early) and dash (no reading). A missing lag is a dash, never a zero. The same sentence and chip rules apply.
+- **Interval caption.** Under a forest, `<level>% interval bars` states what the bars are when the snapshot carries a level. Without one it reads `Interval bars` and says that the level is not stated. The forest draws one zero line behind every interval, and each row reads its estimate and its n, with the with and without split when the snapshot carries it.
 
 ### 9.5 Early signal
 - Hatch (45 degrees, 1 dp, 5 dp gap) fills the affected region, and the `early signal` chip appears with a hatch swatch and an ochre edge.
@@ -171,14 +173,16 @@ A night is a stone: a moss circle (r 4) for recover, a stone dot (r 3) for hold,
 - Charts never encode p or q: no outlines, stars, bold or opacity tied to them.
 
 ### 9.6 Highlights
-Filters: All findings, Recovery, Balance. The Associations forest runs from -1 to +1 with `less`, `0`, `more` on the axis, an interval per row (the caption prints the level the snapshot carries) and n in `tnum`. The Lags stone map has columns for 0, 1 and 2 days, hatched when early. The zone-share bar closes the feed.
+Filters: All findings, Recovery, Balance. The Associations forest runs from -1 to +1 with `less`, `0`, `more` on the axis, an interval per row (the caption prints the level the snapshot carries) and n in `tnum`, split into with and without when known. The Lags stone map has columns for 0, 1 and 2 days, hatched when early. The zone-share bar closes the feed.
 
 ### 9.7 Nights
-The 28-stone calendar. Tapping a night opens a summary card (the index, the balance, the 7-night mean) and a 7-day balance strip.
+The 28-stone calendar. Tapping a night opens a summary card (the index, the balance, the 7-night mean) and a 7-day balance strip. The strip names its days with two letters (`Th`, `Fr`), the chosen day is bold in ink and writes its value on its bar in whole minutes (`+1m`), and a line under the bars gives the scale. On an expanded window the summary moves to the detail pane.
 
 ### 9.8 Detail
 Recovery, Associations, Weight and Balance open a detail:
-- A 48 dp back target, the hero numeral in `metric-xl` with the zone, and a range selector `1 wk`, `1 mo`, `3 mo`.
+- A 48 dp back target, the hero numeral in `metric-xl` with the zone (on a phone), and a range selector `1 wk`, `1 mo`, `3 mo`. The kicker counts the range on screen (`LAST 7 NIGHTS · N 7`). When only 28 nights are cached, `3 mo` is dimmed and cannot be picked, and a caption says how many nights are cached.
+- An elevated chart card with a serif headline and the chart well. Recovery, Weight and Balance then add context cards computed only from the snapshot: what changed this week, the nights by zone, the trend summary and the nights split.
+- Weight reads its axis in kg and Balance in minutes, in a right margin. Balance carries the legend `Green: recovery > stress · Clay: stress > recovery`.
 - A scrub reads one night into a callout with no lag, and a soft haptic on each night.
 - The zone bar and the footer disclaimer close the detail.
 - A missing night says "no reading". A value is never zero when missing.

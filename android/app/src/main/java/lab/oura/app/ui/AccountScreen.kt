@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import java.time.ZoneId
+import androidx.compose.ui.unit.Dp
 import lab.oura.app.live.LiveState
 import lab.oura.app.story.Freshness
 import lab.oura.app.story.StoryFeed
@@ -77,15 +78,22 @@ fun AccountScreen(
     live: LiveAccount?,
     modifier: Modifier = Modifier,
     onActed: () -> Unit = {},
+    inPane: Boolean = false,
+    marginOverride: Dp? = null,
 ) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
     var confirmDelete by remember { mutableStateOf(false) }
     BoxWithConstraints(modifier.fillMaxSize().testTag("account")) {
-        val margin = OuraLabSizeClass.marginFor(maxWidth.value)
+        val margin = marginOverride ?: OuraLabSizeClass.marginFor(maxWidth.value)
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = margin, end = margin, top = statusBarTop(), bottom = OuraLabSpace.NavClearance),
+            contentPadding = PaddingValues(
+                start = margin,
+                end = margin,
+                top = statusBarTop(),
+                bottom = feedBottomPadding(inPane = inPane, navInset = navigationBarBottom()),
+            ),
             verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
         ) {
             item(key = "title") { ScreenTitle("Account") }
@@ -156,6 +164,7 @@ fun AccountScreen(
                 }
             }
         }
+        StatusBarScrim(Modifier.align(Alignment.TopCenter))
     }
 }
 

@@ -7,12 +7,15 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 
 /**
  * Bar icons follow the surface behind them: dark icons on the light ground, light icons on the
@@ -52,3 +55,7 @@ fun StatusBarScrim(modifier: Modifier = Modifier, insets: WindowInsets = WindowI
             .testTag("status-scrim"),
     )
 }
+
+/** The height of the system navigation inset, or 0 on a window without one. */
+@Composable
+internal fun navigationBarBottom(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
