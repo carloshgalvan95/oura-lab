@@ -179,11 +179,13 @@ const val EARLY_BELOW_N = 5
 val StaleAfter: Duration = Duration.ofHours(30)
 
 object StoryBuilder {
+    /** The block ids Recovery and Balance read. No other line or columns block stands in for them. */
+    const val RECOVERY_BLOCK = "fatigue"
+    const val BALANCE_BLOCK = "stress_balance"
+
     fun from(snapshot: Snapshot): StoryFeed {
-        val recoveryBlock = snapshot.blocks.firstOrNull { it.type == "line" && it.id == "fatigue" }
-            ?: snapshot.blocks.firstOrNull { it.type == "line" && it.index.isNotEmpty() }
-        val balanceBlock = snapshot.blocks.firstOrNull { it.type == "columns" && it.id == "stress_balance" }
-            ?: snapshot.blocks.firstOrNull { it.type == "columns" && it.balance.isNotEmpty() }
+        val recoveryBlock = snapshot.blocks.firstOrNull { it.type == "line" && it.id == RECOVERY_BLOCK }
+        val balanceBlock = snapshot.blocks.firstOrNull { it.type == "columns" && it.id == BALANCE_BLOCK }
         val weightBlock = snapshot.blocks.firstOrNull { it.type == "scatter" && it.kg.isNotEmpty() }
         val forest = snapshot.blocks.firstOrNull { it.type == "bars" && it.tests.isNotEmpty() }
         val lagMap = snapshot.blocks.firstOrNull { it.type == "heatmap" && it.cells.isNotEmpty() }
