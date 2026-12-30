@@ -150,6 +150,46 @@ def test_night_vitals_domain_schema_is_additive_and_rejects_bad_shapes() -> None
         assert errors, change
 
 
+def test_activity_domain_schema_is_additive_and_rejects_bad_shapes() -> None:
+    """The activity domain validates as committed and without its optional parts."""
+    snapshot = _validator("snapshot.schema.json")
+    payload = fixtures()["detail_long_90.json"]
+    assert isinstance(payload, dict)
+    snapshot.validate(payload)
+    lean = {key: value for key, value in payload["domains"].items() if key != "activity"}
+    snapshot.validate({**payload, "domains": lean})
+    sparse = fixtures()["detail_sparse.json"]
+    assert isinstance(sparse, dict)
+    snapshot.validate(sparse)
+    assert "stress_min" not in sparse["domains"]["activity"]
+
+    def broken(change: dict[str, object]) -> dict[str, object]:
+        activity = dict(payload["domains"]["activity"])
+        activity.update(change)
+        return {**payload, "domains": {"activity": activity}}
+
+    for change in (
+        {"id": "stress"},
+        {"step_count": [1.5]},
+        {"step_count": [-1]},
+        {"stress_summary": ["calm"]},
+        {"resilience_level": ["great"]},
+        {"rest_mode_periods": []},
+        {"rest_mode_periods": [{"start": "2024-06-01"}]},
+        {"rest_mode_periods": [{"start": "2024-06-01", "end": None, "note": "x"}]},
+        {"class_5_min": ["016"]},
+        {"class_5_min": ["1" * 289]},
+        {"class_step_min": 10},
+        {"class_start_min": 0},
+        {"days": []},
+    ):
+        errors = list(snapshot.iter_errors(broken(change)))
+        assert errors, change
+    lone = dict(payload["domains"]["activity"])
+    del lone["recovery_min"]
+    assert list(snapshot.iter_errors({**payload, "domains": {"activity": lone}}))
+
+
 def test_openapi_examples_and_shape() -> None:
     """The OpenAPI document is v1, has no user id, and its examples validate."""
     document = yaml.safe_load(OPENAPI.read_text(encoding="utf-8"))

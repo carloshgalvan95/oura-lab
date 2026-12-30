@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import random
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from oura_lab.storage import connect, create_schema
 
 FIRST_NIGHT = date(2024, 3, 1)
 SEED = 20261222
+_LEVELS = ("limited", "adequate", "solid", "strong", "exceptional")
 
 
 def write_warehouse(
@@ -27,6 +29,9 @@ def write_warehouse(
     seed: int = SEED,
     with_hub: bool = True,
     with_vitals: bool = True,
+    with_activity: bool = True,
+    with_resilience: bool = False,
+    rest_periods: Sequence[tuple[date, date | None]] = (),
 ) -> date:
     """Create a schema-backed warehouse of ``nights`` consecutive synthetic nights.
 
@@ -43,6 +48,10 @@ def write_warehouse(
             columns are the same with or without them.
         with_vitals: Whether nights carry a breathing rate and 5 minute heart rate and HRV series,
             and whether readiness rows carry a temperature trend. They use their own generator.
+        with_activity: Whether activity rows carry calories, the walking equivalent, low activity
+            and non wear time, and a 5 minute class string. They use their own generator.
+        with_resilience: Whether to store a resilience level per night.
+        rest_periods: Rest mode periods to store, as start and end days. An end of None is open.
 
     Returns:
         The last night, or ``first`` minus one day when there are none.
@@ -50,6 +59,7 @@ def write_warehouse(
     rng = random.Random(seed)
     hub_rng = random.Random(seed + 7)
     vitals_rng = random.Random(seed + 13)
+    activity_rng = random.Random(seed + 19)
     connection = connect(path)
     create_schema(connection)
     for index in range(nights):
@@ -129,8 +139,10 @@ def write_warehouse(
         connection.execute(
             """
             INSERT INTO daily_activity (
-                id, day, steps, medium_activity_time, high_activity_time, sedentary_time
-            ) VALUES (?, ?, ?, ?, ?, ?)
+                id, day, steps, medium_activity_time, high_activity_time, sedentary_time,
+                active_calories, total_calories, equivalent_walking_distance,
+                low_activity_time, non_wear_time, class_5_min
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             [
                 f"a{index}",
@@ -139,6 +151,7 @@ def write_warehouse(
                 rng.randrange(600, 3600),
                 rng.randrange(0, 1800),
                 rng.randrange(18000, 36000),
+                *_activity_extras(activity_rng, with_activity),
             ],
         )
         if with_stress:
@@ -149,6 +162,16 @@ def write_warehouse(
                 """,
                 [f"t{index}", day, rng.randrange(0, 7200), rng.randrange(0, 9000)],
             )
+        if with_resilience:
+            connection.execute(
+                "INSERT INTO daily_resilience (id, day, level) VALUES (?, ?, ?)",
+                [f"z{index}", day, _LEVELS[index % len(_LEVELS)]],
+            )
+    for index, (start, end) in enumerate(rest_periods):
+        connection.execute(
+            "INSERT INTO rest_mode_period (id, start_day, end_day) VALUES (?, ?, ?)",
+            [f"m{index}", start, end],
+        )
     for index in range(weights):
         synced = datetime(first.year, first.month, first.day, 9, tzinfo=UTC) + timedelta(days=index)
         connection.execute(
@@ -161,6 +184,23 @@ def write_warehouse(
         )
     connection.close()
     return first + timedelta(days=nights - 1)
+
+
+def _activity_extras(
+    rng: random.Random, with_activity: bool
+) -> tuple[int | None, int | None, int | None, int | None, int | None, str | None]:
+    """Return calories, the walking equivalent, low and non wear seconds, and a class string."""
+    if not with_activity:
+        return None, None, None, None, None, None
+    classes = "".join(rng.choices("012345", weights=(1, 5, 3, 2, 1, 1), k=288))
+    return (
+        rng.randrange(180, 900),
+        rng.randrange(1800, 3400),
+        rng.randrange(2500, 12000),
+        rng.randrange(9000, 20000),
+        rng.randrange(0, 3600),
+        classes,
+    )
 
 
 def _phase_string(rng: random.Random, steps: int) -> str:
