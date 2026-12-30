@@ -109,6 +109,7 @@ class DayRow:
     corrected: bool
     efficiency_pct: float | None = None
     phase_5_min: str | None = None
+    sleep_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -277,6 +278,7 @@ class _Night:
     awake_h: float | None
     efficiency: float | None
     phase_5_min: str | None
+    sleep_id: str | None
 
 
 def _nights(
@@ -305,6 +307,7 @@ def _nights(
             awake_h=_hours(row.get("awake_time"), "awake_time"),
             efficiency=_optional_float(row.get("efficiency"), "efficiency"),
             phase_5_min=_phase_string(row.get("sleep_phase_5_min")),
+            sleep_id=_record_id(row.get("id")),
         )
     return best
 
@@ -444,6 +447,7 @@ def _finalize(
         corrected=corrected,
         efficiency_pct=None if night is None else night.efficiency,
         phase_5_min=None if night is None else night.phase_5_min,
+        sleep_id=None if night is None else night.sleep_id,
     )
 
 
@@ -588,6 +592,10 @@ def _phase_string(value: object) -> str | None:
         return None
     text = value.strip()
     return text or None
+
+
+def _record_id(value: object) -> str | None:
+    return value if isinstance(value, str) and value else None
 
 
 def _optional_int(value: object, column: str) -> int | None:

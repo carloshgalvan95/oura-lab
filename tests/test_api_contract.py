@@ -123,6 +123,33 @@ def test_sleep_domain_schema_is_additive_and_rejects_bad_shapes() -> None:
         assert errors, change
 
 
+def test_night_vitals_domain_schema_is_additive_and_rejects_bad_shapes() -> None:
+    """The vitals domain validates as committed, and bad shapes do not."""
+    snapshot = _validator("snapshot.schema.json")
+    payload = fixtures()["detail_long_90.json"]
+    assert isinstance(payload, dict)
+    snapshot.validate(payload)
+    lean = {key: value for key, value in payload["domains"].items() if key != "night_vitals"}
+    snapshot.validate({**payload, "domains": lean})
+
+    def broken(change: dict[str, object]) -> dict[str, object]:
+        vitals = dict(payload["domains"]["night_vitals"])
+        vitals.update(change)
+        return {**payload, "domains": {"night_vitals": vitals}}
+
+    for change in (
+        {"id": "sleep"},
+        {"overnight_step_s": 60},
+        {"overnight_hr_bpm": [[50.5]]},
+        {"hrv_base_low": "low"},
+        {"average_hrv_ms": ["x"]},
+        {"temperature_deviation": [0.1]},
+        {"days": []},
+    ):
+        errors = list(snapshot.iter_errors(broken(change)))
+        assert errors, change
+
+
 def test_openapi_examples_and_shape() -> None:
     """The OpenAPI document is v1, has no user id, and its examples validate."""
     document = yaml.safe_load(OPENAPI.read_text(encoding="utf-8"))

@@ -8,8 +8,9 @@ Run from the repository root:
 from __future__ import annotations
 
 import json
+import math
 import random
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from oura_lab.brief.derived import (
@@ -27,6 +28,7 @@ from oura_lab.brief.frame import DayRow
 from oura_lab.brief.indices import cusum_shift
 from oura_lab.brief.sleep import StressBalance, stress_balance
 from oura_lab.brief.verdict import PUSH_AT, RECOVER_AT
+from oura_lab.brief.vitals_hub import personal_band
 from oura_lab.brief.weight import WEIGHT_CI_LEVEL
 
 SEED = 20261201
@@ -55,6 +57,7 @@ def _line(block_id: str, count: int, *, early: bool) -> dict[str, object]:
 
 
 HUB_HYPNOGRAM_NIGHTS = 28
+HUB_OVERNIGHT_NIGHTS = 14
 HUB_STEP_MIN = 5
 
 
@@ -73,14 +76,8 @@ def _night_phases(rng: random.Random) -> str:
     return "".join(phases)
 
 
-def _sleep_domain(
-    count: int,
-    *,
-    early: bool,
-    drop: frozenset[int] = frozenset(),
-    extras: bool = True,
-) -> dict[str, object]:
-    """Synthetic `domains.sleep`: one row per night, same seed for every window size."""
+def _sleep_rows(count: int, drop: frozenset[int] = frozenset()) -> list[dict[str, object]]:
+    """Synthetic nights shared by the sleep and night vitals domains. One seed for every size."""
     rng = random.Random(SEED + 1900)
     first = date(2024, 6, 1)
     rows: list[dict[str, object]] = []
@@ -109,6 +106,7 @@ def _sleep_domain(
         total = deep + light + rem
         rows.append(
             {
+                "index": index,
                 "day": night.isoformat(),
                 "total": total,
                 "start": start,
@@ -126,6 +124,18 @@ def _sleep_domain(
                 "phases": phases,
             }
         )
+    return rows
+
+
+def _sleep_domain(
+    count: int,
+    *,
+    early: bool,
+    drop: frozenset[int] = frozenset(),
+    extras: bool = True,
+) -> dict[str, object]:
+    """Synthetic `domains.sleep`: one row per night, same seed for every window size."""
+    rows = _sleep_rows(count, drop)
     oldest_with_hypnogram = max(0, len(rows) - HUB_HYPNOGRAM_NIGHTS)
     domain: dict[str, object] = {
         "id": "sleep",
@@ -155,6 +165,132 @@ def _sleep_domain(
         ]
         domain["hypnogram_step_min"] = HUB_STEP_MIN
     return domain
+
+
+def _smooth(fraction: float) -> float:
+    """Smoothstep from 0 to 1 over the unit interval."""
+    clipped = min(max(fraction, 0.0), 1.0)
+    return clipped * clipped * (3.0 - 2.0 * clipped)
+
+
+def _night_curves(
+    rng: random.Random, phases: str, hrv_level: float, hr_level: float
+) -> tuple[list[int | None], list[int | None]]:
+    """Synthetic overnight heart rate and HRV in 5 minute steps, one sample per hypnogram step.
+
+    The heart rate falls to a nadir about two thirds of the way through the night and rises toward
+    morning, and the HRV rises as it falls. A few samples are missing, as the ring leaves them.
+    """
+    steps = len(phases)
+    heart: list[int | None] = []
+    variability: list[int | None] = []
+    for position in range(steps):
+        fraction = position / max(steps - 1, 1)
+        if fraction < 0.65:
+            shape = 1.0 - _smooth(fraction / 0.65)
+        else:
+            shape = 0.8 * ((fraction - 0.65) / 0.35) ** 1.5
+        awake = phases[position] == "4"
+        rate = hr_level + 8.0 * shape + (3.5 if awake else 0.0) + rng.uniform(-1.2, 1.2)
+        beat = hrv_level * (0.72 + 0.5 * (1.0 - shape)) + rng.uniform(-3.5, 3.5)
+        missing = rng.random() < 0.06
+        heart.append(None if position == 0 or missing else round(rate))
+        variability.append(None if awake or position < 2 or missing else round(beat))
+    return heart, variability
+
+
+def _night_vitals_domain(
+    count: int,
+    *,
+    early: bool,
+    drop: frozenset[int] = frozenset(),
+    extras: bool = True,
+) -> dict[str, object]:
+    """Synthetic `domains.night_vitals`, aligned with `domains.sleep` night by night."""
+    rows = _sleep_rows(count, drop)
+    rng = random.Random(SEED + 2000)
+    hrv: list[float | None] = []
+    lowest: list[float | None] = []
+    breath: list[float | None] = []
+    temp: list[float | None] = []
+    trend: list[float | None] = []
+    lowest_at: list[str | None] = []
+    curves: list[tuple[list[int | None], list[int | None]]] = []
+    for row in rows:
+        index = int(str(row["index"]))
+        phases = str(row["phases"])
+        hrv_level = 46.0 + 7.0 * math.sin(index / 5.0) + rng.uniform(-4.0, 4.0)
+        hr_level = 50.0 + 2.5 * math.sin(index / 7.0 + 1.0) + rng.uniform(-1.5, 1.5)
+        heart_curve, hrv_curve = _night_curves(rng, phases, hrv_level, hr_level)
+        present_hrv = [item for item in hrv_curve if item is not None]
+        present_hr = [item for item in heart_curve if item is not None]
+        hrv.append(None if index % 23 == 11 else float(round(sum(present_hrv) / len(present_hrv))))
+        low = float(min(present_hr))
+        lowest.append(low)
+        at_step = heart_curve.index(int(low))
+        clock = datetime.fromisoformat(str(row["start"])) + timedelta(
+            minutes=at_step * HUB_STEP_MIN
+        )
+        lowest_at.append(clock.isoformat(timespec="minutes"))
+        breath.append(None if index % 19 == 9 else round(14.6 + rng.uniform(-0.8, 0.9), 1))
+        temp.append(
+            None
+            if index % 13 == 6
+            else round(0.12 * math.sin(index / 6.0) + rng.uniform(-0.18, 0.18), 2)
+        )
+        trend.append(round(0.1 * math.sin(index / 9.0), 2))
+        curves.append((heart_curve, hrv_curve))
+    domain: dict[str, object] = {
+        "id": "night_vitals",
+        "n": len(rows),
+        "early": early,
+        "days": [row["day"] for row in rows],
+        "title": "Night vitals",
+        "caption": f"n {len(rows)} nights in this window." + (" Early signal." if early else ""),
+        "average_hrv_ms": hrv,
+        "lowest_hr_bpm": lowest,
+        "average_breath": breath,
+        "temperature_deviation_c": temp,
+    }
+    for prefix, series, digits in (
+        ("hrv", hrv, 1),
+        ("hr", lowest, 1),
+        ("breath", breath, 1),
+        ("temp", temp, 2),
+    ):
+        band = personal_band(series, digits)
+        domain[f"{prefix}_base_low"] = None if band is None else band[0]
+        domain[f"{prefix}_base_high"] = None if band is None else band[1]
+    if extras:
+        domain["temperature_trend_deviation_c"] = trend
+        domain["lowest_hr_at"] = lowest_at
+        oldest = max(0, len(rows) - HUB_OVERNIGHT_NIGHTS)
+        domain["overnight_start"] = [
+            row["start"] if position >= oldest else None for position, row in enumerate(rows)
+        ]
+        domain["overnight_step_s"] = HUB_STEP_MIN * 60
+        domain["overnight_hr_bpm"] = [
+            curve[0] if position >= oldest else None for position, curve in enumerate(curves)
+        ]
+        domain["overnight_hrv_ms"] = [
+            curve[1] if position >= oldest and hrv[position] is not None else None
+            for position, curve in enumerate(curves)
+        ]
+    return domain
+
+
+def _hub_domains(
+    count: int,
+    *,
+    early: bool,
+    drop: frozenset[int] = frozenset(),
+    extras: bool = True,
+) -> dict[str, object]:
+    """The synthetic hub domains of one snapshot: sleep and night vitals."""
+    return {
+        "sleep": _sleep_domain(count, early=early, drop=drop, extras=extras),
+        "night_vitals": _night_vitals_domain(count, early=early, drop=drop, extras=extras),
+    }
 
 
 def _kg(count: int) -> list[float | None]:
@@ -435,7 +571,7 @@ def _snapshot(*, quiet: bool, stale: bool, count: int, early: bool) -> dict[str,
         "meta": {"slot": "weekday_morning", "quiet": quiet},
         "verdict": {"mode": mode, "line": line},
         "blocks": _blocks(count, early=early),
-        "domains": {"sleep": _sleep_domain(count, early=early)},
+        "domains": _hub_domains(count, early=early),
     }
 
 
@@ -456,7 +592,7 @@ def _gaps() -> dict[str, object]:
     balance[18] = None
     columns["balance"] = balance
     blocks[2] = columns
-    payload["domains"] = {"sleep": _sleep_domain(28, early=False, drop=frozenset({4, 11, 19}))}
+    payload["domains"] = _hub_domains(28, early=False, drop=frozenset({4, 11, 19}))
     return payload
 
 
@@ -902,14 +1038,12 @@ def _derived_snapshot(
     }
     if ranges is not None:
         payload["ranges"] = ranges
-    payload["domains"] = {
-        "sleep": _sleep_domain(
-            count,
-            early=early,
-            drop=frozenset() if null_at is None else frozenset({null_at}),
-            extras=include_base,
-        )
-    }
+    payload["domains"] = _hub_domains(
+        count,
+        early=early,
+        drop=frozenset() if null_at is None else frozenset({null_at}),
+        extras=include_base,
+    )
     return payload
 
 

@@ -1,0 +1,194 @@
+{
+  "$comment": "ADR 0020. Factual night vitals for the personal hub, one entry per night. Every array aligns with days. A missing value is null, never zero. The base_low and base_high pair of a metric is its personal quartile range and is null with fewer than 14 values. It describes the person's own nights and is not a clinical threshold. The overnight series carry 5 minute samples for the latest 14 nights only, starting at overnight_start, which is ISO 8601 with the local offset.",
+  "allOf": [
+    {
+      "$ref": "block-common.schema.json"
+    }
+  ],
+  "type": "object",
+  "properties": {
+    "id": {
+      "const": "night_vitals"
+    },
+    "days": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 90,
+      "items": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+    },
+    "average_hrv_ms": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "minimum": 0,
+        "maximum": 500
+      }
+    },
+    "lowest_hr_bpm": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "minimum": 20,
+        "maximum": 250
+      }
+    },
+    "lowest_hr_at": {
+      "type": "array",
+      "items": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "average_breath": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "minimum": 0,
+        "maximum": 60
+      }
+    },
+    "temperature_deviation_c": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "minimum": -10,
+        "maximum": 10
+      }
+    },
+    "temperature_trend_deviation_c": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "minimum": -10,
+        "maximum": 10
+      }
+    },
+    "hrv_base_low": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "hrv_base_high": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "hr_base_low": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "hr_base_high": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "breath_base_low": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "breath_base_high": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "temp_base_low": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "temp_base_high": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "overnight_start": {
+      "type": "array",
+      "items": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "overnight_step_s": {
+      "const": 300
+    },
+    "overnight_hr_bpm": {
+      "type": "array",
+      "items": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "minItems": 1,
+        "maxItems": 288,
+        "items": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 20,
+          "maximum": 250
+        }
+      }
+    },
+    "overnight_hrv_ms": {
+      "type": "array",
+      "items": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "minItems": 1,
+        "maxItems": 288,
+        "items": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 500
+        }
+      }
+    }
+  },
+  "required": [
+    "id",
+    "days",
+    "average_hrv_ms",
+    "lowest_hr_bpm",
+    "average_breath",
+    "temperature_deviation_c"
+  ],
+  "unevaluatedProperties": true
+}

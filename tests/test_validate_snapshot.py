@@ -434,3 +434,126 @@ def test_sleep_domain_still_obeys_the_language_rules() -> None:
     early["n"] = 9
     early["early"] = False
     assert any("early must be true" in message for message in _messages(early))
+
+
+def _vitals() -> dict[str, object]:
+    domains = json.loads((FIXTURES / "detail_long_90.json").read_text(encoding="utf-8"))["domains"]
+    assert isinstance(domains, dict)
+    domain = domains["night_vitals"]
+    assert isinstance(domain, dict)
+    return domain
+
+
+def _vitals_messages(domain: dict[str, object]) -> list[str]:
+    payload = json.loads((FIXTURES / "detail_long_90.json").read_text(encoding="utf-8"))
+    payload["domains"] = {"night_vitals": domain}
+    return [issue.message for issue in validate_snapshot(payload).issues]
+
+
+def test_night_vitals_fixtures_pass_with_both_domains() -> None:
+    """The long fixture carries sleep and night vitals, and the vitals keep the hub shape."""
+    payload = json.loads((FIXTURES / "detail_long_90.json").read_text(encoding="utf-8"))
+    assert set(payload["domains"]) == {"sleep", "night_vitals"}
+    assert validate_snapshot(payload).ok
+    vitals = _vitals()
+    assert vitals["overnight_step_s"] == 300
+    assert _vitals_messages(vitals) == []
+
+
+def test_night_vitals_key_list_is_closed_and_app_names_stay_forbidden() -> None:
+    """A score, a plain app field, or an unlisted key is rejected in the vitals domain."""
+    extra = _vitals()
+    extra["stress_note"] = [1]
+    assert any("stress_note" in message for message in _vitals_messages(extra))
+
+    app_field = _vitals()
+    app_field["temperature_deviation"] = [0.1] * len(app_field["days"])  # type: ignore[arg-type]
+    messages = _vitals_messages(app_field)
+    assert any("duplicates an Oura app field" in message for message in messages)
+
+    scored = _vitals()
+    scored["readiness_score"] = [80] * len(scored["days"])  # type: ignore[arg-type]
+    assert _vitals_messages(scored)
+
+
+def test_night_vitals_series_align_and_stay_in_range() -> None:
+    """A short series, an impossible value, or a wrong id fails."""
+    short = _vitals()
+    short["average_hrv_ms"] = short["average_hrv_ms"][:-1]  # type: ignore[index]
+    assert any("average_hrv_ms" in message for message in _vitals_messages(short))
+
+    wild = _vitals()
+    wild["lowest_hr_bpm"][3] = 400.0  # type: ignore[index]
+    assert any("lowest_hr_bpm has a value" in message for message in _vitals_messages(wild))
+
+    cold = _vitals()
+    cold["temperature_deviation_c"][3] = -40.0  # type: ignore[index]
+    assert any("temperature_deviation_c" in message for message in _vitals_messages(cold))
+
+    wrong = _vitals()
+    wrong["id"] = "sleep"
+    assert any("id 'night_vitals'" in message for message in _vitals_messages(wrong))
+
+
+def test_night_vitals_band_needs_a_real_range_and_fourteen_values() -> None:
+    """The band is a pair with low below high, and only with 14 present values."""
+    inverted = _vitals()
+    inverted["hrv_base_low"], inverted["hrv_base_high"] = (
+        inverted["hrv_base_high"],
+        inverted["hrv_base_low"],
+    )
+    assert any("hrv_base_low below" in message for message in _vitals_messages(inverted))
+
+    half = _vitals()
+    half["hr_base_high"] = None
+    assert any("hr_base_low below" in message for message in _vitals_messages(half))
+
+    thin = _vitals()
+    thin["average_breath"] = [None] * (len(thin["days"]) - 5) + [14.0] * 5  # type: ignore[arg-type]
+    assert any("breath band needs 14" in message for message in _vitals_messages(thin))
+
+
+def test_night_vitals_overnight_rules() -> None:
+    """Only the latest 14 nights, 300 s steps, ranged integer samples, and a start time."""
+    old = _vitals()
+    old["overnight_hr_bpm"][0] = [50, 51]  # type: ignore[index]
+    assert any("latest 14 nights" in message for message in _vitals_messages(old))
+
+    step = _vitals()
+    step["overnight_step_s"] = 60
+    assert any("must be 300" in message for message in _vitals_messages(step))
+
+    sample = _vitals()
+    sample["overnight_hrv_ms"][-1] = [40, 900]  # type: ignore[index]
+    assert any("invalid sample list" in message for message in _vitals_messages(sample))
+
+    fractional = _vitals()
+    fractional["overnight_hr_bpm"][-1] = [50.5, 51]  # type: ignore[index]
+    assert any("invalid sample list" in message for message in _vitals_messages(fractional))
+
+    oversized = _vitals()
+    oversized["overnight_hr_bpm"][-1] = [55] * 289  # type: ignore[index]
+    assert any("invalid sample list" in message for message in _vitals_messages(oversized))
+
+    unstarted = _vitals()
+    unstarted["overnight_start"][-1] = None  # type: ignore[index]
+    assert any("needs overnight_start" in message for message in _vitals_messages(unstarted))
+
+    naive = _vitals()
+    naive["lowest_hr_at"][-1] = "2024-03-19T23:45"  # type: ignore[index]
+    assert _vitals_messages(naive)
+
+
+def test_a_vitals_domain_without_the_optional_parts_still_passes() -> None:
+    """Older snapshots with only the daily facts are valid: no series, no trend, no time."""
+    lean = _vitals()
+    for key in (
+        "overnight_step_s",
+        "overnight_start",
+        "overnight_hr_bpm",
+        "overnight_hrv_ms",
+        "lowest_hr_at",
+        "temperature_trend_deviation_c",
+    ):
+        del lean[key]
+    assert _vitals_messages(lean) == []

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import statistics
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -367,6 +368,9 @@ def test_the_sleep_domain_is_capped_and_inside_the_size_budget(
     assert sleep["n"] == 90
     assert sleep["days"][-1] == (FIRST_NIGHT + timedelta(days=MAX_WINDOW_NIGHTS + 9)).isoformat()
     assert sum(item is not None for item in sleep["hypnogram"]) == 28
+    vitals = document["domains"]["night_vitals"]
+    assert vitals["n"] == 90
+    assert sum(item is not None for item in vitals["overnight_hr_bpm"]) == 14
     assert len(json.dumps(document).encode()) < 150_000
 
 
@@ -401,6 +405,183 @@ def test_no_nights_give_no_domain(make_warehouse: Maker) -> None:
     """An empty warehouse has no hub data to carry."""
     path, now = make_warehouse(0)
     assert "domains" not in _build(path, now)
+
+
+def _stored_vitals(path: Path, index: int) -> dict[str, Any]:
+    connection = connect(path)
+    try:
+        cursor = connection.execute(
+            "SELECT s.average_hrv, s.lowest_heart_rate, s.average_breath, s.heart_rate, s.hrv,"
+            " s.bedtime_start, r.temperature_deviation, r.temperature_trend_deviation"
+            " FROM sleep s JOIN daily_readiness r ON r.day = s.day WHERE s.id = ? AND r.id = ?",
+            [f"s{index}", f"r{index}"],
+        )
+        names = [column[0] for column in cursor.description]
+        return dict(zip(names, cursor.fetchone() or (), strict=True))
+    finally:
+        connection.close()
+
+
+def test_the_night_vitals_domain_carries_the_stored_facts(
+    rich: tuple[Path, float, Snapshot],
+) -> None:
+    """Each vital is the stored value of the primary night, with no naps and no score mixed in."""
+    path, _now, document = rich
+    vitals = document["domains"]["night_vitals"]
+    assert vitals["id"] == "night_vitals"
+    assert vitals["n"] == 60 and vitals["early"] is False
+    assert vitals["caption"] == "n 60 nights in this window."
+    assert vitals["days"] == document["domains"]["sleep"]["days"]
+    stored = _stored_vitals(path, 0)
+    assert vitals["average_hrv_ms"][0] == float(stored["average_hrv"])
+    assert vitals["lowest_hr_bpm"][0] == float(stored["lowest_heart_rate"])
+    assert vitals["average_breath"][0] == round(stored["average_breath"], 1)
+    assert vitals["temperature_deviation_c"][0] == round(stored["temperature_deviation"], 2)
+    assert vitals["temperature_trend_deviation_c"][0] == round(
+        stored["temperature_trend_deviation"], 2
+    )
+    for key, value in vitals.items():
+        if isinstance(value, list):
+            assert len(value) == 60, key
+
+
+def test_the_personal_band_is_the_quartile_range_of_the_nights(
+    rich: tuple[Path, float, Snapshot],
+) -> None:
+    """The band edges are the first and third quartile of the carried values."""
+    vitals = rich[2]["domains"]["night_vitals"]
+    q1, _median, q3 = statistics.quantiles(vitals["average_hrv_ms"], n=4, method="inclusive")
+    assert vitals["hrv_base_low"] == round(q1, 1)
+    assert vitals["hrv_base_high"] == round(q3, 1)
+    for prefix in ("hrv", "hr", "breath", "temp"):
+        assert vitals[f"{prefix}_base_low"] < vitals[f"{prefix}_base_high"]
+
+
+def test_a_band_needs_fourteen_nights_and_stays_null_before(make_warehouse: Maker) -> None:
+    """With 13 nights every band is null. With 14 each metric has one."""
+    path, now = make_warehouse(13)
+    vitals = _build(path, now)["domains"]["night_vitals"]
+    assert vitals["early"] is True
+    for prefix in ("hrv", "hr", "breath", "temp"):
+        assert vitals[f"{prefix}_base_low"] is None and vitals[f"{prefix}_base_high"] is None
+    path, now = make_warehouse(14)
+    document = _build(path, now)
+    _assert_contract(document)
+    vitals = document["domains"]["night_vitals"]
+    assert vitals["early"] is False
+    for prefix in ("hrv", "hr", "breath", "temp"):
+        assert vitals[f"{prefix}_base_low"] is not None
+
+
+def test_overnight_curves_cover_the_latest_14_nights_on_the_bedtime_axis(
+    rich: tuple[Path, float, Snapshot],
+) -> None:
+    """Samples are the stored 5 minute items, start at the bedtime, and exist for 14 nights."""
+    path, _now, document = rich
+    vitals = document["domains"]["night_vitals"]
+    assert vitals["overnight_step_s"] == 300
+    assert [item is not None for item in vitals["overnight_hr_bpm"]] == [False] * 46 + [True] * 14
+    assert [item is not None for item in vitals["overnight_hrv_ms"]] == [False] * 46 + [True] * 14
+    stored = _stored_vitals(path, 59)
+    series = json.loads(stored["heart_rate"])
+    assert vitals["overnight_hr_bpm"][-1] == series["items"]
+    assert vitals["overnight_hrv_ms"][-1] == json.loads(stored["hrv"])["items"]
+    assert vitals["overnight_start"][-1] == document["domains"]["sleep"]["bedtime_start"][-1]
+    assert vitals["overnight_start"][45] is None
+
+
+def test_the_lowest_heart_rate_is_marked_at_the_time_of_the_lowest_sample(
+    make_warehouse: Maker,
+) -> None:
+    """The marker is the first 5 minute sample with the lowest value, counted from the bedtime."""
+    path, now = make_warehouse(20)
+    connection = connect(path)
+    items: list[int | None] = [None, 60, 58, 51, 52, 51, 57]
+    connection.execute(
+        "UPDATE sleep SET heart_rate = ? WHERE id = 's19'",
+        [json.dumps({"interval": 300, "items": items, "timestamp": "2024-03-19T22:30:00+00:00"})],
+    )
+    connection.close()
+    vitals = _build(path, now)["domains"]["night_vitals"]
+    assert vitals["lowest_hr_at"][-1] == "2024-03-19T22:45+00:00"
+    assert vitals["lowest_hr_at"][0] is not None
+
+
+def test_a_series_that_is_not_a_5_minute_series_is_not_carried(make_warehouse: Maker) -> None:
+    """A different interval, a broken string, or out of range samples are missing, not repaired."""
+    path, now = make_warehouse(16)
+    connection = connect(path)
+    stamp = "2024-03-15T23:00:00+00:00"
+    connection.execute(
+        "UPDATE sleep SET heart_rate = ? WHERE id = 's15'",
+        [json.dumps({"interval": 60, "items": [50, 51], "timestamp": stamp})],
+    )
+    connection.execute("UPDATE sleep SET hrv = 'not json' WHERE id = 's15'")
+    connection.execute(
+        "UPDATE sleep SET heart_rate = ? WHERE id = 's14'",
+        [json.dumps({"interval": 300, "items": [50, 400, 0, 52], "timestamp": stamp})],
+    )
+    connection.close()
+    document = _build(path, now)
+    _assert_contract(document)
+    vitals = document["domains"]["night_vitals"]
+    assert vitals["overnight_hr_bpm"][-1] is None
+    assert vitals["overnight_hrv_ms"][-1] is None
+    assert vitals["overnight_hr_bpm"][-2] == [50, None, None, 52]
+    assert vitals["lowest_hr_at"][-1] is None
+
+
+def test_a_warehouse_without_vitals_still_gives_the_daily_facts(make_warehouse: Maker) -> None:
+    """No breathing rate, series, or trend: those parts are null or absent, never zero."""
+    path, now = make_warehouse(20, with_vitals=False)
+    document = _build(path, now)
+    _assert_contract(document)
+    vitals = document["domains"]["night_vitals"]
+    assert all(item is None for item in vitals["average_breath"])
+    for key in (
+        "temperature_trend_deviation_c",
+        "lowest_hr_at",
+        "overnight_start",
+        "overnight_hr_bpm",
+        "overnight_hrv_ms",
+    ):
+        assert key not in vitals
+    assert all(item is not None for item in vitals["average_hrv_ms"])
+    assert vitals["breath_base_low"] is None
+
+
+def test_night_vitals_use_the_longest_long_sleep_of_a_day(make_warehouse: Maker) -> None:
+    """A second, shorter long_sleep record of the same day does not replace the primary night."""
+    path, now = make_warehouse(20)
+    connection = connect(path)
+    connection.execute(
+        "INSERT INTO sleep (id, day, type, total_sleep_duration, average_hrv, lowest_heart_rate,"
+        " average_breath, bedtime_start) VALUES ('extra', ?, 'long_sleep', 7300, 99, 99, 9.9, ?)",
+        [FIRST_NIGHT + timedelta(days=19), "2024-03-19T22:00:00+00:00"],
+    )
+    connection.close()
+    stored = _stored_vitals(path, 19)
+    vitals = _build(path, now)["domains"]["night_vitals"]
+    assert vitals["average_hrv_ms"][-1] == float(stored["average_hrv"])
+    assert vitals["average_hrv_ms"][-1] != 99.0
+
+
+def test_no_nights_give_no_vitals_domain(make_warehouse: Maker) -> None:
+    """An empty warehouse has no hub data to carry."""
+    path, now = make_warehouse(0)
+    assert "domains" not in _build(path, now)
+
+
+def test_the_full_90_night_fixture_with_both_domains_stays_inside_the_budget() -> None:
+    """The committed 90 night snapshot carries sleep and night vitals and is far below 150 KB."""
+    fixture = Path(__file__).resolve().parents[1] / "fixtures" / "api" / "detail_long_90.json"
+    document = json.loads(fixture.read_text(encoding="utf-8"))
+    assert set(document["domains"]) == {"sleep", "night_vitals"}
+    assert document["domains"]["night_vitals"]["n"] == 90
+    assert document["domains"]["sleep"]["n"] == 90
+    size = len(json.dumps(document, separators=(",", ":")).encode())
+    assert size < 100_000, size
+    assert len(json.dumps(document["domains"]["night_vitals"]).encode()) < 25_000
 
 
 def test_habit_tags_are_never_read(make_warehouse: Maker) -> None:
