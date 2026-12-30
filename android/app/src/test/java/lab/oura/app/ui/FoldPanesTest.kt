@@ -131,6 +131,35 @@ class FoldPanesTest {
     }
 
     @Test
+    fun theActivityDetailOpensInTheRightPaneAndMarksOnlyItsOwnCard() {
+        compose.setContent { ShellHarness.Shell(Dp(933f), unfolded, startDetail = DetailKind.Activity) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("detail-activity").assertExists()
+        compose.onNodeWithTag("steps-chart").assertExists()
+        val list = compose.onNodeWithTag("today").getBoundsInRoot()
+        val pane = compose.onNodeWithTag("detail-activity").getBoundsInRoot()
+        assertTrue("the detail starts at ${pane.left}, the list ends at ${list.right}", pane.left >= list.right)
+        scrollTodayTo("activity-card")
+        compose.onNodeWithTag("activity-card").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+        compose.onNodeWithTag("stress-card").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
+        compose.onAllNodes(hasTestTag("hero-numeral")).assertCountEquals(0)
+    }
+
+    @Test
+    fun theStressDetailOpensInTheRightPaneAndPickingTheStepsCardSwitchesIt() {
+        compose.setContent { ShellHarness.Shell(Dp(933f), unfolded, startDetail = DetailKind.Stress) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("detail-stress").assertExists()
+        scrollTodayTo("stress-card")
+        compose.onNodeWithTag("stress-card").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+        compose.onNodeWithTag("activity-card").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("detail-activity").assertExists()
+        compose.onNodeWithTag("activity-card").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+        compose.onNodeWithTag("stress-card").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
+    }
+
+    @Test
     fun pickingAnotherVitalsCardSwitchesTheMetricOfThePane() {
         compose.setContent {
             ShellHarness.Shell(Dp(933f), unfolded, startDetail = DetailKind.NightVitals, startVital = VitalMetric.NightHr)

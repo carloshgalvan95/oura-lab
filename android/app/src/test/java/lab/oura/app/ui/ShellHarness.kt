@@ -30,8 +30,10 @@ internal object ShellHarness {
         file: String = "normal_day.json",
         startFilter: HighlightFilter = HighlightFilter.All,
         startVital: VitalMetric = VitalMetric.Hrv,
+        edit: (StoryFeed) -> StoryFeed = { it },
     ) {
-        val (snapshot, feed) = feed(file)
+        val (snapshot, built) = feed(file)
+        val feed = edit(built)
         OuraTheme(dark = false, sizeClass = OuraLabSizeClass.fromWidth(width.value), reducedMotion = true) {
             AppShell(
                 feed = feed,
