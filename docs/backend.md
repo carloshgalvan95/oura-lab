@@ -100,6 +100,7 @@ Rules the builder keeps:
 - A missing night stays out of a series or stays `null`. It is never zero. A table or column that is missing is an error, not an empty snapshot.
 - There is no private analytics file in the cloud, so sleep targets are a generic 8 hours (`generic_analytics`). Habit tags are never read, so only the structural exposures (any nap, late or long nap, steps above the median) can appear in `forest`. No tag code, name, or comment reaches a snapshot.
 - `forest` and `lagmap` stay `early` true, as in the brief. Captions are descriptive and name no cause.
+- `domains.sleep` carries the latest 90 valid nights as facts for the hub ([ADR 0019](adr/0019-personal-hub-factual-metrics.md)): total sleep, bedtime start and end with their offset, latency, efficiency, stage minutes, nap count and minutes, the bedtime window Oura reports in `sleep_time`, and the 5 minute hypnogram string for the latest 28 nights. Optional columns that the warehouse lacks leave their keys out, and a night without a value is `null`. It is absent when there is no valid night. `build_snapshot` reads no habit tag for it.
 - `generated_at` comes from the injected clock, in UTC. `ranges` is not written, because the longer windows are not served yet.
 
 `FixtureSnapshotBuilder` stays for tests of the deployed wiring. It is used only when `OURA_LAB_SNAPSHOT_BUILDER=fixture` is set together with `OURA_LAB_SNAPSHOT_FIXTURE`. The stack sets neither, and the sync image carries no fixture.

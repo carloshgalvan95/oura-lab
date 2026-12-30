@@ -5,7 +5,9 @@ brief engine: the frame, the indices, the verdict, the habit and lag tests.
 Two choices keep a multi-user backend neutral. There is no private analytics
 file, so sleep targets are a generic default, and habit tags are never read,
 so only the structural exposures (naps and a steps split) can reach the forest
-block. A missing value stays missing and is never replaced by zero.
+block. The optional ``domains`` key carries the personal hub facts that ADR 0019
+allows, starting with ``domains.sleep``. A missing value stays missing and is
+never replaced by zero.
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ from oura_lab.brief.effects import FOREST_CI_LEVEL, HabitTest, LagCell, habit_te
 from oura_lab.brief.frame import BriefError, DayRow, load_frame, open_warehouse
 from oura_lab.brief.indices import Indices, compute_indices
 from oura_lab.brief.sleep import StressBalance, stress_balance
+from oura_lab.brief.sleep_hub import load_optimal_windows, sleep_domain
 from oura_lab.brief.verdict import PUSH_AT, RECOVER_AT
 from oura_lab.brief.weight import WEIGHT_CI_LEVEL, WeightReadout, load_profile_weight, merge_weight
 from oura_lab.validate import EARLY_BELOW
@@ -121,6 +124,7 @@ def build_snapshot(
     try:
         frame = load_frame(connection, settings, timezone=timezone, today=moment.date())
         profile = load_profile_weight(connection, timezone)
+        windows = load_optimal_windows(connection)
     finally:
         connection.close()
     valid = frame.valid_rows
@@ -150,7 +154,11 @@ def build_snapshot(
     stages = _stage_block(valid)
     if stages is not None:
         blocks.append(stages)
-    return _document(moment, mode, line, quiet, blocks)
+    domains: dict[str, object] = {}
+    sleep = sleep_domain(valid, windows)
+    if sleep is not None:
+        domains["sleep"] = sleep
+    return _document(moment, mode, line, quiet, blocks, domains)
 
 
 def _document(
@@ -159,8 +167,9 @@ def _document(
     line: str,
     quiet: bool,
     blocks: list[dict[str, object]],
+    domains: dict[str, object] | None = None,
 ) -> dict[str, object]:
-    return {
+    document: dict[str, object] = {
         "schema_version": SCHEMA_VERSION,
         "stale": False,
         "generated_at": moment.isoformat(),
@@ -168,6 +177,9 @@ def _document(
         "verdict": {"mode": mode, "line": line},
         "blocks": list(blocks),
     }
+    if domains:
+        document["domains"] = domains
+    return document
 
 
 def _caption(n: int) -> str:

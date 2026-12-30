@@ -162,11 +162,12 @@ data class StoryFeed(
     val balance: BalanceStory?,
     val associations: AssociationsStory?,
     val lags: LagsStory?,
+    val sleep: SleepStory?,
     val generatedAt: Instant?,
     val stale: Boolean,
     val quiet: Boolean,
 ) {
-    val isEmpty: Boolean get() = recovery == null && weight == null && balance == null
+    val isEmpty: Boolean get() = recovery == null && weight == null && balance == null && sleep == null
 }
 
 /** The sentence every observational card carries. */
@@ -179,11 +180,13 @@ const val EARLY_BELOW_N = 5
 val StaleAfter: Duration = Duration.ofHours(30)
 
 object StoryBuilder {
+    /** The block ids Recovery and Balance read. No other line or columns block stands in for them. */
+    const val RECOVERY_BLOCK = "fatigue"
+    const val BALANCE_BLOCK = "stress_balance"
+
     fun from(snapshot: Snapshot): StoryFeed {
-        val recoveryBlock = snapshot.blocks.firstOrNull { it.type == "line" && it.id == "fatigue" }
-            ?: snapshot.blocks.firstOrNull { it.type == "line" && it.index.isNotEmpty() }
-        val balanceBlock = snapshot.blocks.firstOrNull { it.type == "columns" && it.id == "stress_balance" }
-            ?: snapshot.blocks.firstOrNull { it.type == "columns" && it.balance.isNotEmpty() }
+        val recoveryBlock = snapshot.blocks.firstOrNull { it.type == "line" && it.id == RECOVERY_BLOCK }
+        val balanceBlock = snapshot.blocks.firstOrNull { it.type == "columns" && it.id == BALANCE_BLOCK }
         val weightBlock = snapshot.blocks.firstOrNull { it.type == "scatter" && it.kg.isNotEmpty() }
         val forest = snapshot.blocks.firstOrNull { it.type == "bars" && it.tests.isNotEmpty() }
         val lagMap = snapshot.blocks.firstOrNull { it.type == "heatmap" && it.cells.isNotEmpty() }
@@ -194,6 +197,7 @@ object StoryBuilder {
             balance = balanceBlock?.let(::balance),
             associations = forest?.let(::associations),
             lags = lagMap?.let(::lags),
+            sleep = sleepStory(snapshot.domains.sleep),
             generatedAt = snapshot.generatedAt?.let(::parseInstant),
             stale = snapshot.stale,
             quiet = snapshot.meta.quiet,
@@ -547,6 +551,10 @@ object StoryFormat {
 
     fun dayWord(date: LocalDate): String =
         date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US)
+
+    /** A wall clock time as `22:45`. */
+    fun clock(time: java.time.LocalTime): String =
+        "%02d:%02d".format(Locale.US, time.hour, time.minute)
 
     fun twoDigits(day: Int): String = "%02d".format(Locale.US, day)
 

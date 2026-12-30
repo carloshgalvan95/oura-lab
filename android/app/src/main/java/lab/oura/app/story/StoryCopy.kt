@@ -60,5 +60,31 @@ object StoryCopy {
         if (split.total == 0) "Balance has no readings in this range"
         else "${split.positive} of ${split.total} nights ended with recovery ahead of stress"
 
+    /** The Highlights headline for sleep: how the last seven nights ran against the seven before. */
+    fun sleepHighlightsTitle(highlights: SleepHighlights): String {
+        val week = highlights.duration ?: return "Sleep over the last nights"
+        if (abs(week.change) < SLEEP_STEADY_MIN) return "Sleep has been steady week over week"
+        val word = if (week.change > 0f) "longer" else "shorter"
+        return "Sleep ran ${durationWords(abs(week.change))} $word than the week before"
+    }
+
+    /** The headline of the duration chart: the mean and the nights behind it. */
+    fun sleepDurationTitle(range: SleepRange?): String =
+        if (range == null) "No sleep readings in this range"
+        else "Sleep averaged ${durationWords(range.mean)} over ${range.n} nights"
+
+    /** The headline of the hypnogram card, from the stage minutes of the night on screen. */
+    fun hypnogramTitle(night: SleepNight?): String {
+        val stages = night?.stages
+        return when {
+            night == null || !night.hasReading -> "No reading for this night"
+            night.phases == null -> "No hypnogram for this night"
+            stages == null -> "The night in 5 minute steps"
+            else -> "${durationWords(stages.deep)} deep and ${durationWords(stages.rem)} REM"
+        }
+    }
+
+    private const val SLEEP_STEADY_MIN = 10f
+
     fun recoveryHeadline(story: RecoveryStory): String = story.verdict.ifBlank { "Recovery over the last nights" }
 }

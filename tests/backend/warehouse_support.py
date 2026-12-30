@@ -5,6 +5,7 @@ Every number is drawn from a seeded generator. Nothing here is a measurement.
 
 from __future__ import annotations
 
+import json
 import random
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -24,6 +25,7 @@ def write_warehouse(
     with_naps: bool = True,
     weights: int = 0,
     seed: int = SEED,
+    with_hub: bool = True,
 ) -> date:
     """Create a schema-backed warehouse of ``nights`` consecutive synthetic nights.
 
@@ -35,11 +37,15 @@ def write_warehouse(
         with_naps: Whether every third night has an afternoon nap.
         weights: Number of ``personal_info`` rows to store, one per night.
         seed: Seed of the generator.
+        with_hub: Whether nights carry an efficiency and a 5 minute phase string, and whether
+            most days have a ``sleep_time`` window. They use their own generator, so the other
+            columns are the same with or without them.
 
     Returns:
         The last night, or ``first`` minus one day when there are none.
     """
     rng = random.Random(seed)
+    hub_rng = random.Random(seed + 7)
     connection = connect(path)
     create_schema(connection)
     for index in range(nights):
@@ -56,8 +62,9 @@ def write_warehouse(
             INSERT INTO sleep (
                 id, day, type, bedtime_start, bedtime_end, total_sleep_duration,
                 latency, average_hrv, lowest_heart_rate, awake_time,
-                deep_sleep_duration, rem_sleep_duration, light_sleep_duration
-            ) VALUES (?, ?, 'long_sleep', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                deep_sleep_duration, rem_sleep_duration, light_sleep_duration,
+                efficiency, sleep_phase_5_min
+            ) VALUES (?, ?, 'long_sleep', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             [
                 f"s{index}",
@@ -72,8 +79,25 @@ def write_warehouse(
                 rng.randrange(3000, 5400),
                 rng.randrange(4000, 7000),
                 rng.randrange(9000, 14000),
+                hub_rng.randrange(80, 98) if with_hub else None,
+                _phase_string(hub_rng, (end - start).seconds // 300) if with_hub else None,
             ],
         )
+        if with_hub and index % 9 != 7:
+            offset = -5400 + hub_rng.randrange(-1800, 1800)
+            connection.execute(
+                """
+                INSERT INTO sleep_time (id, day, optimal_bedtime, recommendation, status)
+                VALUES (?, ?, ?, 'follow_optimal_bedtime', 'optimal_bedtime_found')
+                """,
+                [
+                    f"o{index}",
+                    day,
+                    json.dumps(
+                        {"day_tz": 7200, "start_offset": offset, "end_offset": offset + 3600}
+                    ),
+                ],
+            )
         if with_naps and index % 3 == 0:
             nap_start = datetime(day.year, day.month, day.day, 14, tzinfo=UTC)
             connection.execute(
@@ -125,6 +149,12 @@ def write_warehouse(
         )
     connection.close()
     return first + timedelta(days=nights - 1)
+
+
+def _phase_string(rng: random.Random, steps: int) -> str:
+    """Return ``steps`` synthetic 5 minute phases that start awake and end awake."""
+    body = rng.choices("1234", weights=(2, 5, 2, 1), k=max(steps - 4, 0))
+    return "44" + "".join(body) + "44"
 
 
 def clock_after(last_night: date) -> float:

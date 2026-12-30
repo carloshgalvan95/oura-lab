@@ -98,6 +98,31 @@ def test_unknown_key_is_additive() -> None:
     snapshot.validate({**payload, "blocks": blocks})
 
 
+def test_sleep_domain_schema_is_additive_and_rejects_bad_shapes() -> None:
+    """A snapshot without domains is valid, and a bad sleep domain is not."""
+    snapshot = _validator("snapshot.schema.json")
+    payload = fixtures()["normal_day.json"]
+    assert isinstance(payload, dict)
+    without = {key: value for key, value in payload.items() if key != "domains"}
+    snapshot.validate(without)
+
+    def broken(change: dict[str, object]) -> dict[str, object]:
+        sleep = dict(payload["domains"]["sleep"])
+        sleep.update(change)
+        return {**payload, "domains": {"sleep": sleep}}
+
+    for change in (
+        {"id": "rest"},
+        {"hypnogram": ["1253"]},
+        {"hypnogram_step_min": 30},
+        {"sleep_score": [80]},
+        {"nap_count": [1.5]},
+        {"days": []},
+    ):
+        errors = list(snapshot.iter_errors(broken(change)))
+        assert errors, change
+
+
 def test_openapi_examples_and_shape() -> None:
     """The OpenAPI document is v1, has no user id, and its examples validate."""
     document = yaml.safe_load(OPENAPI.read_text(encoding="utf-8"))

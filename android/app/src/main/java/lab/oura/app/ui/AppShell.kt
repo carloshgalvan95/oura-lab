@@ -106,6 +106,7 @@ fun AppShell(
     startAt: Destination = Destination.Today,
     startDetail: DetailKind? = null,
     startDay: LocalDate? = null,
+    startFilter: HighlightFilter = HighlightFilter.All,
     startNight: LocalDate? = null,
 ) {
     val sizeClass = OuraLabSizeClass.fromWidth(windowWidth.value)
@@ -113,7 +114,7 @@ fun AppShell(
     var detail by rememberSaveable { mutableStateOf(startDetail) }
     var todayDay by rememberSaveable { mutableStateOf(startDay?.toEpochDay()) }
     var nightDay by rememberSaveable { mutableStateOf(startNight?.toEpochDay()) }
-    var filter by rememberSaveable { mutableStateOf(HighlightFilter.All) }
+    var filter by rememberSaveable { mutableStateOf(startFilter) }
     val recovery = feed.recovery
     val latestDate = recovery?.latest?.date
     val todayDate = resolveDay(todayDay?.let(LocalDate::ofEpochDay), recovery?.let { story -> calendarCells(story.nights, 7).map { it.first } }.orEmpty(), latestDate)

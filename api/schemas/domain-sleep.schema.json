@@ -1,0 +1,170 @@
+{
+  "$comment": "ADR 0019. Factual sleep metrics for the personal hub, one entry per night. Every array aligns with days. A missing value is null, never zero. Minutes are whole minutes or one decimal. Clock values are ISO 8601 with the local offset the sync zone had on that night.",
+  "allOf": [
+    {
+      "$ref": "block-common.schema.json"
+    }
+  ],
+  "type": "object",
+  "properties": {
+    "id": {
+      "const": "sleep"
+    },
+    "days": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 90,
+      "items": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+    },
+    "total_sleep_min": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "bedtime_start": {
+      "type": "array",
+      "items": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "bedtime_end": {
+      "type": "array",
+      "items": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "latency_min": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "efficiency_pct": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "deep_min": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "rem_min": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "light_min": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "awake_min": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "nap_count": {
+      "type": "array",
+      "items": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 0
+      }
+    },
+    "nap_min": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "oura_window_start_min": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "oura_window_end_min": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "hypnogram": {
+      "type": "array",
+      "items": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "pattern": "^[1-4]+$",
+        "maxLength": 288
+      }
+    },
+    "hypnogram_step_min": {
+      "const": 5
+    }
+  },
+  "required": [
+    "id",
+    "days",
+    "total_sleep_min",
+    "bedtime_start",
+    "bedtime_end",
+    "latency_min",
+    "deep_min",
+    "rem_min",
+    "light_min",
+    "awake_min",
+    "nap_count",
+    "nap_min"
+  ],
+  "unevaluatedProperties": true
+}

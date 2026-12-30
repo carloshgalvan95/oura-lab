@@ -34,6 +34,13 @@
       "type": "array",
       "items": {"$ref": "chart-block.schema.json"}
     },
+    "domains": {
+      "type": "object",
+      "properties": {
+        "sleep": {"$ref": "domain-sleep.schema.json"}
+      },
+      "unevaluatedProperties": true
+    },
     "captions": {
       "type": "array",
       "items": {

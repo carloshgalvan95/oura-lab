@@ -4,6 +4,7 @@ import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import lab.oura.app.snapshot.Snapshot
 import lab.oura.app.snapshot.parseSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -139,7 +140,7 @@ class StoryModelTest {
         assertEquals(recovery.nights.count { it.index != null }, recovery.zoneShare().total)
         assertEquals(0.028f, feed.weight!!.weeklySlope!!, 1e-6f)
         assertEquals("habit-a", feed.associations!!.rows.first { it.label == "habit-a" }.label)
-        assertTrue(feed.associations!!.early)
+        assertTrue(feed.associations.early)
         assertTrue(feed.lags!!.rows.all { row -> row.stones.map { it.lag } == listOf(0, 1, 2) })
     }
 
@@ -342,5 +343,26 @@ class StoryModelTest {
         assertEquals("0m", StoryFormat.balanceBarLabel(0f))
         assertEquals("\u221212m", StoryFormat.balanceBarLabel(-12.4f))
         assertEquals("Bars scale to 23 min each way", StoryFormat.balanceScale(23f))
+    }
+
+    private fun withBlockId(from: String, to: String): Snapshot {
+        val text = File(fixtures, "normal_day.json").readText()
+        val marker = "\"id\": \"$from\""
+        assertTrue("the fixture has no block $from", text.contains(marker))
+        return parseSnapshot(text.replace(marker, "\"id\": \"$to\""))
+    }
+
+    @Test
+    fun recoveryIsTheLineBlockNamedFatigueAndNothingElse() {
+        assertNotNull(StoryBuilder.from(withBlockId("stress_balance", "stress_balance")).recovery)
+        val renamed = StoryBuilder.from(withBlockId("fatigue", "other_index"))
+        assertNull("a line block with another id must not become Recovery", renamed.recovery)
+    }
+
+    @Test
+    fun balanceIsTheColumnsBlockNamedStressBalanceAndNothingElse() {
+        assertNotNull(StoryBuilder.from(withBlockId("fatigue", "fatigue")).balance)
+        val renamed = StoryBuilder.from(withBlockId("stress_balance", "other_columns"))
+        assertNull("a columns block with another id must not become Balance", renamed.balance)
     }
 }

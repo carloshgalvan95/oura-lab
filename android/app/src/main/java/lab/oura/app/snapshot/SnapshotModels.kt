@@ -17,6 +17,43 @@ data class Snapshot(
     val blocks: List<ChartBlock> = emptyList(),
     @SerialName("generated_at") val generatedAt: String? = null,
     val ranges: Map<String, List<Int>> = emptyMap(),
+    val domains: SnapshotDomains = SnapshotDomains(),
+)
+
+/** The optional personal hub facts of a snapshot (ADR 0019). A client that does not know a domain ignores it. */
+@Serializable
+data class SnapshotDomains(
+    val sleep: SleepDomain? = null,
+)
+
+/**
+ * Factual sleep metrics, one entry per night, every list aligned with [days]. A missing value is
+ * null. [hypnogram] holds one 5 minute phase string per night for the latest 28 nights: 1 deep,
+ * 2 light, 3 REM, 4 awake.
+ */
+@Serializable
+data class SleepDomain(
+    val id: String = "sleep",
+    val n: Int = 0,
+    val early: Boolean = false,
+    val days: List<String> = emptyList(),
+    val title: String = "",
+    val caption: String = "",
+    @SerialName("total_sleep_min") val totalSleepMin: List<Float?> = emptyList(),
+    @SerialName("bedtime_start") val bedtimeStart: List<String?> = emptyList(),
+    @SerialName("bedtime_end") val bedtimeEnd: List<String?> = emptyList(),
+    @SerialName("latency_min") val latencyMin: List<Float?> = emptyList(),
+    @SerialName("efficiency_pct") val efficiencyPct: List<Float?> = emptyList(),
+    @SerialName("deep_min") val deepMin: List<Float?> = emptyList(),
+    @SerialName("rem_min") val remMin: List<Float?> = emptyList(),
+    @SerialName("light_min") val lightMin: List<Float?> = emptyList(),
+    @SerialName("awake_min") val awakeMin: List<Float?> = emptyList(),
+    @SerialName("nap_count") val napCount: List<Int?> = emptyList(),
+    @SerialName("nap_min") val napMin: List<Float?> = emptyList(),
+    @SerialName("oura_window_start_min") val ouraWindowStartMin: List<Float?> = emptyList(),
+    @SerialName("oura_window_end_min") val ouraWindowEndMin: List<Float?> = emptyList(),
+    val hypnogram: List<String?> = emptyList(),
+    @SerialName("hypnogram_step_min") val hypnogramStepMin: Int = 5,
 )
 
 @Serializable
