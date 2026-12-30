@@ -111,15 +111,19 @@ internal fun ActivityDetail(
         if (day == null) {
             BasicText("No reading for this day.", style = type.body.copy(color = palette.ink2))
         } else {
-            SummaryLine("Active calories", day.activeKcal?.let(ActivityFormat::kcal) ?: "no reading")
-            SummaryLine("Total calories", day.totalKcal?.let(ActivityFormat::kcal) ?: "no reading")
-            SummaryLine("Energy-equivalent distance", day.walkingM?.let(ActivityFormat::km) ?: "no reading")
-            Intensity.entries.forEach { band ->
-                SummaryLine("Time at ${band.word} intensity", day.minutes(band)?.let(::durationWords) ?: "no reading")
+            val rows = buildList {
+                day.activeKcal?.let { add("Active calories" to ActivityFormat.kcal(it)) }
+                day.totalKcal?.let { add("Total calories" to ActivityFormat.kcal(it)) }
+                day.walkingM?.let { add("Energy-equivalent distance" to ActivityFormat.km(it)) }
+                Intensity.entries.forEach { band ->
+                    day.minutes(band)?.let { add("Time at ${band.word} intensity" to durationWords(it)) }
+                }
+                day.sedentaryMin?.let { add("Sedentary time" to durationWords(it)) }
+                day.nonWearMin?.let { add("Time not worn" to durationWords(it)) }
+                if (story.inRest(day.date)) add("Rest mode" to "on this day")
             }
-            SummaryLine("Sedentary time", day.sedentaryMin?.let(::durationWords) ?: "no reading")
-            SummaryLine("Time not worn", day.nonWearMin?.let(::durationWords) ?: "no reading")
-            if (story.inRest(day.date)) SummaryLine("Rest mode", "on this day")
+            rows.forEach { (label, value) -> SummaryLine(label, value) }
+            if (rows.isEmpty()) BasicText("No other reading for this day.", style = type.body.copy(color = palette.ink2))
             if (day.partial) BasicText("This day is not over, so its figures are partial.", style = type.caption.copy(color = palette.ink2))
             if (day.walkingM != null) {
                 BasicText(WalkingEquivalentNote, style = type.caption.copy(color = palette.ink2), modifier = Modifier.testTag("walking-note"))
@@ -227,11 +231,15 @@ internal fun StressDetail(
         if (day == null) {
             BasicText("No summary for this day.", style = type.body.copy(color = palette.ink2))
         } else {
-            SummaryLine("Stress minutes", day.stressMin?.let(::durationWords) ?: "no reading")
-            SummaryLine("Recovery minutes", day.recoveryMin?.let(::durationWords) ?: "no reading")
-            SummaryLine("Oura day summary", day.stress?.word ?: "no label")
-            if (story.hasResilience) SummaryLine("Oura resilience level", day.resilience?.word ?: "no level")
-            if (story.inRest(day.date)) SummaryLine("Rest mode", "on this day")
+            val rows = buildList {
+                day.stressMin?.let { add("Stress minutes" to durationWords(it)) }
+                day.recoveryMin?.let { add("Recovery minutes" to durationWords(it)) }
+                day.stress?.let { add("Oura day summary" to it.word) }
+                day.resilience?.let { add("Oura resilience level" to it.word) }
+                if (story.inRest(day.date)) add("Rest mode" to "on this day")
+            }
+            rows.forEach { (label, value) -> SummaryLine(label, value) }
+            if (rows.isEmpty()) BasicText("No summary for this day.", style = type.body.copy(color = palette.ink2))
         }
     }
 

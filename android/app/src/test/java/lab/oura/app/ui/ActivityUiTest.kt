@@ -22,7 +22,9 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import java.time.LocalDate
+import lab.oura.app.story.ActivityDay
 import lab.oura.app.story.ActivityFormat
+import lab.oura.app.story.ResilienceLevel
 import lab.oura.app.story.StoryFeed
 import lab.oura.app.story.durationWords
 import org.junit.Assert.assertTrue
@@ -73,6 +75,29 @@ class ActivityUiTest {
             story.copy(days = story.days.map { it.copy(stressMin = null, recoveryMin = null, stress = null) })
         },
     )
+
+    private fun editLatest(feed: StoryFeed, edit: (ActivityDay) -> ActivityDay): StoryFeed =
+        feed.copy(
+            activity = feed.activity?.let { story ->
+                val last = story.days.last()
+                story.copy(days = story.days.map { if (it.date == last.date) edit(it) else it })
+            },
+        )
+
+    private fun withLevelOnTheLatestStressDay(feed: StoryFeed): StoryFeed = feed.copy(
+        activity = feed.activity?.let { story ->
+            story.copy(days = story.days.map { if (it.date == LocalDate.of(2024, 6, 27)) it.copy(resilience = ResilienceLevel.Solid) else it })
+        },
+    )
+
+    private fun withoutLabelOnTheLatestStressDay(feed: StoryFeed): StoryFeed = feed.copy(
+        activity = feed.activity?.let { story ->
+            story.copy(days = story.days.map { if (it.date == LocalDate.of(2024, 6, 27)) it.copy(stress = null) else it })
+        },
+    )
+
+    private fun withoutCaloriesOnTheLatestDay(feed: StoryFeed): StoryFeed =
+        editLatest(feed) { it.copy(activeKcal = null, totalKcal = null) }
 
     private fun withoutRest(feed: StoryFeed): StoryFeed = feed.copy(activity = feed.activity?.copy(rest = emptyList()))
 
@@ -280,8 +305,39 @@ class ActivityUiTest {
         compose.onNodeWithTag("stress-note", useUnmergedTree = true).assertTextContains(StressNote)
         compose.onNodeWithTag("hero-numeral").assertTextContains("2h 30m")
         compose.onNode(hasText("Oura day summary")).assertExists()
-        compose.onNode(hasText("Oura resilience level")).assertExists()
         compose.onAllNodes(hasTestTag("day-curve")).assertCountEquals(0)
+    }
+
+    @Test
+    fun theStressDetailHasNoResilienceRowWhenTheDayHasNoLevel() {
+        open(detail = DetailKind.Stress)
+        compose.onNode(hasText("Oura day summary")).assertExists()
+        compose.onAllNodes(hasText("Oura resilience level")).assertCountEquals(0)
+        compose.onAllNodes(hasText("no level", substring = true)).assertCountEquals(0)
+    }
+
+    @Test
+    fun theStressDetailShowsTheResilienceRowWhenTheDayHasALevel() {
+        open(detail = DetailKind.Stress, edit = ::withLevelOnTheLatestStressDay)
+        compose.onNode(hasText("Oura resilience level")).assertExists()
+        compose.onNode(hasText("Solid")).assertExists()
+    }
+
+    @Test
+    fun theStressDetailHasNoDaySummaryRowWhenTheDayHasNoLabel() {
+        open(detail = DetailKind.Stress, edit = ::withoutLabelOnTheLatestStressDay)
+        compose.onNode(hasText("Stress minutes")).assertExists()
+        compose.onAllNodes(hasText("Oura day summary")).assertCountEquals(0)
+        compose.onAllNodes(hasText("no label", substring = true)).assertCountEquals(0)
+    }
+
+    @Test
+    fun anOptionalActivityRowIsLeftOutWhenTheDayHasNoValue() {
+        open(detail = DetailKind.Activity, edit = ::withoutCaloriesOnTheLatestDay)
+        compose.onAllNodes(hasText("Active calories")).assertCountEquals(0)
+        compose.onAllNodes(hasText("Total calories")).assertCountEquals(0)
+        compose.onNode(hasText("Sedentary time")).assertExists()
+        compose.onAllNodes(hasText("no reading", substring = true), useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test
