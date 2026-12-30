@@ -25,6 +25,7 @@ data class Snapshot(
 data class SnapshotDomains(
     val sleep: SleepDomain? = null,
     @SerialName("night_vitals") val nightVitals: NightVitalsDomain? = null,
+    val activity: ActivityDomain? = null,
 )
 
 /**
@@ -88,6 +89,47 @@ data class NightVitalsDomain(
     @SerialName("overnight_step_s") val overnightStepS: Int = 300,
     @SerialName("overnight_hr_bpm") val overnightHrBpm: List<List<Int?>?> = emptyList(),
     @SerialName("overnight_hrv_ms") val overnightHrvMs: List<List<Int?>?> = emptyList(),
+)
+
+/**
+ * Factual daily activity (ADR 0021), one entry per calendar day without gaps, every list aligned
+ * with [days]. A missing value is null. Everything from [stressMin] on is optional and absent when
+ * the warehouse holds nothing for it. [partialDay] names a last day that is not over. [class5Min]
+ * holds the 5 minute activity class of the latest 14 days, from [classStartMin] after local midnight.
+ */
+@Serializable
+data class ActivityDomain(
+    val id: String = "activity",
+    val n: Int = 0,
+    val early: Boolean = false,
+    val days: List<String> = emptyList(),
+    val title: String = "",
+    val caption: String = "",
+    @SerialName("partial_day") val partialDay: String? = null,
+    @SerialName("step_count") val stepCount: List<Int?> = emptyList(),
+    @SerialName("active_kcal") val activeKcal: List<Int?> = emptyList(),
+    @SerialName("total_kcal") val totalKcal: List<Int?> = emptyList(),
+    @SerialName("walking_equivalent_m") val walkingEquivalentM: List<Int?> = emptyList(),
+    @SerialName("low_min") val lowMin: List<Float?> = emptyList(),
+    @SerialName("medium_min") val mediumMin: List<Float?> = emptyList(),
+    @SerialName("high_min") val highMin: List<Float?> = emptyList(),
+    @SerialName("sedentary_min") val sedentaryMin: List<Float?> = emptyList(),
+    @SerialName("non_wear_min") val nonWearMin: List<Float?> = emptyList(),
+    @SerialName("stress_min") val stressMin: List<Float?> = emptyList(),
+    @SerialName("recovery_min") val recoveryMin: List<Float?> = emptyList(),
+    @SerialName("stress_summary") val stressSummary: List<String?> = emptyList(),
+    @SerialName("resilience_level") val resilienceLevel: List<String?> = emptyList(),
+    @SerialName("rest_mode_periods") val restModePeriods: List<RestModePeriod> = emptyList(),
+    @SerialName("class_5_min") val class5Min: List<String?> = emptyList(),
+    @SerialName("class_step_min") val classStepMin: Int = 5,
+    @SerialName("class_start_min") val classStartMin: Int = 240,
+)
+
+/** One rest mode period. A null [end] means the period is still open. */
+@Serializable
+data class RestModePeriod(
+    val start: String = "",
+    val end: String? = null,
 )
 
 @Serializable
