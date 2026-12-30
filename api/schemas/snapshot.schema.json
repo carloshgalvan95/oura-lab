@@ -37,7 +37,8 @@
     "domains": {
       "type": "object",
       "properties": {
-        "sleep": {"$ref": "domain-sleep.schema.json"}
+        "sleep": {"$ref": "domain-sleep.schema.json"},
+        "night_vitals": {"$ref": "domain-night-vitals.schema.json"}
       },
       "unevaluatedProperties": true
     },

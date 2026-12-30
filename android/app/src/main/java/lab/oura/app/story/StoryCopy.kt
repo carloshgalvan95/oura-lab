@@ -86,5 +86,28 @@ object StoryCopy {
 
     private const val SLEEP_STEADY_MIN = 10f
 
+    /** The Highlights headline for the vitals: the first metric with a 7 and a 28 night mean, against that 28 night mean. */
+    fun vitalsHighlightsTitle(trends: List<VitalTrend>): String {
+        val lead = trends.firstOrNull { it.change != null } ?: return "Heart and recovery over the last nights"
+        val change = lead.change ?: return "Heart and recovery over the last nights"
+        if (isSteady(lead.metric, change)) return "${lead.metric.label} has been steady against its 28-night mean"
+        val word = if (change > 0f) "higher" else "lower"
+        return "${lead.metric.label} ran ${VitalFormat.amount(lead.metric, change)} $word than its 28-night mean"
+    }
+
+    /** The headline of the vitals trend: the mean of the range on screen and the nights behind it. */
+    fun vitalDetailTitle(metric: VitalMetric, values: List<Float?>): String {
+        val present = values.filterNotNull()
+        if (present.isEmpty()) return "No ${metric.label} readings in this range"
+        val mean = present.average().toFloat()
+        val phrase = when (metric) {
+            VitalMetric.Hrv -> "HRV"
+            VitalMetric.NightHr -> "Lowest heart rate"
+            VitalMetric.Breathing -> "Breathing rate"
+            VitalMetric.Temperature -> "Temperature deviation"
+        }
+        return "$phrase averaged ${VitalFormat.value(metric, mean)} over ${present.size} nights"
+    }
+
     fun recoveryHeadline(story: RecoveryStory): String = story.verdict.ifBlank { "Recovery over the last nights" }
 }

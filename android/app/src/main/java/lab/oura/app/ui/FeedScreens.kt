@@ -50,6 +50,8 @@ import lab.oura.app.story.StoryFormat
 import lab.oura.app.story.RecoveryStory
 import lab.oura.app.story.SleepStory
 import lab.oura.app.story.StoryCopy
+import lab.oura.app.story.VitalMetric
+import lab.oura.app.story.VitalsStory
 import lab.oura.app.story.balanceWeek
 import lab.oura.app.story.calendarCells
 import lab.oura.app.story.durationWords
@@ -67,6 +69,7 @@ enum class DetailKind(val title: String) {
     Weight("Weight"),
     Balance("Balance"),
     Sleep("Sleep"),
+    NightVitals("Night vitals"),
 }
 
 /** The nights a recovery series needs before the index is drawn. */
@@ -156,6 +159,8 @@ fun TodayScreen(
     posture: Posture = Posture.Unfolded,
     marginOverride: Dp? = null,
     activeDetail: DetailKind? = null,
+    onVital: (VitalMetric) -> Unit = {},
+    activeVital: VitalMetric? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxSize().testTag("today")) {
         val margin = resolveMargin(maxWidth, marginOverride)
@@ -185,7 +190,7 @@ fun TodayScreen(
                         Modifier.fillMaxSize(),
                         contentPadding = feedPadding(margin, OuraLabSpace.M, bottom),
                         verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
-                    ) { todayItems(ledger, feed, freshness, zone, selectedDate, onSelectDate, onOpen, onRefresh, activeDetail, includeRecovery = false) }
+                    ) { todayItems(ledger, feed, freshness, zone, selectedDate, onSelectDate, onOpen, onVital, onRefresh, activeDetail, activeVital, includeRecovery = false) }
                 }
             } else {
                 LazyColumn(
@@ -194,7 +199,7 @@ fun TodayScreen(
                     verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
                 ) {
                     entering(ledger, 0, "title") { TodayTitle() }
-                    todayItems(ledger, feed, freshness, zone, selectedDate, onSelectDate, onOpen, onRefresh, activeDetail, includeRecovery = true)
+                    todayItems(ledger, feed, freshness, zone, selectedDate, onSelectDate, onOpen, onVital, onRefresh, activeDetail, activeVital, includeRecovery = true)
                 }
             }
         }
@@ -210,8 +215,10 @@ private fun LazyListScope.todayItems(
     selectedDate: LocalDate?,
     onSelectDate: (LocalDate) -> Unit,
     onOpen: (DetailKind) -> Unit,
+    onVital: (VitalMetric) -> Unit,
     onRefresh: () -> Unit,
     activeDetail: DetailKind?,
+    activeVital: VitalMetric?,
     includeRecovery: Boolean,
 ) {
     if (freshness.stale) entering(ledger, 1, "stale") { StaleBanner(freshness, zone, onRefresh) }
@@ -226,21 +233,73 @@ private fun LazyListScope.todayItems(
             entering(ledger, 2, "recovery") { RecoveryCard(recovery, selectedDate, { onOpen(DetailKind.Recovery) }, active = activeDetail == DetailKind.Recovery) }
         }
     }
-    if (feed.sleep != null || feed.balance != null) {
-        entering(ledger, 3, "minis") {
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap)) {
-                feed.sleep?.let { SleepMiniCard(it, selectedDate, { onOpen(DetailKind.Sleep) }, Modifier.weight(1f).fillMaxHeight(), activeDetail == DetailKind.Sleep) }
-                feed.balance?.let { BalanceMiniCard(it, { onOpen(DetailKind.Balance) }, Modifier.weight(1f).fillMaxHeight(), activeDetail == DetailKind.Balance) }
+    val vitals = feed.vitals
+    if (vitals != null) {
+        vitalsRows(ledger, feed, vitals, selectedDate, onOpen, onVital, activeDetail, activeVital)
+    } else {
+        if (feed.sleep != null || feed.balance != null) {
+            entering(ledger, 3, "minis") {
+                MiniRow(
+                    listOfNotNull<@Composable (Modifier) -> Unit>(
+                        feed.sleep?.let { story -> { card -> SleepMiniCard(story, selectedDate, { onOpen(DetailKind.Sleep) }, card, activeDetail == DetailKind.Sleep) } },
+                        feed.balance?.let { story -> { card -> BalanceMiniCard(story, { onOpen(DetailKind.Balance) }, card, activeDetail == DetailKind.Balance) } },
+                    ),
+                )
             }
         }
-    }
-    feed.weight?.let { story ->
-        entering(ledger, 3, "weight") { WeightMiniCard(story, { onOpen(DetailKind.Weight) }, Modifier.fillMaxWidth(), activeDetail == DetailKind.Weight) }
+        feed.weight?.let { story ->
+            entering(ledger, 3, "weight") { WeightMiniCard(story, { onOpen(DetailKind.Weight) }, Modifier.fillMaxWidth(), activeDetail == DetailKind.Weight) }
+        }
     }
     feed.associations?.let { story ->
         entering(ledger, 3, "associations") { AssociationsCard(story, { onOpen(DetailKind.Associations) }, active = activeDetail == DetailKind.Associations) }
     }
     feed.lags?.let { story -> entering(ledger, 3, "lags") { LagsCard(story) } }
+}
+
+/** Cards of one row of mini cards. A single card takes the whole row. */
+@Composable
+private fun MiniRow(cards: List<@Composable (Modifier) -> Unit>) {
+    if (cards.isEmpty()) return
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap)) {
+        cards.forEach { card -> card(Modifier.weight(1f).fillMaxHeight()) }
+    }
+}
+
+/**
+ * The mini cards of Today when the snapshot carries night vitals: Sleep with HRV, then lowest heart
+ * rate with temperature, then Balance with Weight. A card the snapshot lacks leaves its row to the
+ * other, and an empty row is not drawn.
+ */
+private fun LazyListScope.vitalsRows(
+    ledger: EntranceLedger,
+    feed: StoryFeed,
+    vitals: VitalsStory,
+    selectedDate: LocalDate?,
+    onOpen: (DetailKind) -> Unit,
+    onVital: (VitalMetric) -> Unit,
+    activeDetail: DetailKind?,
+    activeVital: VitalMetric?,
+) {
+    fun vital(metric: VitalMetric): (@Composable (Modifier) -> Unit)? =
+        if (!vitals.has(metric)) null else { card ->
+            VitalMiniCard(metric, vitals, selectedDate, { onVital(metric) }, card, activeDetail == DetailKind.NightVitals && activeVital == metric)
+        }
+    val sleep: (@Composable (Modifier) -> Unit)? = feed.sleep?.let { story ->
+        { card -> SleepMiniCard(story, selectedDate, { onOpen(DetailKind.Sleep) }, card, activeDetail == DetailKind.Sleep) }
+    }
+    val balance: (@Composable (Modifier) -> Unit)? = feed.balance?.let { story ->
+        { card -> BalanceMiniCard(story, { onOpen(DetailKind.Balance) }, card, activeDetail == DetailKind.Balance) }
+    }
+    val weight: (@Composable (Modifier) -> Unit)? = feed.weight?.let { story ->
+        { card -> WeightMiniCard(story, { onOpen(DetailKind.Weight) }, card, activeDetail == DetailKind.Weight) }
+    }
+    val rows = listOf(
+        "row-sleep" to listOfNotNull(sleep, vital(VitalMetric.Hrv)),
+        "row-heart" to listOfNotNull(vital(VitalMetric.NightHr), vital(VitalMetric.Temperature)),
+        "row-balance" to listOfNotNull(balance, weight),
+    )
+    rows.forEach { (key, cards) -> if (cards.isNotEmpty()) entering(ledger, 3, key) { MiniRow(cards) } }
 }
 
 /** Which findings the Highlights feed shows. */
@@ -249,32 +308,39 @@ enum class HighlightFilter(val label: String) {
     Recovery("Recovery"),
     Balance("Balance"),
     Sleep("Sleep"),
+    Heart("Heart & recovery"),
 }
 
 @Composable
 fun FilterRow(selected: HighlightFilter, onSelect: (HighlightFilter) -> Unit, modifier: Modifier = Modifier) {
-    val palette = LocalOuraPalette.current
-    val type = LocalOuraType.current
     Row(
         modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("filter-row"),
         horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S),
     ) {
         HighlightFilter.entries.forEach { filter ->
-            val shape = RoundedCornerShape(OuraLabRadius.Full)
-            val on = filter == selected
-            Row(
-                Modifier
-                    .height(OuraLabSpace.TouchTarget)
-                    .clip(shape)
-                    .background(if (on) palette.moss else palette.tile)
-                    .border(OuraLabStroke.Hairline, if (on) palette.moss else palette.hairline, shape)
-                    .selectable(selected = on, role = Role.Tab) { onSelect(filter) }
-                    .padding(horizontal = OuraLabSpace.L),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BasicText(filter.label, style = type.bodyStrong.copy(color = if (on) palette.ctaOnMoss else palette.ink))
-            }
+            SelectPill(filter.label, filter == selected, "filter-${filter.name.lowercase()}") { onSelect(filter) }
         }
+    }
+}
+
+/** A pill of a pill bar: moss when selected, a tile otherwise. It reports itself as a selected tab. */
+@Composable
+internal fun SelectPill(label: String, on: Boolean, tag: String, onClick: () -> Unit) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val shape = RoundedCornerShape(OuraLabRadius.Full)
+    Row(
+        Modifier
+            .height(OuraLabSpace.TouchTarget)
+            .clip(shape)
+            .background(if (on) palette.moss else palette.tile)
+            .border(OuraLabStroke.Hairline, if (on) palette.moss else palette.hairline, shape)
+            .selectable(selected = on, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = OuraLabSpace.L)
+            .testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(label, style = type.bodyStrong.copy(color = if (on) palette.ctaOnMoss else palette.ink), maxLines = 1)
     }
 }
 
@@ -313,7 +379,12 @@ fun HighlightsScreen(
             if (filter == HighlightFilter.All || filter == HighlightFilter.Sleep) {
                 feed.sleep?.let { story -> entering(ledger, 3, "sleep") { SleepHighlightsCard(story, { onOpen(DetailKind.Sleep) }, active = activeDetail == DetailKind.Sleep) } }
             }
-            if (feed.isEmpty && feed.associations == null && feed.lags == null) {
+            if (filter == HighlightFilter.All || filter == HighlightFilter.Heart) {
+                feed.vitals?.let { story ->
+                    entering(ledger, 3, "vitals") { VitalsHighlightsCard(story, { onOpen(DetailKind.NightVitals) }, active = activeDetail == DetailKind.NightVitals) }
+                }
+            }
+            if ((feed.isEmpty && feed.associations == null && feed.lags == null) || (filter == HighlightFilter.Heart && feed.vitals == null)) {
                 entering(ledger, 2, "none") { EmptyFindings() }
             }
         }
@@ -393,7 +464,7 @@ fun NightsScreen(
                 }
             }
             if (showSummary && chosen != null) {
-                entering(ledger, 2, "summary") { NightSummaryCard(recovery, chosen, feed.sleep) }
+                entering(ledger, 2, "summary") { NightSummaryCard(recovery, chosen, feed.sleep, feed.vitals) }
             }
         }
         StatusBarScrim(Modifier.align(Alignment.TopCenter))
@@ -405,7 +476,7 @@ fun NightsScreen(
  * where the night sits against the hold band, which is what the right pane of an expanded window shows.
  */
 @Composable
-private fun NightSummaryCard(recovery: RecoveryStory, chosen: LocalDate, sleep: SleepStory?, withChart: Boolean = false) {
+private fun NightSummaryCard(recovery: RecoveryStory, chosen: LocalDate, sleep: SleepStory?, vitals: VitalsStory?, withChart: Boolean = false) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
     val night = recovery.nightOn(chosen)
@@ -421,6 +492,7 @@ private fun NightSummaryCard(recovery: RecoveryStory, chosen: LocalDate, sleep: 
             }
         }
         if (sleep != null) SleepNightBlock(sleep, chosen)
+        if (vitals != null) VitalsNightBlock(vitals, sleep, chosen)
         if (withChart) {
             Well(Modifier.fillMaxWidth()) {
                 Column {
@@ -455,7 +527,7 @@ fun NightPane(feed: StoryFeed, selectedDate: LocalDate?, modifier: Modifier = Mo
             if (recovery == null || chosen == null) {
                 entering(ledger, 0, "none") { EmptyFindings() }
             } else {
-                entering(ledger, 0, "night") { NightSummaryCard(recovery, chosen, feed.sleep, withChart = true) }
+                entering(ledger, 0, "night") { NightSummaryCard(recovery, chosen, feed.sleep, feed.vitals, withChart = true) }
             }
         }
         StatusBarScrim(Modifier.align(Alignment.TopCenter))

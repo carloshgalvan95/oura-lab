@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- An optional `domains.night_vitals` block in the v1 snapshot with overnight HRV, lowest night heart rate, breathing and temperature deviation, a personal band from 14 nights, and 5 minute overnight series for the latest 14 nights (ADR 0020). The Android hub gets HRV, Night HR and Temperature tiles, overnight curves on Nights, a Heart & recovery filter in Highlights, and a Night vitals detail.
+
 ### Changed
 
 - The Android Story feed gets a visual craft pass. Dark cards carry a 1 dp specular rim and a recessed well with an inner top shadow, and light cards a two-layer warm shadow. The recovery mean and the weight trend sit on a moss wash. The hold band has dashed edges, no-reading marks use a darker `no-reading` token, and calibration stones are moss. The recovery and weight readouts are a zone chip and a trend pill. The Today title carries the enso mark, and the four nav icons share one stroke. Tokens live in `design/tools/palette.py` and `design/tools/build_tokens.py`.

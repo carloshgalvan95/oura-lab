@@ -65,6 +65,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import lab.oura.app.story.Freshness
 import lab.oura.app.story.StoryFeed
+import lab.oura.app.story.VitalMetric
 import lab.oura.app.story.calendarCells
 import lab.oura.app.story.resolveDay
 import lab.oura.design.OuraLabChart
@@ -108,6 +109,7 @@ fun AppShell(
     startDay: LocalDate? = null,
     startFilter: HighlightFilter = HighlightFilter.All,
     startNight: LocalDate? = null,
+    startVital: VitalMetric = VitalMetric.Hrv,
 ) {
     val sizeClass = OuraLabSizeClass.fromWidth(windowWidth.value)
     var destination by rememberSaveable { mutableStateOf(startAt) }
@@ -115,6 +117,7 @@ fun AppShell(
     var todayDay by rememberSaveable { mutableStateOf(startDay?.toEpochDay()) }
     var nightDay by rememberSaveable { mutableStateOf(startNight?.toEpochDay()) }
     var filter by rememberSaveable { mutableStateOf(startFilter) }
+    var vital by rememberSaveable { mutableStateOf(startVital) }
     val recovery = feed.recovery
     val latestDate = recovery?.latest?.date
     val todayDate = resolveDay(todayDay?.let(LocalDate::ofEpochDay), recovery?.let { story -> calendarCells(story.nights, 7).map { it.first } }.orEmpty(), latestDate)
@@ -133,6 +136,8 @@ fun AppShell(
                     posture = posture.takeIf { !expanded } ?: Posture.Unfolded,
                     marginOverride = margin,
                     activeDetail = paneDetail,
+                    onVital = { vital = it; detail = DetailKind.NightVitals },
+                    activeVital = vital,
                 )
                 Destination.Highlights -> HighlightsScreen(
                     feed, filter, { filter = it }, { detail = it }, marginOverride = margin, activeDetail = paneDetail,
@@ -175,7 +180,7 @@ fun AppShell(
                     if (destination == Destination.Nights) {
                         NightPane(feed, nightDate)
                     } else {
-                        DetailScreen(paneDetail ?: DetailKind.Recovery, feed, onBack = null, focusDate = todayDate, marginOverride = OuraLabSpace.S0)
+                        DetailScreen(paneDetail ?: DetailKind.Recovery, feed, onBack = null, focusDate = todayDate, marginOverride = OuraLabSpace.S0, vital = vital, onVital = { vital = it })
                     }
                 },
             )
@@ -183,7 +188,7 @@ fun AppShell(
             BackHandler(enabled = detail != null) { detail = null }
             val open = detail
             if (open != null) {
-                DetailScreen(open, feed, onBack = { detail = null }, focusDate = todayDate)
+                DetailScreen(open, feed, onBack = { detail = null }, focusDate = todayDate, vital = vital, onVital = { vital = it })
             } else {
                 Box(Modifier.fillMaxSize()) {
                     content(null)

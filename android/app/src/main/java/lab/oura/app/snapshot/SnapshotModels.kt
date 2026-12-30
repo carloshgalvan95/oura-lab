@@ -24,6 +24,7 @@ data class Snapshot(
 @Serializable
 data class SnapshotDomains(
     val sleep: SleepDomain? = null,
+    @SerialName("night_vitals") val nightVitals: NightVitalsDomain? = null,
 )
 
 /**
@@ -54,6 +55,39 @@ data class SleepDomain(
     @SerialName("oura_window_end_min") val ouraWindowEndMin: List<Float?> = emptyList(),
     val hypnogram: List<String?> = emptyList(),
     @SerialName("hypnogram_step_min") val hypnogramStepMin: Int = 5,
+)
+
+/**
+ * Factual night vitals (ADR 0020), one entry per night, every list aligned with [days]. A missing
+ * value is null. A personal range is null before 14 nights. The overnight lists hold 5 minute
+ * samples for the latest 14 nights and start at the matching [overnightStart] entry.
+ */
+@Serializable
+data class NightVitalsDomain(
+    val id: String = "night_vitals",
+    val n: Int = 0,
+    val early: Boolean = false,
+    val days: List<String> = emptyList(),
+    val title: String = "",
+    val caption: String = "",
+    @SerialName("average_hrv_ms") val averageHrvMs: List<Float?> = emptyList(),
+    @SerialName("lowest_hr_bpm") val lowestHrBpm: List<Float?> = emptyList(),
+    @SerialName("lowest_hr_at") val lowestHrAt: List<String?> = emptyList(),
+    @SerialName("average_breath") val averageBreath: List<Float?> = emptyList(),
+    @SerialName("temperature_deviation_c") val temperatureDeviationC: List<Float?> = emptyList(),
+    @SerialName("temperature_trend_deviation_c") val temperatureTrendDeviationC: List<Float?> = emptyList(),
+    @SerialName("hrv_base_low") val hrvBaseLow: Float? = null,
+    @SerialName("hrv_base_high") val hrvBaseHigh: Float? = null,
+    @SerialName("hr_base_low") val hrBaseLow: Float? = null,
+    @SerialName("hr_base_high") val hrBaseHigh: Float? = null,
+    @SerialName("breath_base_low") val breathBaseLow: Float? = null,
+    @SerialName("breath_base_high") val breathBaseHigh: Float? = null,
+    @SerialName("temp_base_low") val tempBaseLow: Float? = null,
+    @SerialName("temp_base_high") val tempBaseHigh: Float? = null,
+    @SerialName("overnight_start") val overnightStart: List<String?> = emptyList(),
+    @SerialName("overnight_step_s") val overnightStepS: Int = 300,
+    @SerialName("overnight_hr_bpm") val overnightHrBpm: List<List<Int?>?> = emptyList(),
+    @SerialName("overnight_hrv_ms") val overnightHrvMs: List<List<Int?>?> = emptyList(),
 )
 
 @Serializable

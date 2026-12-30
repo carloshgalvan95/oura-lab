@@ -53,6 +53,7 @@ import lab.oura.app.story.AssociationRow
 import lab.oura.app.story.StoryFeed
 import lab.oura.app.story.StoryCopy
 import lab.oura.app.story.StoryFormat
+import lab.oura.app.story.VitalMetric
 import lab.oura.app.story.balanceSplit
 import lab.oura.app.story.valueRange
 import lab.oura.app.story.weekMeans
@@ -227,11 +228,14 @@ fun DetailScreen(
     modifier: Modifier = Modifier,
     focusDate: LocalDate? = null,
     marginOverride: Dp? = null,
+    vital: VitalMetric = VitalMetric.Hrv,
+    onVital: ((VitalMetric) -> Unit)? = null,
 ) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
     var range by rememberSaveable(kind) { mutableStateOf(DetailRange.Month) }
-    var selected by remember(kind, range) { mutableStateOf<Int?>(null) }
+    var shownVital by remember(kind, vital) { mutableStateOf(vital) }
+    var selected by remember(kind, range, shownVital) { mutableStateOf<Int?>(null) }
     val ledger = remember { EntranceLedger() }
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(selected) { if (selected != null) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
@@ -260,6 +264,10 @@ fun DetailScreen(
                         DetailKind.Weight -> WeightDetail(feed, range, selected, onBack != null, { range = it }, { selected = it })
                         DetailKind.Balance -> BalanceDetail(feed, range, selected, onBack != null, { range = it }, { selected = it })
                         DetailKind.Sleep -> SleepDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it })
+                        DetailKind.NightVitals -> VitalsDetail(
+                            feed, shownVital, range, selected, focusDate, onBack != null,
+                            { shownVital = it; onVital?.invoke(it) }, { range = it }, { selected = it },
+                        )
                         DetailKind.Associations -> AssociationsDetail(feed)
                     }
                     BasicText(DETAIL_DISCLAIMER, style = type.annotation.copy(color = palette.ink2))

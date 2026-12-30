@@ -6,7 +6,7 @@ The caller is the subject of the bearer token. No path and no body names a user.
 
 ## Versioning
 
-The path starts with `/v1`. Each payload carries `schema_version` with the value `1`. Inside v1, changes are additive. A client ignores keys it does not know. A new chart type needs a new major version, because the six block types are a closed list: `scatter`, `line`, `heatmap`, `bars`, `stacked`, and `columns`. There is no table block. The optional top-level `domains` object is not a block. It carries factual data for the personal hub, starting with `domains.sleep` ([ADR 0019](adr/0019-personal-hub-factual-metrics.md)). Clients that do not know it ignore it.
+The path starts with `/v1`. Each payload carries `schema_version` with the value `1`. Inside v1, changes are additive. A client ignores keys it does not know. The optional `domains.sleep` and `domains.night_vitals` objects follow that rule; their keys are listed in `api/schemas/domain-sleep.schema.json` and `api/schemas/domain-night-vitals.schema.json`. A new chart type needs a new major version, because the six block types are a closed list: `scatter`, `line`, `heatmap`, `bars`, `stacked`, and `columns`. There is no table block. The optional top-level `domains` object is not a block. It carries factual data for the personal hub, starting with `domains.sleep` ([ADR 0019](adr/0019-personal-hub-factual-metrics.md)). Clients that do not know it ignore it.
 
 ## What the device may keep
 

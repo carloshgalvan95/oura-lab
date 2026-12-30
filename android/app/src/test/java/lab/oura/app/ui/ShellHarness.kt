@@ -8,6 +8,7 @@ import java.time.ZoneOffset
 import lab.oura.app.snapshot.parseSnapshot
 import lab.oura.app.story.StoryBuilder
 import lab.oura.app.story.StoryFeed
+import lab.oura.app.story.VitalMetric
 import lab.oura.app.story.freshnessOf
 import lab.oura.design.OuraLabSizeClass
 
@@ -27,6 +28,8 @@ internal object ShellHarness {
         startAt: Destination = Destination.Today,
         startDetail: DetailKind? = null,
         file: String = "normal_day.json",
+        startFilter: HighlightFilter = HighlightFilter.All,
+        startVital: VitalMetric = VitalMetric.Hrv,
     ) {
         val (snapshot, feed) = feed(file)
         OuraTheme(dark = false, sizeClass = OuraLabSizeClass.fromWidth(width.value), reducedMotion = true) {
@@ -43,6 +46,8 @@ internal object ShellHarness {
                 posture = posture,
                 startAt = startAt,
                 startDetail = startDetail,
+                startFilter = startFilter,
+                startVital = startVital,
             )
         }
     }

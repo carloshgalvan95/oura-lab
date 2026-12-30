@@ -1,17 +1,21 @@
 package lab.oura.app.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Dp
+import lab.oura.app.story.VitalMetric
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -102,5 +106,50 @@ class FoldPanesTest {
     fun theRailHasNoBarFade() {
         open(Destination.Today)
         compose.onAllNodes(hasTestTag("bar-fade")).assertCountEquals(0)
+    }
+
+    private fun scrollTodayTo(tag: String) {
+        val list = SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex) and hasAnyAncestor(hasTestTag("today"))
+        compose.onNode(list).performScrollToNode(hasTestTag(tag))
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun theVitalsDetailOpensInTheRightPaneAndMarksOnlyItsOwnCard() {
+        compose.setContent {
+            ShellHarness.Shell(Dp(933f), unfolded, startDetail = DetailKind.NightVitals, startVital = VitalMetric.NightHr)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("detail-nightvitals").assertExists()
+        val list = compose.onNodeWithTag("today").getBoundsInRoot()
+        val pane = compose.onNodeWithTag("detail-nightvitals").getBoundsInRoot()
+        assertTrue("the detail starts at ${pane.left}, the list ends at ${list.right}", pane.left >= list.right)
+        val selected = SemanticsProperties.Selected
+        scrollTodayTo("vital-card-nighthr")
+        compose.onNodeWithTag("vital-card-nighthr").assert(SemanticsMatcher.expectValue(selected, true))
+        compose.onNodeWithTag("vital-card-temperature").assert(SemanticsMatcher.keyNotDefined(selected))
+    }
+
+    @Test
+    fun pickingAnotherVitalsCardSwitchesTheMetricOfThePane() {
+        compose.setContent {
+            ShellHarness.Shell(Dp(933f), unfolded, startDetail = DetailKind.NightVitals, startVital = VitalMetric.NightHr)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("vital-card-hrv").performClick()
+        compose.waitForIdle()
+        scrollTodayTo("vital-card-nighthr")
+        compose.onNodeWithTag("vital-hrv").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+        compose.onNodeWithTag("vital-card-hrv").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+        compose.onNodeWithTag("vital-card-nighthr").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
+    }
+
+    @Test
+    fun nightsPaneDrawsTheOvernightCurvesBelowTheHypnogram() {
+        open(Destination.Nights)
+        compose.onNodeWithTag("overnight-curves").assertExists()
+        val pane = compose.onNodeWithTag("night-pane").getBoundsInRoot()
+        val curves = compose.onNodeWithTag("overnight-curves").getBoundsInRoot()
+        assertTrue(curves.left >= pane.left && curves.right <= pane.right)
     }
 }

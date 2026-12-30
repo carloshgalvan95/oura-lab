@@ -26,6 +26,7 @@ def write_warehouse(
     weights: int = 0,
     seed: int = SEED,
     with_hub: bool = True,
+    with_vitals: bool = True,
 ) -> date:
     """Create a schema-backed warehouse of ``nights`` consecutive synthetic nights.
 
@@ -40,12 +41,15 @@ def write_warehouse(
         with_hub: Whether nights carry an efficiency and a 5 minute phase string, and whether
             most days have a ``sleep_time`` window. They use their own generator, so the other
             columns are the same with or without them.
+        with_vitals: Whether nights carry a breathing rate and 5 minute heart rate and HRV series,
+            and whether readiness rows carry a temperature trend. They use their own generator.
 
     Returns:
         The last night, or ``first`` minus one day when there are none.
     """
     rng = random.Random(seed)
     hub_rng = random.Random(seed + 7)
+    vitals_rng = random.Random(seed + 13)
     connection = connect(path)
     create_schema(connection)
     for index in range(nights):
@@ -63,8 +67,8 @@ def write_warehouse(
                 id, day, type, bedtime_start, bedtime_end, total_sleep_duration,
                 latency, average_hrv, lowest_heart_rate, awake_time,
                 deep_sleep_duration, rem_sleep_duration, light_sleep_duration,
-                efficiency, sleep_phase_5_min
-            ) VALUES (?, ?, 'long_sleep', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                efficiency, sleep_phase_5_min, average_breath, heart_rate, hrv
+            ) VALUES (?, ?, 'long_sleep', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             [
                 f"s{index}",
@@ -81,6 +85,7 @@ def write_warehouse(
                 rng.randrange(9000, 14000),
                 hub_rng.randrange(80, 98) if with_hub else None,
                 _phase_string(hub_rng, (end - start).seconds // 300) if with_hub else None,
+                *_vitals(vitals_rng, start, (end - start).seconds // 300, with_vitals),
             ],
         )
         if with_hub and index % 9 != 7:
@@ -109,10 +114,17 @@ def write_warehouse(
             )
         connection.execute(
             """
-            INSERT INTO daily_readiness (id, day, score, temperature_deviation)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO daily_readiness (
+                id, day, score, temperature_deviation, temperature_trend_deviation
+            ) VALUES (?, ?, ?, ?, ?)
             """,
-            [f"r{index}", day, rng.randrange(55, 95), round(rng.uniform(-0.6, 0.6), 2)],
+            [
+                f"r{index}",
+                day,
+                rng.randrange(55, 95),
+                round(rng.uniform(-0.6, 0.6), 2),
+                round(vitals_rng.uniform(-0.3, 0.3), 2) if with_vitals else None,
+            ],
         )
         connection.execute(
             """
@@ -155,6 +167,22 @@ def _phase_string(rng: random.Random, steps: int) -> str:
     """Return ``steps`` synthetic 5 minute phases that start awake and end awake."""
     body = rng.choices("1234", weights=(2, 5, 2, 1), k=max(steps - 4, 0))
     return "44" + "".join(body) + "44"
+
+
+def _vitals(
+    rng: random.Random, start: datetime, steps: int, with_vitals: bool
+) -> tuple[float | None, str | None, str | None]:
+    """Return a breathing rate and the 5 minute heart rate and HRV series JSON of one night."""
+    if not with_vitals:
+        return None, None, None
+    stamp = start.isoformat()
+    rate = [None if step == 0 else rng.randrange(46, 66) for step in range(steps)]
+    beat = [None if step < 2 else rng.randrange(25, 70) for step in range(steps)]
+    return (
+        round(rng.uniform(13.5, 16.5), 2),
+        json.dumps({"interval": 300.0, "items": rate, "timestamp": stamp}),
+        json.dumps({"interval": 300.0, "items": beat, "timestamp": stamp}),
+    )
 
 
 def clock_after(last_night: date) -> float:
