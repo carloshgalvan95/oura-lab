@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- An optional `domains.activity` block in the v1 snapshot with up to 90 calendar days of steps, calories, an energy-equivalent distance and minutes by intensity, and optionally Oura's daily stress summary with stress and recovery minutes, the resilience level, rest mode periods, and a 5 minute activity class for the latest 14 days (ADR 0021). The current day is marked `partial`. There is no intraday stress series. The Android hub gets Activity and Stress tiles on Today, a context strip of the day before on Nights, Activity and Stress filters in Highlights with weekday patterns, and an Activity detail and a Stress detail.
 - An optional `domains.night_vitals` block in the v1 snapshot with overnight HRV, lowest night heart rate, breathing and temperature deviation, a personal band from 14 nights, and 5 minute overnight series for the latest 14 nights (ADR 0020). The Android hub gets HRV, Night HR and Temperature tiles, overnight curves on Nights, a Heart & recovery filter in Highlights, and a Night vitals detail.
 
 ### Changed
