@@ -19,6 +19,7 @@ import lab.oura.app.snapshot.parseSnapshot
 import lab.oura.app.story.Freshness
 import lab.oura.app.story.StoryBuilder
 import lab.oura.app.story.StoryFeed
+import lab.oura.app.story.VitalMetric
 import lab.oura.app.story.freshnessOf
 import lab.oura.app.ui.AppShell
 import lab.oura.app.ui.Destination
@@ -83,6 +84,7 @@ class StoryScreenshotTest {
         hours: Long = 2,
         posture: Posture = Posture.Unfolded,
         live: Boolean = false,
+        vital: VitalMetric = VitalMetric.Hrv,
         capture: Boolean = true,
         edit: (StoryFeed) -> StoryFeed = { it },
     ) {
@@ -104,6 +106,7 @@ class StoryScreenshotTest {
                 startDetail = detail,
                 startDay = day,
                 startFilter = filter,
+                startVital = vital,
             )
         }
         if (capture) compose.onRoot().captureRoboImage("src/test/snapshots/$name.png", options)
@@ -283,5 +286,44 @@ class StoryScreenshotTest {
     fun fold8SleepDetailUnfoldedLight() = shell(
         "d3_fold8_sleep_detail_unfolded_light", dark = false, width = Dp(933f), detail = DetailKind.Sleep,
         posture = Posture.Flat(Dp(466.5f), Dp(0f)),
+    )
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailNightVitalsPhoneLight() = shell(
+        "d3_detail_night_vitals_phone_light", dark = false, width = Dp(393f), detail = DetailKind.NightVitals, vital = VitalMetric.Hrv,
+    )
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailNightVitalsPhoneDark() = shell(
+        "d3_detail_night_vitals_phone_dark", dark = true, width = Dp(393f), detail = DetailKind.NightVitals, vital = VitalMetric.NightHr,
+    )
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailNightVitalsTemperaturePhoneLight() = shell(
+        "d3_detail_night_vitals_temperature_phone_light", dark = false, width = Dp(393f), detail = DetailKind.NightVitals,
+        vital = VitalMetric.Temperature,
+    )
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun highlightsHeartFilterPhoneLight() = shell(
+        "d3_highlights_heart_phone_light", dark = false, width = Dp(393f), at = Destination.Highlights,
+        filter = HighlightFilter.Heart,
+    )
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun nightsVitalsChipsPhoneLight() = shell(
+        "d3_nights_vitals_chips_phone_light", dark = false, width = Dp(393f), at = Destination.Nights, file = "detail_sparse.json",
+    )
+
+    @Test
+    @Config(qualifiers = "w933dp-h704dp-mdpi")
+    fun fold8NightVitalsUnfoldedLight() = shell(
+        "d3_fold8_night_vitals_unfolded_light", dark = false, width = Dp(933f), detail = DetailKind.NightVitals,
+        vital = VitalMetric.NightHr, posture = Posture.Flat(Dp(466.5f), Dp(0f)),
     )
 }
