@@ -2,7 +2,7 @@ package lab.oura.app.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,6 +20,7 @@ import lab.oura.app.story.StoryCopy
 import lab.oura.app.story.StoryFeed
 import lab.oura.app.story.StoryFormat
 import lab.oura.design.OuraLabChart
+import lab.oura.design.OuraLabSpace
 
 private fun heartDayLabel(day: HeartDay?, story: HeartStory, picked: Boolean): String {
     if (day == null) return "Latest day"
@@ -104,10 +105,10 @@ internal fun HeartDetail(
             }
             workouts.forEachIndexed { index, workout ->
                 val rangeOf = segmentHighlight(curve, workout.start, workout.end, day.date, story.stepS)
-                SummaryLine(
-                    HeartFormat.activityWord(workout.activity),
-                    HeartFormat.minutes(workout.durationMin),
-                    Modifier
+                BasicText(
+                    "${HeartFormat.activityWord(workout.activity)} ${StoryFormat.MIDDOT} ${HeartFormat.minutes(workout.durationMin)}",
+                    style = type.body.copy(color = palette.ink2),
+                    modifier = Modifier
                         .clickable(role = Role.Button) { segment = rangeOf }
                         .testTag("heart-segment-workout-$index"),
                 )
@@ -115,10 +116,10 @@ internal fun HeartDetail(
             sessions.forEachIndexed { index, session ->
                 val end = session.start?.plusMinutes(session.durationMin.toLong())
                 val rangeOf = segmentHighlight(curve, session.start, end, day.date, story.stepS)
-                SummaryLine(
-                    HeartFormat.activityWord(session.sessionType),
-                    HeartFormat.minutes(session.durationMin),
-                    Modifier
+                BasicText(
+                    "${HeartFormat.activityWord(session.sessionType)} ${StoryFormat.MIDDOT} ${HeartFormat.minutes(session.durationMin)}",
+                    style = type.body.copy(color = palette.ink2),
+                    modifier = Modifier
                         .clickable(role = Role.Button) { segment = rangeOf }
                         .testTag("heart-segment-session-$index"),
                 )
@@ -130,9 +131,16 @@ internal fun HeartDetail(
         if (day == null) {
             BasicText("No reading for this day.", style = type.body.copy(color = palette.ink2))
         } else {
-            day.minBpm?.let { SummaryLine("Lowest awake", HeartFormat.bpm(it)) }
-            day.maxBpm?.let { SummaryLine("Highest awake", HeartFormat.bpm(it)) }
-            day.avgAwakeBpm?.let { SummaryLine("Mean awake", HeartFormat.bpm(it)) }
+            val parts = listOfNotNull(
+                day.minBpm?.let { "lowest awake ${HeartFormat.bpm(it)}" },
+                day.maxBpm?.let { "highest ${HeartFormat.bpm(it)}" },
+                day.avgAwakeBpm?.let { "mean ${HeartFormat.bpm(it)}" },
+            )
+            BasicText(
+                if (parts.isEmpty()) "No reading for this day." else parts.joinToString(" ${StoryFormat.MIDDOT} ")
+                    .replaceFirstChar { it.uppercase() } + ".",
+                style = type.body.copy(color = palette.ink2),
+            )
         }
     }
 }
@@ -153,79 +161,87 @@ internal fun WorkoutsDetail(
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
     val shown = story.days.takeLast(range.nights)
+    val window = shown.size.coerceAtLeast(1)
     val day = selected?.let { shown.getOrNull(it) } ?: focusDate?.let(story::dayOn) ?: story.latest
-    val end = day?.date ?: story.days.last().date
-    val minutes = story.weekMinutes(end)
-    val weekIndex = selected?.let { index ->
+    val end = shown.lastOrNull()?.date ?: story.days.last().date
+    val weekly = window > 28
+    val minutes = story.rangeMinutes(end, window)
+    val chartDays = if (weekly) story.weeklyMinutes(end, window) else story.dailyMinutes(end, window)
+    val chartIndex = selected?.let { index ->
         val date = shown.getOrNull(index)?.date ?: return@let null
-        val start = end.minusDays(6)
-        if (date.isBefore(start) || date.isAfter(end)) null else (date.toEpochDay() - start.toEpochDay()).toInt()
+        if (weekly) {
+            chartDays.indexOfLast { !it.first.isBefore(date) && it.first.minusDays(6) <= date }.takeIf { it >= 0 }
+        } else {
+            chartDays.indexOfFirst { it.first == date }.takeIf { it >= 0 }
+        }
     }
     HeroBlock(
         DetailHero(
             kicker = StoryCopy.activityKicker(
                 heartDayLabel(day, story, selected != null),
-                shown.size,
-                story.workouts.count { workout -> shown.any { it.date == workout.date } },
+                window,
+                story.workoutsIn(end, window),
             ),
             numeral = HeartFormat.minutes(minutes),
-            words = "${StoryFormat.MIDDOT} this week",
+            words = "${StoryFormat.MIDDOT} over $window days",
         ),
         showNumeral,
     )
     RangePills(range, onRange, available = story.days.size, unit = "days")
-    ChartCard(StoryCopy.workoutsWeekTitle(minutes, end)) {
+    ChartCard(StoryCopy.workoutsRangeTitle(minutes, window)) {
         ScrubWell(
-            7,
-            weekIndex,
-            weekIndex?.let { index ->
-                val date = end.minusDays((6 - index).toLong())
-                val dayMinutes = story.workoutsOn(date).sumOf { it.durationMin.toDouble() }.toFloat()
+            chartDays.size,
+            chartIndex,
+            chartIndex?.let { index ->
+                val (date, dayMinutes) = chartDays[index]
                 calloutFor(date, if (dayMinutes > 0f) HeartFormat.minutes(dayMinutes) else null)
             },
             rightMargin = AxisLabelMargin,
-            legend = WorkoutsWeekLegend,
+            legend = if (weekly) "Bars: weekly workout minutes ${StoryFormat.MIDDOT} Dash: no workout" else WorkoutsWeekLegend,
         ) { chartModifier ->
             WorkoutWeekChart(
                 story,
                 end,
                 chartModifier,
-                selected = weekIndex,
+                selected = chartIndex,
                 detail = true,
                 onScrub = { index ->
-                    val date = end.minusDays((6 - index).toLong())
+                    val date = chartDays.getOrNull(index)?.first ?: return@WorkoutWeekChart
                     val mapped = shown.indexOfFirst { it.date == date }
                     if (mapped >= 0) onScrub(mapped)
                 },
                 topLane = OuraLabChart.CalloutLane,
+                window = window,
+                weekly = weekly,
             )
         }
     }
-    val byType = story.minutesByActivity(range.nights)
+    val byType = story.minutesByActivity(window)
     if (byType.isNotEmpty()) {
-        ChartCard(StoryCopy.workoutsTypeTitle(byType, range.nights)) {
-            WorkoutTypeBars(byType, Modifier.fillMaxWidth().height(OuraLabChart.DetailHeight), detail = true)
-            byType.forEach { (activity, total) ->
-                SummaryLine(HeartFormat.activityWord(activity), HeartFormat.minutes(total))
+        ChartCard(StoryCopy.workoutsTypeTitle(byType, window)) {
+            Well(Modifier.fillMaxWidth()) {
+                WorkoutTypeBars(
+                    byType,
+                    Modifier.fillMaxWidth().padding(OuraLabSpace.M),
+                    detail = true,
+                )
             }
         }
     }
-    val byIntensity = story.minutesByIntensity(range.nights)
+    val byIntensity = story.minutesByIntensity(window)
     if (byIntensity.isNotEmpty()) {
         StoryCard {
             Kicker("By intensity")
-            byIntensity.forEach { (level, total) ->
-                SummaryLine(level.replaceFirstChar { it.uppercase() }, HeartFormat.minutes(total))
-            }
+            WorkoutIntensityBar(byIntensity)
         }
     }
     if (story.hasSessions) {
         StoryCard {
             Kicker("Sessions ${StoryFormat.MIDDOT} n ${story.sessions.size}")
             story.sessions.takeLast(8).forEach { session ->
-                SummaryLine(
-                    "${StoryFormat.monthDay(session.date)} ${StoryFormat.MIDDOT} ${HeartFormat.activityWord(session.sessionType)}",
-                    HeartFormat.minutes(session.durationMin),
+                BasicText(
+                    "${StoryFormat.monthDay(session.date)} ${StoryFormat.MIDDOT} ${HeartFormat.activityWord(session.sessionType)} ${StoryFormat.MIDDOT} ${HeartFormat.minutes(session.durationMin)}",
+                    style = type.body.copy(color = palette.ink2),
                 )
             }
         }

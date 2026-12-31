@@ -1,11 +1,20 @@
 package lab.oura.app.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -105,7 +114,7 @@ fun HeartRangeChart(
                 )
                 return@forEachIndexed
             }
-            val color = if (selected == index) palette.ink else palette.clay
+            val color = if (selected == index) palette.ink else palette.indigo
             drawLine(
                 color,
                 Offset(x, plot.y(high.toFloat(), floor, ceil)),
@@ -140,7 +149,7 @@ private fun DrawScope.drawMiniRange(
         val x = slot * index + slot / 2f
         val yHigh = size.height * (1f - (high - floor) / span)
         val yLow = size.height * (1f - (low - floor) / span)
-        val color = if (selected == index) palette.ink else palette.clay
+        val color = if (selected == index) palette.ink else palette.indigo
         drawLine(color, Offset(x, yHigh), Offset(x, yLow), OuraLabStroke.DataPrimary.toPx(), StrokeCap.Round)
         day.avgAwakeBpm?.let { avg ->
             val y = size.height * (1f - (avg - floor) / span)
@@ -149,7 +158,13 @@ private fun DrawScope.drawMiniRange(
     }
 }
 
-/** Week workout minutes as columns, with a mark on days that have a workout. Detail mode adds axes. */
+/** The sparkline cap of the Today workouts card, in minutes. A longer session still reads as a full bar. */
+private const val WorkoutSparkCapMin = 60f
+
+/**
+ * Workout minutes as columns over [window] days ending on [end]. [weekly] draws one column per week.
+ * Detail mode adds a minute axis and date labels. The Today spark uses thin bars capped at 60 minutes.
+ */
 @Composable
 fun WorkoutWeekChart(
     story: HeartStory,
@@ -159,40 +174,53 @@ fun WorkoutWeekChart(
     detail: Boolean = false,
     onScrub: ((Int) -> Unit)? = null,
     topLane: Dp = OuraLabSpace.S0,
+    window: Int = 7,
+    weekly: Boolean = false,
 ) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
     val measurer = rememberTextMeasurer()
-    val days = remember(story, end) {
-        (6 downTo 0).map { offset ->
-            val date = end.minusDays(offset.toLong())
-            date to story.workoutsOn(date).sumOf { it.durationMin.toDouble() }.toFloat()
-        }
+    val days = remember(story, end, window, weekly) {
+        if (weekly) story.weeklyMinutes(end, window) else story.dailyMinutes(end, window)
     }
     val rawTop = days.maxOfOrNull { it.second } ?: 0f
     val top = remember(days, detail) {
-        if (detail) ActivityFormat.minuteAxisTop(rawTop) else rawTop.coerceAtLeast(30f)
+        if (detail) ActivityFormat.minuteAxisTop(rawTop) else WorkoutSparkCapMin
     }
     val micro = type.micro.copy(color = palette.ink3)
     val bottom = if (detail) axisBottom(OuraLabSpace.S2xl, micro, measurer) else OuraLabSpace.S0
     val rightMargin = if (detail) AxisLabelMargin else OuraLabSpace.S0
     val scrubModifier = if (onScrub == null) Modifier else Modifier.scrub(days.size, OuraLabSpace.M, onScrub, rightMargin)
+    val spanWords = if (weekly) "weekly workout minutes over $window days" else "workout minutes over the last $window days"
     Canvas(
         modifier
             .fillMaxWidth()
             .then(scrubModifier)
-            .semantics { contentDescription = "Workout minutes over the last 7 days." }
+            .semantics { contentDescription = spanWords.replaceFirstChar { it.uppercase() } + "." }
             .testTag("workouts-week-chart"),
     ) {
         if (!detail) {
-            val slot = size.width / 7f
+            val slot = size.width / days.size.coerceAtLeast(1)
+            val barWidth = OuraLabSpace.Xs.toPx()
             days.forEachIndexed { index, (_, minutes) ->
-                val height = size.height * (minutes / top.coerceAtLeast(1f))
-                val left = slot * index + slot * 0.2f
-                drawRect(
-                    if (minutes > 0f) palette.moss else palette.hairline,
-                    Offset(left, size.height - height),
-                    Size(slot * 0.6f, height.coerceAtLeast(if (minutes > 0f) 2f else 1f)),
+                val cx = slot * index + slot / 2f
+                if (minutes <= 0f) {
+                    drawLine(
+                        palette.stone,
+                        Offset(cx - barWidth / 2f, size.height - OuraLabStroke.Hairline.toPx()),
+                        Offset(cx + barWidth / 2f, size.height - OuraLabStroke.Hairline.toPx()),
+                        OuraLabStroke.DataPrimary.toPx(),
+                        StrokeCap.Round,
+                    )
+                    return@forEachIndexed
+                }
+                val capped = minutes.coerceAtMost(top)
+                val height = size.height * (capped / top.coerceAtLeast(1f))
+                drawRoundRect(
+                    palette.moss,
+                    Offset(cx - barWidth / 2f, size.height - height),
+                    Size(barWidth, height.coerceAtLeast(OuraLabStroke.Hairline.toPx())),
+                    CornerRadius(barWidth / 2f),
                 )
             }
             return@Canvas
@@ -209,7 +237,8 @@ fun WorkoutWeekChart(
         }
         drawAxisTicks(measurer, micro, plot, ticks.map { ActivityFormat.minuteTick(it) to plot.y(it, 0f, top) })
         val slot = plot.width / days.size.coerceAtLeast(1)
-        val barWidth = max(slot * 0.62f, 1f)
+        val cap = if (days.size > 14) OuraLabSpace.WeekGap.toPx() else slot * 0.62f
+        val barWidth = max(minOf(slot * 0.62f, cap), 1f)
         days.forEachIndexed { index, (_, minutes) ->
             val cx = plot.left + slot * (index + 0.5f)
             if (minutes <= 0f) {
@@ -231,15 +260,31 @@ fun WorkoutWeekChart(
         }
         selected?.takeIf { it in days.indices }?.let { index ->
             val minutes = days[index].second
-            drawSelectedWeekBar(plot, index, days.size, if (minutes > 0f) plot.y(minutes, 0f, top) else plot.bottom, palette.ink)
+            drawSelectedWeekBar(plot, index, days.size, if (minutes > 0f) plot.y(minutes, 0f, top) else plot.bottom, palette.ink, barWidth)
         }
-        drawDateAxis(measurer, days.map { it.first }, micro, plot, "Latest")
+        if (weekly) {
+            val y = plot.bottom + OuraLabSpace.S.toPx()
+            days.forEachIndexed { index, _ ->
+                val fraction = if (days.size <= 1) 0.5f else index / (days.size - 1).toFloat()
+                if (index == 0 || index == days.lastIndex || index == days.size / 2) {
+                    drawAxisLabel(measurer, "Wk ${index + 1}", micro, plot.left + plot.width * fraction, y, fraction, plot)
+                }
+            }
+        } else {
+            drawDateAxis(measurer, days.map { it.first }, micro, plot, "Latest")
+        }
     }
 }
 
-private fun DrawScope.drawSelectedWeekBar(plot: Plot, index: Int, count: Int, top: Float, color: androidx.compose.ui.graphics.Color) {
+private fun DrawScope.drawSelectedWeekBar(
+    plot: Plot,
+    index: Int,
+    count: Int,
+    top: Float,
+    color: androidx.compose.ui.graphics.Color,
+    barWidth: Float,
+) {
     val slot = plot.width / count.coerceAtLeast(1)
-    val barWidth = max(slot * 0.62f, 1f)
     val cx = plot.left + slot * (index + 0.5f)
     drawRoundRect(
         color,
@@ -336,7 +381,7 @@ fun HeartDayCurve(
                 path.lineTo(at.x, at.y)
             }
         }
-        drawPath(path, palette.clay, style = Stroke(OuraLabStroke.DataPrimary.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(path, palette.indigo, style = Stroke(OuraLabStroke.DataPrimary.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         selected?.takeIf { it in samples.indices }?.let { index ->
             val x = xAt(index)
             drawLine(palette.ink3, Offset(x, plot.top), Offset(x, plot.bottom), OuraLabStroke.Hairline.toPx())
@@ -356,7 +401,7 @@ fun HeartDayCurve(
     }
 }
 
-/** Minutes by activity as horizontal bars. Detail mode adds a minute axis. */
+/** Minutes by activity as labeled horizontal bars, with the duration and the share of the window. */
 @Composable
 fun WorkoutTypeBars(
     rows: List<Pair<String, Float>>,
@@ -365,53 +410,90 @@ fun WorkoutTypeBars(
 ) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
-    val measurer = rememberTextMeasurer()
-    val rawTop = rows.maxOfOrNull { it.second } ?: 0f
-    val top = remember(rows, detail) {
-        if (detail) ActivityFormat.minuteAxisTop(rawTop) else rawTop.coerceAtLeast(1f)
-    }
-    val micro = type.micro.copy(color = palette.ink3)
-    val bottom = if (detail) axisBottom(OuraLabSpace.S2xl, micro, measurer) else OuraLabSpace.S0
-    Canvas(
+    val total = rows.sumOf { it.second.toDouble() }.toFloat()
+    val top = rows.maxOfOrNull { it.second }?.coerceAtLeast(1f) ?: 1f
+    Column(
         modifier
             .fillMaxWidth()
-            .then(if (detail) Modifier else Modifier.height(OuraLabChart.MiniHeight))
             .semantics { contentDescription = "Workout minutes by type." }
             .testTag("workouts-type-bars"),
+        verticalArrangement = Arrangement.spacedBy(if (detail) OuraLabSpace.M else OuraLabSpace.S),
     ) {
-        if (rows.isEmpty()) return@Canvas
-        if (!detail) {
-            val slot = size.height / rows.size
-            rows.forEachIndexed { index, (_, minutes) ->
-                val width = size.width * (minutes / top.coerceAtLeast(1f))
-                drawRect(palette.moss, Offset(0f, slot * index + slot * 0.2f), Size(width, slot * 0.6f))
+        rows.forEach { (activity, minutes) ->
+            val share = if (total <= 0f) 0 else kotlin.math.round(minutes / total * 100f).toInt()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                BasicText(HeartFormat.activityWord(activity), style = type.body.copy(color = palette.ink2), maxLines = 1)
+                BasicText(
+                    "${HeartFormat.minutes(minutes)} ${StoryFormat.MIDDOT} $share%",
+                    style = type.bodyStrong.copy(color = palette.ink),
+                    maxLines = 1,
+                )
             }
-            return@Canvas
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(OuraLabChart.ZoneBar)
+                    .clip(RoundedCornerShape(OuraLabRadius.Full))
+                    .background(palette.sand),
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth((minutes / top).coerceIn(0f, 1f))
+                        .height(OuraLabChart.ZoneBar)
+                        .clip(RoundedCornerShape(OuraLabRadius.Full))
+                        .background(palette.moss),
+                )
+            }
         }
-        val plot = plotOf(OuraLabSpace.M, OuraLabSpace.S, bottom, AxisLabelMargin)
-        val ticks = listOf(0f, top / 2f, top)
-        ticks.forEach { tick ->
-            val x = plot.left + plot.width * tick / top.coerceAtLeast(1f)
-            drawLine(palette.hairline, Offset(x, plot.top), Offset(x, plot.bottom), OuraLabStroke.Hairline.toPx())
-        }
-        val slot = plot.height / rows.size
-        rows.forEachIndexed { index, (_, minutes) ->
-            val width = plot.width * (minutes / top.coerceAtLeast(1f))
-            val y = plot.top + slot * index + slot * 0.2f
-            drawRoundRect(
-                palette.moss,
-                Offset(plot.left, y),
-                Size(max(width, 1f), slot * 0.6f),
-                CornerRadius(OuraLabRadius.Xs.toPx() / 2f),
+        if (detail) {
+            BasicText(
+                "0 ${StoryFormat.MIDDOT} ${ActivityFormat.minuteTick(top / 2f)} ${StoryFormat.MIDDOT} ${ActivityFormat.minuteTick(top)}",
+                style = type.micro.copy(color = palette.ink3),
             )
-        }
-        val y = plot.bottom + OuraLabSpace.S.toPx()
-        ticks.forEach { tick ->
-            val fraction = tick / top.coerceAtLeast(1f)
-            drawAxisLabel(measurer, ActivityFormat.minuteTick(tick), micro, plot.left + plot.width * fraction, y, fraction, plot)
         }
     }
 }
+
+/** Workout minutes by intensity as one stacked bar, with a compact legend. Hidden when [rows] is empty. */
+@Composable
+fun WorkoutIntensityBar(rows: List<Pair<String, Float>>, modifier: Modifier = Modifier) {
+    if (rows.isEmpty()) return
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val total = rows.sumOf { it.second.toDouble() }.toFloat()
+    Column(
+        modifier.fillMaxWidth().testTag("workouts-intensity-bar"),
+        verticalArrangement = Arrangement.spacedBy(OuraLabSpace.S),
+    ) {
+        Row(Modifier.fillMaxWidth().height(OuraLabChart.ZoneBar), horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S2xs)) {
+            rows.forEach { (level, minutes) ->
+                if (minutes > 0f && total > 0f) {
+                    Box(
+                        Modifier
+                            .weight(minutes)
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(OuraLabRadius.Full))
+                            .background(workoutIntensityColor(level, palette)),
+                    )
+                }
+            }
+        }
+        BasicText(
+            rows.joinToString(" ${StoryFormat.MIDDOT} ") { (level, minutes) ->
+                val share = if (total <= 0f) 0 else kotlin.math.round(minutes / total * 100f).toInt()
+                "${level.replaceFirstChar { it.uppercase() }} ${HeartFormat.minutes(minutes)} ${StoryFormat.MIDDOT} $share%"
+            },
+            style = type.caption.copy(color = palette.ink2),
+        )
+    }
+}
+
+private fun workoutIntensityColor(level: String, palette: lab.oura.design.OuraLabPalette): androidx.compose.ui.graphics.Color =
+    when (level) {
+        "easy" -> palette.stone
+        "hard" -> palette.ochre
+        else -> palette.moss
+    }
 
 internal fun segmentHighlight(
     samples: List<Int?>,
