@@ -93,13 +93,17 @@ class HeartUiTest {
     fun theHeartDetailDrawsTheDayCurve() {
         open(detail = DetailKind.HeartRate)
         compose.onNodeWithTag("detail-heartrate").assertExists()
+        compose.onNode(hasText("Awake heart rate ranged", substring = true), useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("heart-day-curve").assertExists()
+        compose.onNode(hasText("Heart rate on Jun 28", substring = true), useUnmergedTree = true).assertExists()
     }
 
     @Test
     fun theWorkoutsDetailDrawsTheWeekChart() {
         open(detail = DetailKind.Workouts)
         compose.onNodeWithTag("detail-workouts").assertExists()
+        compose.onNodeWithTag("workouts-week-chart").assertExists()
+        compose.onNode(hasText("Workout time was", substring = true), useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("workouts-note").assertExists()
     }
 

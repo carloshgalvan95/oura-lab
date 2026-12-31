@@ -13,10 +13,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import java.time.LocalDate
+import lab.oura.app.story.HeartDay
 import lab.oura.app.story.HeartFormat
 import lab.oura.app.story.HeartStory
+import lab.oura.app.story.StoryCopy
 import lab.oura.app.story.StoryFeed
 import lab.oura.app.story.StoryFormat
+import lab.oura.design.OuraLabChart
+
+private fun heartDayLabel(day: HeartDay?, story: HeartStory, picked: Boolean): String {
+    if (day == null) return "Latest day"
+    return if (!picked && day.date == story.latest?.date) "Latest day" else StoryFormat.fullDay(day.date)
+}
+
+private fun rangeCallout(day: HeartDay): String = calloutFor(day.date, HeartFormat.range(day))
 
 /** Day heart rate curve with workout and session segments. Selecting a segment highlights it. */
 @Composable
@@ -27,7 +37,7 @@ internal fun HeartDetail(
     focusDate: LocalDate?,
     showNumeral: Boolean,
     onRange: (DetailRange) -> Unit,
-    @Suppress("UNUSED_PARAMETER") onScrub: (Int) -> Unit,
+    onScrub: (Int) -> Unit,
 ) {
     val story = feed.heart ?: return NoReading()
     val palette = LocalOuraPalette.current
@@ -36,31 +46,62 @@ internal fun HeartDetail(
     val picked = selected?.let { shown.getOrNull(it) }
     val day = picked ?: focusDate?.let(story::dayOn) ?: story.latest
     var segment by remember(day?.date) { mutableStateOf<IntRange?>(null) }
+    var step by remember(day?.date) { mutableStateOf<Int?>(null) }
     HeroBlock(
         DetailHero(
-            kicker = "Heart rate ${StoryFormat.MIDDOT} n ${shown.count { it.avgAwakeBpm != null }}",
+            kicker = StoryCopy.activityKicker(
+                heartDayLabel(day, story, picked != null),
+                shown.size,
+                shown.count { it.avgAwakeBpm != null },
+            ),
             numeral = day?.avgAwakeBpm?.let(HeartFormat::bpm) ?: "No reading",
             words = day?.let(HeartFormat::range)?.let { "${StoryFormat.MIDDOT} $it" } ?: "",
         ),
         showNumeral,
     )
     RangePills(range, onRange, available = story.days.size, unit = "days")
-    ChartCard("Awake range") {
+    ChartCard(StoryCopy.heartRangeTitle(shown)) {
         ScrubWell(
             shown.size,
             selected,
-            day?.let { calloutFor(it.date, HeartFormat.range(it)) },
-            legend = "Min to max awake heart rate. The mark is the mean.",
+            picked?.let(::rangeCallout),
+            rightMargin = AxisLabelMargin,
+            legend = HeartRangeLegend,
         ) { chartModifier ->
-            HeartRangeChart(shown, chartModifier, selected)
+            HeartRangeChart(shown, chartModifier, selected, detail = true, onScrub = onScrub, topLane = OuraLabChart.CalloutLane)
         }
     }
     val curve = day?.curve
     if (day != null && curve != null) {
         val workouts = story.workoutsOn(day.date)
         val sessions = story.sessionsOn(day.date)
-        ChartCard("Day curve") {
-            HeartDayCurve(curve, Modifier.fillMaxWidth().testTag("heart-day-curve"), highlight = segment)
+        val workoutRanges = workouts.mapNotNull { workout ->
+            segmentHighlight(curve, workout.start, workout.end, day.date, story.stepS)
+        }
+        val sessionRanges = sessions.mapNotNull { session ->
+            val end = session.start?.plusMinutes(session.durationMin.toLong())
+            segmentHighlight(curve, session.start, end, day.date, story.stepS)
+        }
+        ChartCard(StoryCopy.heartCurveTitle(day.date, workouts.isNotEmpty(), sessions.isNotEmpty())) {
+            ScrubWell(
+                curve.size,
+                step,
+                step?.let { heartCurveCallout(curve, it, story.stepS) },
+                rightMargin = AxisLabelMargin,
+                legend = heartCurveLegend(workouts.isNotEmpty(), sessions.isNotEmpty()),
+            ) { chartModifier ->
+                HeartDayCurve(
+                    curve,
+                    chartModifier,
+                    stepS = story.stepS,
+                    workoutRanges = workoutRanges,
+                    sessionRanges = sessionRanges,
+                    highlight = segment,
+                    selected = step,
+                    onScrub = { step = it },
+                    topLane = OuraLabChart.CalloutLane,
+                )
+            }
             workouts.forEachIndexed { index, workout ->
                 val rangeOf = segmentHighlight(curve, workout.start, workout.end, day.date, story.stepS)
                 SummaryLine(
@@ -85,7 +126,7 @@ internal fun HeartDetail(
         }
     }
     StoryCard {
-        Kicker("Around the day")
+        Kicker("Around the day${day?.let { " ${StoryFormat.MIDDOT} ${StoryFormat.monthDay(it.date)}" }.orEmpty()}")
         if (day == null) {
             BasicText("No reading for this day.", style = type.body.copy(color = palette.ink2))
         } else {
@@ -105,7 +146,7 @@ internal fun WorkoutsDetail(
     focusDate: LocalDate?,
     showNumeral: Boolean,
     onRange: (DetailRange) -> Unit,
-    @Suppress("UNUSED_PARAMETER") onScrub: (Int) -> Unit,
+    onScrub: (Int) -> Unit,
 ) {
     val story = feed.heart ?: return NoReading()
     if (!story.hasWorkouts && !story.hasSessions) return NoReading()
@@ -115,22 +156,55 @@ internal fun WorkoutsDetail(
     val day = selected?.let { shown.getOrNull(it) } ?: focusDate?.let(story::dayOn) ?: story.latest
     val end = day?.date ?: story.days.last().date
     val minutes = story.weekMinutes(end)
+    val weekIndex = selected?.let { index ->
+        val date = shown.getOrNull(index)?.date ?: return@let null
+        val start = end.minusDays(6)
+        if (date.isBefore(start) || date.isAfter(end)) null else (date.toEpochDay() - start.toEpochDay()).toInt()
+    }
     HeroBlock(
         DetailHero(
-            kicker = "Workouts ${StoryFormat.MIDDOT} n ${story.workouts.size}",
+            kicker = StoryCopy.activityKicker(
+                heartDayLabel(day, story, selected != null),
+                shown.size,
+                story.workouts.count { workout -> shown.any { it.date == workout.date } },
+            ),
             numeral = HeartFormat.minutes(minutes),
             words = "${StoryFormat.MIDDOT} this week",
         ),
         showNumeral,
     )
     RangePills(range, onRange, available = story.days.size, unit = "days")
-    ChartCard("Week minutes") {
-        WorkoutWeekChart(story, end, Modifier.fillMaxWidth().height(lab.oura.design.OuraLabChart.DetailHeight))
+    ChartCard(StoryCopy.workoutsWeekTitle(minutes, end)) {
+        ScrubWell(
+            7,
+            weekIndex,
+            weekIndex?.let { index ->
+                val date = end.minusDays((6 - index).toLong())
+                val dayMinutes = story.workoutsOn(date).sumOf { it.durationMin.toDouble() }.toFloat()
+                calloutFor(date, if (dayMinutes > 0f) HeartFormat.minutes(dayMinutes) else null)
+            },
+            rightMargin = AxisLabelMargin,
+            legend = WorkoutsWeekLegend,
+        ) { chartModifier ->
+            WorkoutWeekChart(
+                story,
+                end,
+                chartModifier,
+                selected = weekIndex,
+                detail = true,
+                onScrub = { index ->
+                    val date = end.minusDays((6 - index).toLong())
+                    val mapped = shown.indexOfFirst { it.date == date }
+                    if (mapped >= 0) onScrub(mapped)
+                },
+                topLane = OuraLabChart.CalloutLane,
+            )
+        }
     }
     val byType = story.minutesByActivity(range.nights)
     if (byType.isNotEmpty()) {
-        ChartCard("By type") {
-            WorkoutTypeBars(byType)
+        ChartCard(StoryCopy.workoutsTypeTitle(byType, range.nights)) {
+            WorkoutTypeBars(byType, Modifier.fillMaxWidth().height(OuraLabChart.DetailHeight), detail = true)
             byType.forEach { (activity, total) ->
                 SummaryLine(HeartFormat.activityWord(activity), HeartFormat.minutes(total))
             }

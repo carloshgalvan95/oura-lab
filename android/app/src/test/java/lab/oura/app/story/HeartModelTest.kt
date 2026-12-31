@@ -70,4 +70,30 @@ class HeartModelTest {
         assertTrue(alone.copy(heart = null).isEmpty)
         assertEquals(LocalDate.of(2024, 6, 28), feed.heart!!.days.last().date)
     }
+
+    @Test
+    fun theTitlesStateTheRangeAndTheDayOnScreen() {
+        val story = storyOf("normal_day.json")
+        assertEquals("Awake heart rate ranged 54 to 158 bpm over 28 days", StoryCopy.heartRangeTitle(story.days))
+        assertEquals("No awake heart rate readings in this range", StoryCopy.heartRangeTitle(emptyList()))
+        assertEquals(
+            "Heart rate on Jun 28, with sessions marked",
+            StoryCopy.heartCurveTitle(LocalDate.of(2024, 6, 28), hasWorkouts = false, hasSessions = true),
+        )
+        assertEquals(
+            "Heart rate on Jun 23, with workouts and sessions marked",
+            StoryCopy.heartCurveTitle(LocalDate.of(2024, 6, 23), hasWorkouts = true, hasSessions = true),
+        )
+        assertEquals("Heart rate on Jun 1", StoryCopy.heartCurveTitle(LocalDate.of(2024, 6, 1), false, false))
+        assertEquals(
+            "Workout time was 1h 36m in the 7 days to Jun 28",
+            StoryCopy.workoutsWeekTitle(story.weekMinutes(LocalDate.of(2024, 6, 28)), LocalDate.of(2024, 6, 28)),
+        )
+        assertEquals(
+            "Walking made up the most workout time over 28 days",
+            StoryCopy.workoutsTypeTitle(story.minutesByActivity(), 28),
+        )
+        assertEquals(50f to 170f, heartDomain(listOf(54, 158)))
+        assertEquals("110", HeartFormat.bpmTick(110f))
+    }
 }

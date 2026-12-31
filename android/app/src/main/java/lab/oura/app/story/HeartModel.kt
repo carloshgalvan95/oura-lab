@@ -152,4 +152,21 @@ object HeartFormat {
 
     fun activityWord(activity: String): String =
         activity.replace('_', ' ').replaceFirstChar { it.uppercase() }
+
+    /** A bpm axis tick: the whole number, with no unit, so the labels stay short. */
+    fun bpmTick(value: Float): String = "%d".format(java.util.Locale.US, kotlin.math.round(value).toInt())
+}
+
+/**
+ * The bpm axis of a heart chart: the readings padded by 4 bpm, then rounded out to a multiple of 10.
+ * An empty list keeps a 40 to 120 scale so a chart with no reading still has a frame.
+ */
+fun heartDomain(values: List<Int>): Pair<Float, Float> {
+    if (values.isEmpty()) return 40f to 120f
+    val low = values.min()
+    val high = values.max()
+    val floor = ((low - 4).coerceAtLeast(0) / 10) * 10
+    var ceil = ((high + 4 + 9) / 10) * 10
+    if (ceil <= floor) ceil = floor + 10
+    return floor.toFloat() to ceil.toFloat()
 }
