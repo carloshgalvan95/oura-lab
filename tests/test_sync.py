@@ -135,12 +135,8 @@ def test_incremental_window_and_upsert(tmp_path: Path) -> None:
     queries = [api.query(request) for request in api.by_path("/daily_sleep")]
     assert queries == [{"start_date": "2024-05-07", "end_date": "2024-05-11"}]
     heart = [api.query(request) for request in api.by_path("/heartrate")]
-    assert heart == [
-        {
-            "start_datetime": "2024-05-07T00:00:00+00:00",
-            "end_datetime": "2024-05-11T00:00:00+00:00",
-        }
-    ]
+    assert heart[0]["start_datetime"] == "2024-02-11T00:00:00+00:00"
+    assert heart[-1]["end_datetime"] == "2024-05-11T00:00:00+00:00"
     _run(settings, api)
     rows = _rows(settings.database_path, "SELECT id, score FROM daily_sleep")
     assert rows == [("sleep-1", 80)]
@@ -153,10 +149,8 @@ def test_datetime_window_uses_the_configured_timezone(tmp_path: Path) -> None:
     moment = datetime(2024, 5, 10, 16, tzinfo=UTC)
     _run(settings, api, clock=clock_at(moment))
     heart = [api.query(request) for request in api.by_path("/heartrate")]
-    assert heart[0] == {
-        "start_datetime": "2024-05-08T00:00:00+09:00",
-        "end_datetime": "2024-05-12T00:00:00+09:00",
-    }
+    assert heart[0]["start_datetime"] == "2024-02-12T00:00:00+09:00"
+    assert heart[-1]["end_datetime"] == "2024-05-12T00:00:00+09:00"
 
 
 def test_raw_round_trip_and_missing_values(tmp_path: Path) -> None:
@@ -272,14 +266,14 @@ def test_skip_partial_and_vo2_alias(tmp_path: Path) -> None:
             return HttpResponse(404, b"missing", {})
         if path.endswith("/vo2_max"):
             query = api.query(request)
-            if query.get("start_date") == "2024-02-09":
+            if query.get("start_date") == "2024-02-11" and "next_token=" not in request.url:
                 record = {
                     "id": "v1",
-                    "day": "2024-02-09",
-                    "timestamp": "2024-02-10T00:00:00+00:00",
+                    "day": "2024-02-11",
+                    "timestamp": "2024-02-12T00:00:00+00:00",
                     "vo2_max": 41,
                 }
-                return HttpResponse(200, json_bytes({"data": [record], "next_token": None}), {})
+                return HttpResponse(200, json_bytes({"data": [record], "next_token": "more"}), {})
             return HttpResponse(404, b"later missing", {})
         if path.endswith("/daily_activity"):
             return HttpResponse(404, b"no activity", {})
@@ -356,18 +350,18 @@ def test_backfill_uses_the_earliest_stored_day(tmp_path: Path) -> None:
     api.add(handler)
     _run(settings, api, mode="backfill")
     heart = api.by_path("/heartrate")
-    assert api.query(heart[0])["start_datetime"].startswith("2021-07-04T00:00:00")
+    assert api.query(heart[0])["start_datetime"].startswith("2024-02-11T00:00:00")
     sleep = api.by_path("/daily_sleep")
     assert api.query(sleep[0])["start_date"] == "2018-01-01"
 
 
 def test_backfill_without_daily_rows_starts_in_2018(tmp_path: Path) -> None:
-    """With no daily rows, heart rate backfill starts on 2018-01-01."""
+    """With no daily rows, heart rate backfill stays inside the 90 day hub window."""
     settings = _prepare(tmp_path)
     api = FakeAPI()
     _run(settings, api, mode="backfill")
     heart = api.by_path("/heartrate")
-    assert api.query(heart[0])["start_datetime"].startswith("2018-01-01T00:00:00")
+    assert api.query(heart[0])["start_datetime"].startswith("2024-02-11T00:00:00")
 
 
 def test_logs_do_not_contain_secrets(tmp_path: Path) -> None:
@@ -505,7 +499,9 @@ def test_future_daily_row_skips_datetime_backfill(tmp_path: Path) -> None:
     api = FakeAPI()
     api.add(handler)
     _run(settings, api, mode="backfill")
-    assert api.by_path("/heartrate") == []
+    heart = api.by_path("/heartrate")
+    assert heart
+    assert api.query(heart[0])["start_datetime"].startswith("2024-02-11T00:00:00")
 
 
 def test_registry_matches_the_brief() -> None:
@@ -548,6 +544,60 @@ def test_registry_matches_the_brief() -> None:
         if endpoint.name != "vo2_max":
             assert endpoint.path == f"/v2/usercollection/{endpoint.name}"
         assert endpoint.fields
+
+
+def test_a_declined_workout_scope_still_syncs_the_rest(tmp_path: Path) -> None:
+    """A 403 on workout skips that collection and keeps the other pulls."""
+    settings = _prepare(tmp_path)
+
+    def handler(request: HttpRequest) -> HttpResponse | None:
+        path = request.url.split("?", 1)[0]
+        if path.endswith("/workout"):
+            return HttpResponse(403, b"forbidden", {})
+        if path.endswith("/daily_sleep"):
+            record = {"id": "sleep-1", "day": "2024-05-10", "score": 1}
+            return HttpResponse(200, json_bytes({"data": [record], "next_token": None}), {})
+        return None
+
+    api = FakeAPI()
+    api.add(handler)
+    _run(settings, api)
+    log = {
+        row[0]: row[1]
+        for row in _rows(settings.database_path, "SELECT endpoint, status FROM sync_log")
+    }
+    assert log["workout"] == "skip_403"
+    assert log["daily_sleep"] == "ok"
+    assert _rows(settings.database_path, "SELECT id FROM daily_sleep") == [("sleep-1",)]
+
+
+def test_personal_info_sync_drops_identifiers(tmp_path: Path) -> None:
+    """When personal_info is enabled, only id and weight are stored."""
+    settings = _prepare(tmp_path, include_personal_info=True)
+
+    def handler(request: HttpRequest) -> HttpResponse | None:
+        if request.url.split("?", 1)[0].endswith("/personal_info"):
+            body = {
+                "id": "person-1",
+                "age": 40,
+                "weight": 71.2,
+                "height": 1.7,
+                "biological_sex": "dropped",
+                "email": "dropped",
+            }
+            return HttpResponse(200, json_bytes(body), {})
+        return None
+
+    api = FakeAPI()
+    api.add(handler)
+    _run(settings, api)
+    row = _rows(
+        settings.database_path,
+        "SELECT weight, age, height, biological_sex, email, raw FROM personal_info",
+    )
+    assert row[0][0] == 71.2
+    assert row[0][1:5] == (None, None, None, None)
+    assert json.loads(str(row[0][5])) == {"id": "person-1", "weight": 71.2}
 
 
 class _Buffer:

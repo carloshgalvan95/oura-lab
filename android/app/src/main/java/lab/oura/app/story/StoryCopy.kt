@@ -1,5 +1,6 @@
 package lab.oura.app.story
 
+import java.time.LocalDate
 import kotlin.math.abs
 
 /** Titles that state the finding. They use observational words and never claim a cause. */
@@ -148,4 +149,38 @@ object StoryCopy {
     }
 
     fun recoveryHeadline(story: RecoveryStory): String = story.verdict.ifBlank { "Recovery over the last nights" }
+
+    /** The headline of the awake range chart: the lowest and highest awake readings in the range on screen. */
+    fun heartRangeTitle(days: List<HeartDay>): String {
+        val present = days.filter { it.minBpm != null && it.maxBpm != null }
+        if (present.isEmpty()) return "No awake heart rate readings in this range"
+        val low = present.minOf { it.minBpm!! }
+        val high = present.maxOf { it.maxBpm!! }
+        return "Awake heart rate ranged $low to $high bpm over ${present.size} days"
+    }
+
+    /** The headline of the day curve: the day on screen and which segments are marked. */
+    fun heartCurveTitle(date: LocalDate, hasWorkouts: Boolean, hasSessions: Boolean): String {
+        val day = StoryFormat.monthDay(date)
+        val marks = when {
+            hasWorkouts && hasSessions -> ", with workouts and sessions marked"
+            hasWorkouts -> ", with workouts marked"
+            hasSessions -> ", with sessions marked"
+            else -> ""
+        }
+        return "Heart rate on $day$marks"
+    }
+
+    /** The headline of the week minutes chart: the workout time of the 7 days ending on [end]. */
+    fun workoutsWeekTitle(minutes: Float, end: LocalDate): String {
+        val day = StoryFormat.monthDay(end)
+        if (minutes <= 0f) return "No workout time in the 7 days to $day"
+        return "Workout time was ${durationWords(minutes)} in the 7 days to $day"
+    }
+
+    /** The headline of the type bars: the activity with the most minutes in the range on screen. */
+    fun workoutsTypeTitle(rows: List<Pair<String, Float>>, days: Int): String {
+        val top = rows.firstOrNull() ?: return "No workout time by type in this range"
+        return "${HeartFormat.activityWord(top.first)} made up the most workout time over $days days"
+    }
 }

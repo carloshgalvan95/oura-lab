@@ -384,4 +384,38 @@ class StoryScreenshotTest {
         "d3_fold8_stress_unfolded_light", dark = false, width = Dp(933f), detail = DetailKind.Stress,
         posture = Posture.Flat(Dp(466.5f), Dp(0f)),
     )
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailHeartPhoneLight() = shell("d3_detail_heart_phone_light", dark = false, width = Dp(393f), detail = DetailKind.HeartRate)
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailHeartPhoneDark() = shell("d3_detail_heart_phone_dark", dark = true, width = Dp(393f), detail = DetailKind.HeartRate)
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailWorkoutsPhoneLight() = shell("d3_detail_workouts_phone_light", dark = false, width = Dp(393f), detail = DetailKind.Workouts)
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun highlightsWorkoutsFilterPhoneLight() = shell(
+        "d3_highlights_workouts_phone_light", dark = false, width = Dp(393f), at = Destination.Highlights,
+        filter = HighlightFilter.Workouts,
+    )
+
+    @Test
+    @Config(qualifiers = "w933dp-h704dp-mdpi")
+    fun fold8HeartUnfoldedLight() = shell(
+        "d3_fold8_heart_unfolded_light", dark = false, width = Dp(933f), detail = DetailKind.HeartRate,
+        posture = Posture.Flat(Dp(466.5f), Dp(0f)),
+    )
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun consentUpdatePhoneLight() = status(
+        "d3_consent_update_phone_light",
+        false,
+        LiveState.NeedsOura(needsReauth = true, notice = lab.oura.app.live.ConsentText.RECONNECT),
+    )
 }

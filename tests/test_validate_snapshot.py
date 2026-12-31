@@ -453,7 +453,7 @@ def _vitals_messages(domain: dict[str, object]) -> list[str]:
 def test_night_vitals_fixtures_pass_with_both_domains() -> None:
     """The long fixture carries sleep and night vitals, and the vitals keep the hub shape."""
     payload = json.loads((FIXTURES / "detail_long_90.json").read_text(encoding="utf-8"))
-    assert set(payload["domains"]) == {"sleep", "night_vitals", "activity"}
+    assert set(payload["domains"]) == {"sleep", "night_vitals", "activity", "heart"}
     assert validate_snapshot(payload).ok
     vitals = _vitals()
     assert vitals["overnight_step_s"] == 300
@@ -715,3 +715,47 @@ def test_activity_day_curve_rules() -> None:
     lone = _activity()
     del lone["class_5_min"]
     assert any("class_5_min must align" in message for message in _activity_messages(lone))
+
+
+def _heart(fixture: str = "detail_long_90.json") -> dict[str, object]:
+    domains = json.loads((FIXTURES / fixture).read_text(encoding="utf-8"))["domains"]
+    assert isinstance(domains, dict)
+    domain = domains["heart"]
+    assert isinstance(domain, dict)
+    return domain
+
+
+def _heart_messages(domain: dict[str, object]) -> list[str]:
+    payload = json.loads((FIXTURES / "detail_long_90.json").read_text(encoding="utf-8"))
+    payload["domains"] = {"heart": domain}
+    return [issue.message for issue in validate_snapshot(payload).issues]
+
+
+def test_heart_fixtures_pass_with_and_without_the_optional_parts() -> None:
+    """The long fixture carries workouts, sessions and the curve. Sparse carries the range."""
+    full = _heart()
+    assert _heart_messages(full) == []
+    sparse = _heart("detail_sparse.json")
+    assert _heart_messages(sparse) == []
+    for key in ("workouts", "sessions", "hr_5_min"):
+        assert key not in sparse
+        assert key in full
+
+
+def test_heart_key_list_is_closed() -> None:
+    """An unlisted key, a gap in days, or a float bpm is rejected."""
+    extra = _heart()
+    extra["heart_score"] = [1]
+    assert any("heart_score" in message for message in _heart_messages(extra))
+
+    gap = _heart()
+    days = list(gap["days"])  # type: ignore[arg-type]
+    days[1] = "2024-06-10"
+    gap["days"] = days
+    assert any("without a gap" in message for message in _heart_messages(gap))
+
+    floating = _heart()
+    series = list(floating["hr_min_bpm"])  # type: ignore[arg-type]
+    series[0] = 60.5
+    floating["hr_min_bpm"] = series
+    assert any("whole numbers" in message for message in _heart_messages(floating))

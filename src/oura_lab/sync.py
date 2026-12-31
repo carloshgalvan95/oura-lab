@@ -49,6 +49,23 @@ logger = logging.getLogger("oura_lab.sync")
 DATE_CHUNK_DAYS = 90
 DATETIME_CHUNK_DAYS = 30
 BACKFILL_START = date(2018, 1, 1)
+HUB_BACKFILL_DAYS = 90
+# ADR 0022: newly granted collections stay inside 90 days so one Lambda run stays
+# under the 5 minute timeout. The original daily collections keep the 2018 start.
+BOUNDED_ENDPOINTS = frozenset(
+    {
+        "heartrate",
+        "workout",
+        "session",
+        "daily_spo2",
+        "daily_cardiovascular_age",
+        "vo2_max",
+        "enhanced_tag",
+        "tag",
+        "ring_battery_level",
+        "ring_configuration",
+    }
+)
 SyncMode = Literal["incremental", "backfill"]
 
 
@@ -262,7 +279,9 @@ def _pull_endpoint(
     if endpoint.opt_in and not settings.include_personal_info:
         return EndpointResult(rows=0, status="disabled", detail=None)
     start = window_start
-    if endpoint.kind == "datetime" and mode == "backfill":
+    if endpoint.name in BOUNDED_ENDPOINTS:
+        start = _bounded_start(connection, endpoint, today, mode, window_start)
+    elif endpoint.kind == "datetime" and mode == "backfill":
         earliest = _earliest_stored_day(connection)
         if earliest is not None:
             start = earliest
@@ -413,6 +432,52 @@ def _chunk_params(
 
 def _midnight(day: date, timezone: ZoneInfo) -> str:
     return datetime(day.year, day.month, day.day, tzinfo=timezone).isoformat()
+
+
+def _bounded_start(
+    connection: duckdb.DuckDBPyConnection,
+    endpoint: Endpoint,
+    today: date,
+    mode: SyncMode,
+    window_start: date,
+) -> date:
+    """Return the first day a newly granted collection should pull.
+
+    An empty table, or a table whose earliest day is still inside the 90 day
+    window but short of it, starts at today minus 89 days. Once that window is
+    filled, incremental mode uses the overlap window.
+    """
+    target = today - timedelta(days=HUB_BACKFILL_DAYS - 1)
+    earliest = _endpoint_earliest_day(connection, endpoint)
+    if earliest is None or earliest > target:
+        return target
+    if mode == "incremental":
+        return window_start
+    return target
+
+
+def _endpoint_earliest_day(
+    connection: duckdb.DuckDBPyConnection, endpoint: Endpoint
+) -> date | None:
+    column = endpoint.date_column()
+    if column is not None:
+        return min_date(connection, endpoint.name, column)
+    if endpoint.kind != "datetime":
+        return None
+    if "timestamp" not in {item.name for item in endpoint.fields}:
+        return None
+    row = connection.execute(f'SELECT MIN("timestamp") FROM "{endpoint.name}"').fetchone()
+    if row is None or row[0] is None:
+        return None
+    value = row[0]
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, str):
+        try:
+            return datetime.fromisoformat(value.replace("Z", "+00:00")).date()
+        except ValueError:
+            return None
+    return None
 
 
 def _earliest_stored_day(connection: duckdb.DuckDBPyConnection) -> date | None:

@@ -574,10 +574,10 @@ def test_no_nights_give_no_vitals_domain(make_warehouse: Maker) -> None:
 
 
 def test_the_full_90_night_fixture_with_both_domains_stays_inside_the_budget() -> None:
-    """The committed 90 day snapshot carries all three domains and is far below 150 KB."""
+    """The committed 90 day snapshot carries all four domains and is far below 150 KB."""
     fixture = Path(__file__).resolve().parents[1] / "fixtures" / "api" / "detail_long_90.json"
     document = json.loads(fixture.read_text(encoding="utf-8"))
-    assert set(document["domains"]) == {"sleep", "night_vitals", "activity"}
+    assert set(document["domains"]) == {"sleep", "night_vitals", "activity", "heart"}
     assert document["domains"]["night_vitals"]["n"] == 90
     assert document["domains"]["sleep"]["n"] == 90
     size = len(json.dumps(document, separators=(",", ":")).encode())
@@ -585,6 +585,8 @@ def test_the_full_90_night_fixture_with_both_domains_stays_inside_the_budget() -
     assert len(json.dumps(document["domains"]["night_vitals"]).encode()) < 25_000
     assert document["domains"]["activity"]["n"] == 90
     assert len(json.dumps(document["domains"]["activity"]).encode()) < 25_000
+    assert document["domains"]["heart"]["n"] == 90
+    assert len(json.dumps(document["domains"]["heart"]).encode()) < 40_000
 
 
 def _activity(document: Snapshot) -> Snapshot:

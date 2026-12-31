@@ -11,6 +11,8 @@ from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
+import duckdb
+
 from oura_lab.storage import connect, create_schema
 
 FIRST_NIGHT = date(2024, 3, 1)
@@ -32,6 +34,7 @@ def write_warehouse(
     with_activity: bool = True,
     with_resilience: bool = False,
     rest_periods: Sequence[tuple[date, date | None]] = (),
+    with_heart: bool = True,
 ) -> date:
     """Create a schema-backed warehouse of ``nights`` consecutive synthetic nights.
 
@@ -52,6 +55,7 @@ def write_warehouse(
             and non wear time, and a 5 minute class string. They use their own generator.
         with_resilience: Whether to store a resilience level per night.
         rest_periods: Rest mode periods to store, as start and end days. An end of None is open.
+        with_heart: Whether to store awake heart rate, workouts and sessions.
 
     Returns:
         The last night, or ``first`` minus one day when there are none.
@@ -172,6 +176,8 @@ def write_warehouse(
             "INSERT INTO rest_mode_period (id, start_day, end_day) VALUES (?, ?, ?)",
             [f"m{index}", start, end],
         )
+    if with_heart:
+        _write_heart(connection, nights, first)
     for index in range(weights):
         synced = datetime(first.year, first.month, first.day, 9, tzinfo=UTC) + timedelta(days=index)
         connection.execute(
@@ -223,6 +229,63 @@ def _vitals(
         json.dumps({"interval": 300.0, "items": rate, "timestamp": stamp}),
         json.dumps({"interval": 300.0, "items": beat, "timestamp": stamp}),
     )
+
+
+def _write_heart(connection: duckdb.DuckDBPyConnection, nights: int, first: date) -> None:
+    """Store synthetic awake heart rate, workouts and sessions for ``nights`` days."""
+    rng = random.Random(SEED + 29)
+    for index in range(nights):
+        day = first + timedelta(days=index)
+        samples = (
+            (10, 62 + rng.randrange(0, 8)),
+            (14, 74 + rng.randrange(0, 10)),
+            (18, 70 + rng.randrange(0, 8)),
+        )
+        for hour, bpm in samples:
+            stamp = f"{day.isoformat()}T{hour:02d}:00:00-06:00"
+            connection.execute(
+                'INSERT INTO heartrate (id, "timestamp", bpm, source) VALUES (?, ?, ?, ?)',
+                [f"{stamp}|awake", stamp, bpm, "awake"],
+            )
+        if index % 4 == 1:
+            start = f"{day.isoformat()}T17:00:00-06:00"
+            end = f"{day.isoformat()}T17:40:00-06:00"
+            connection.execute(
+                """
+                INSERT INTO workout (
+                    id, activity, calories, day, intensity, start_datetime, end_datetime
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                [f"w{index}", "walking", 210.0, day, "moderate", start, end],
+            )
+            for minute in range(0, 40, 5):
+                stamp = f"{day.isoformat()}T17:{minute:02d}:00-06:00"
+                connection.execute(
+                    'INSERT INTO heartrate (id, "timestamp", bpm, source) VALUES (?, ?, ?, ?)',
+                    [f"{stamp}|workout", stamp, 120 + rng.randrange(0, 12), "workout"],
+                )
+        if index % 6 == 2:
+            start = f"{day.isoformat()}T21:10:00-06:00"
+            end = f"{day.isoformat()}T21:22:00-06:00"
+            connection.execute(
+                """
+                INSERT INTO session (id, day, type, start_datetime, end_datetime)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                [f"s{index}", day, "relaxation", start, end],
+            )
+        if index >= max(0, nights - 14):
+            for step in range(0, 288, 6):
+                hour = step * 5 // 60
+                minute = (step * 5) % 60
+                if hour < 7 or hour >= 22:
+                    continue
+                stamp = f"{day.isoformat()}T{hour:02d}:{minute:02d}:00-06:00"
+                connection.execute(
+                    'INSERT INTO heartrate (id, "timestamp", bpm, source) VALUES (?, ?, ?, ?)',
+                    [f"{stamp}|awake-curve", stamp, 64 + rng.randrange(0, 16), "awake"],
+                )
 
 
 def clock_after(last_night: date) -> float:

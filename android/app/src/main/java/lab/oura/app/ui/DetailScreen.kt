@@ -276,6 +276,8 @@ fun DetailScreen(
                         )
                         DetailKind.Activity -> ActivityDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it })
                         DetailKind.Stress -> StressDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it })
+                        DetailKind.HeartRate -> HeartDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it })
+                        DetailKind.Workouts -> WorkoutsDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it })
                         DetailKind.Associations -> AssociationsDetail(feed)
                     }
                     BasicText(DETAIL_DISCLAIMER, style = type.annotation.copy(color = palette.ink2))
@@ -392,6 +394,7 @@ private fun WeightDetail(
         val span = valueRange(values)
         SummaryLine("Range", span?.let { "${StoryFormat.kg(it.low)} to ${StoryFormat.kg(it.high)}" } ?: "no reading")
         SummaryLine("Readings in range", (span?.n ?: 0).toString())
+        story.source?.let { SummaryLine("Source", it) }
     }
 }
 

@@ -414,6 +414,112 @@ def _activity_domain(
     return domain
 
 
+HUB_HEART_CURVE_DAYS = 14
+HUB_HEART_STEPS = 288
+HUB_HEART_EVENT_DAYS = 28
+
+
+def _heart_curve(rng: random.Random, workout_at: int | None) -> list[int | None]:
+    """One synthetic 5 minute day curve. Unrecorded night hours stay gaps."""
+    samples: list[int | None] = []
+    for step in range(HUB_HEART_STEPS):
+        hour = step * 5 // 60
+        if hour < 7 or hour >= 22:
+            samples.append(None)
+            continue
+        if step % 17 == 3:
+            samples.append(None)
+            continue
+        base = 68 + int(8 * math.sin(step / 18.0)) + rng.randint(-3, 3)
+        if workout_at is not None and workout_at <= step < workout_at + 10:
+            base += 42
+        samples.append(min(180, max(48, base)))
+    return samples
+
+
+def _heart_domain(
+    count: int,
+    *,
+    early: bool,
+    drop: frozenset[int] = frozenset(),
+    extras: bool = True,
+) -> dict[str, object]:
+    """Synthetic `domains.heart`: awake range, and with extras the workouts, sessions and curve."""
+    rng = random.Random(SEED + 2200)
+    first = date(2024, 6, 1)
+    days = [first + timedelta(days=index) for index in range(count)]
+    hr_min: list[int | None] = []
+    hr_max: list[int | None] = []
+    hr_avg: list[int | None] = []
+    curves: list[list[int | None] | None] = []
+    workouts: list[dict[str, object]] = []
+    sessions: list[dict[str, object]] = []
+    present = 0
+    event_from = max(0, count - HUB_HEART_EVENT_DAYS)
+    curve_from = max(0, count - HUB_HEART_CURVE_DAYS)
+    for index, day in enumerate(days):
+        workout_today = extras and index >= event_from and index % 3 == 1
+        session_today = extras and index >= event_from and index % 5 == 2
+        if index in drop:
+            hr_min.append(None)
+            hr_max.append(None)
+            hr_avg.append(None)
+            curves.append(None)
+        else:
+            present += 1
+            low = 54 + rng.randint(0, 6)
+            high = 118 + rng.randint(0, 18) + (22 if workout_today else 0)
+            mean = round((low + high) / 2) + rng.randint(-4, 4)
+            hr_min.append(low)
+            hr_max.append(high)
+            hr_avg.append(min(high, max(low, mean)))
+            workout_step = 17 * 12 if workout_today else None
+            curve = _heart_curve(rng, workout_step) if extras and index >= curve_from else None
+            curves.append(curve)
+        if workout_today:
+            stamp = f"{day.isoformat()}T17:00:00-06:00"
+            end = f"{day.isoformat()}T17:48:00-06:00"
+            workouts.append(
+                {
+                    "day": day.isoformat(),
+                    "activity": "walking" if index % 2 else "running",
+                    "duration_min": 48.0,
+                    "intensity": ("easy", "moderate", "hard")[index % 3],
+                    "kcal": None if index % 7 == 1 else round(180 + rng.uniform(0, 80), 1),
+                    "start": stamp,
+                    "end": end,
+                }
+            )
+        if session_today:
+            sessions.append(
+                {
+                    "day": day.isoformat(),
+                    "session_type": "relaxation",
+                    "duration_min": 12.0,
+                    "start": f"{day.isoformat()}T21:10:00-06:00",
+                }
+            )
+    domain: dict[str, object] = {
+        "id": "heart",
+        "n": present,
+        "early": early,
+        "days": [day.isoformat() for day in days],
+        "title": "Heart rate",
+        "caption": f"n {present} days in this window." + (" Early signal." if early else ""),
+        "hr_min_bpm": hr_min,
+        "hr_max_bpm": hr_max,
+        "hr_avg_awake_bpm": hr_avg,
+    }
+    if extras and workouts:
+        domain["workouts"] = workouts[-80:]
+    if extras and sessions:
+        domain["sessions"] = sessions[-80:]
+    if extras and any(item is not None for item in curves):
+        domain["hr_5_min"] = curves
+        domain["hr_step_s"] = 300
+    return domain
+
+
 def _hub_domains(
     count: int,
     *,
@@ -421,11 +527,12 @@ def _hub_domains(
     drop: frozenset[int] = frozenset(),
     extras: bool = True,
 ) -> dict[str, object]:
-    """The synthetic hub domains of one snapshot: sleep, night vitals, and activity."""
+    """The synthetic hub domains of one snapshot: sleep, night vitals, activity, and heart."""
     return {
         "sleep": _sleep_domain(count, early=early, drop=drop, extras=extras),
         "night_vitals": _night_vitals_domain(count, early=early, drop=drop, extras=extras),
         "activity": _activity_domain(count, early=early, drop=drop, extras=extras),
+        "heart": _heart_domain(count, early=early, drop=drop, extras=extras),
     }
 
 
@@ -660,6 +767,7 @@ def _blocks(count: int, *, early: bool) -> list[dict[str, object]]:
             "weekly_slope": 0.028,
             "slope_low": 0.0,
             "slope_high": 0.05,
+            "source": "Oura profile",
         },
         {
             "type": "columns",

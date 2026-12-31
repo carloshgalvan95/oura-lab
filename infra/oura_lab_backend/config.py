@@ -72,8 +72,10 @@ class EnvironmentConfig:
     # Accounts with the default Lambda quota of 10 concurrent executions cannot reserve
     # concurrency, so it stays None until the quota is raised above 10.
     sync_reserved_concurrency: int | None = None
-    consent_text_version: str = "v1"
-    oura_scopes: str = "daily"
+    consent_text_version: str = "v2"
+    oura_scopes: str = (
+        "daily heartrate workout session tag spo2 heart_health personal ring_configuration"
+    )
     budget_limit_usd: int = 10
 
     @property

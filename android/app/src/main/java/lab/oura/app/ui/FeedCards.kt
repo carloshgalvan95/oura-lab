@@ -144,6 +144,7 @@ fun WeightMiniCard(story: WeightStory, onOpen: () -> Unit, modifier: Modifier = 
         } else {
             BasicText("Trend needs more nights", style = type.caption.copy(color = palette.ink2))
         }
+        story.source?.let { BasicText(it, style = type.caption.copy(color = palette.ink3), maxLines = 1) }
         Well { WeightChart(story, FeedWindow, Modifier.height(OuraLabChart.MiniHeight)) }
     }
 }

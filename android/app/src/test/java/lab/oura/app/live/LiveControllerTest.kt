@@ -227,6 +227,27 @@ class LiveControllerTest {
     }
 
     @Test
+    fun agreeingWhenAlreadyConnectedOffersReconnectAndKeepsTheBrief() {
+        signedIn()
+        var consented = false
+        routes["GET /v1/snapshot/latest"] = {
+            if (consented) reply(200, snapshotBody) else reply(403)
+        }
+        routes["GET /v1/status"] = { reply(200, statusBody.format("false")) }
+        routes["POST /v1/me/consent"] = {
+            consented = true
+            reply(200, """{"schema_version":"1","consented":true,"text_version":"v2","scopes":["daily"]}""")
+        }
+
+        controller.start()
+        controller.acceptConsent()
+
+        val ready = controller.state as LiveState.Ready
+        assertTrue(ready.needsReauth)
+        assertEquals(ConsentText.RECONNECT, ready.notice)
+    }
+
+    @Test
     fun anOutdatedConsentTextAsksForAnUpdateAndStaysOnTheConsentScreen() {
         signedIn()
         routes["GET /v1/snapshot/latest"] = { reply(403) }

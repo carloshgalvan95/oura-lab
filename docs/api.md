@@ -6,9 +6,11 @@ The caller is the subject of the bearer token. No path and no body names a user.
 
 ## Versioning
 
-The path starts with `/v1`. Each payload carries `schema_version` with the value `1`. Inside v1, changes are additive. A client ignores keys it does not know. The optional `domains.sleep`, `domains.night_vitals` and `domains.activity` objects follow that rule; their keys are listed in `api/schemas/domain-sleep.schema.json`, `api/schemas/domain-night-vitals.schema.json` and `api/schemas/domain-activity.schema.json`. A new chart type needs a new major version, because the six block types are a closed list: `scatter`, `line`, `heatmap`, `bars`, `stacked`, and `columns`. There is no table block. The optional top-level `domains` object is not a block. It carries factual data for the personal hub, starting with `domains.sleep` ([ADR 0019](adr/0019-personal-hub-factual-metrics.md)). Clients that do not know it ignore it.
+The path starts with `/v1`. Each payload carries `schema_version` with the value `1`. Inside v1, changes are additive. A client ignores keys it does not know. The optional `domains.sleep`, `domains.night_vitals`, `domains.activity` and `domains.heart` objects follow that rule; their keys are listed in `api/schemas/domain-sleep.schema.json`, `api/schemas/domain-night-vitals.schema.json`, `api/schemas/domain-activity.schema.json` and `api/schemas/domain-heart.schema.json`. A new chart type needs a new major version, because the six block types are a closed list: `scatter`, `line`, `heatmap`, `bars`, `stacked`, and `columns`. There is no table block. The optional top-level `domains` object is not a block. It carries factual data for the personal hub, starting with `domains.sleep` ([ADR 0019](adr/0019-personal-hub-factual-metrics.md)). Clients that do not know it ignore it.
 
 `domains.activity` ([ADR 0021](adr/0021-personal-hub-activity-stress.md)) carries up to 90 calendar days, one entry per day without a gap, with `step_count`, `active_kcal`, `total_kcal`, `walking_equivalent_m` (an energy-equivalent distance, not distance walked), `low_min`, `medium_min`, `high_min`, `sedentary_min` and `non_wear_min`. A day without a reading is `null`. `partial_day` names the current day when it is the last one. These keys are optional and left out when the source is empty: `stress_min` and `recovery_min` with `stress_summary` (`restored`, `normal` or `stressful`, as Oura labels the day), `resilience_level` (`limited` to `exceptional`, as Oura gives it), `rest_mode_periods` (dates), and `class_5_min` with `class_step_min` and `class_start_min` for the latest 14 days. Stress is a daily summary only. There is no intraday stress series, and no Oura score is carried.
+
+`domains.heart` ([ADR 0022](adr/0022-personal-hub-workouts-heart.md)) carries up to 90 calendar days of awake heart rate as `hr_min_bpm`, `hr_max_bpm` and `hr_avg_awake_bpm`, bucketed on the calendar day of America/Mexico_City. A day with no awake sample is `null`. Optional keys, left out when the source is empty: `workouts` and `sessions` for the latest 28 days, and `hr_5_min` with `hr_step_s` for the latest 14 days. An unrecorded interval in the curve is `null`. SpO2, heart health, tags and ring data are not in this snapshot.
 
 ## What the device may keep
 
@@ -26,7 +28,7 @@ These keys are optional inside schema version 1. A client ignores a key it does 
 
 `ranges` maps a block id to a strictly ascending list of integers of at least 1. Those are the window lengths the producer can serve for that block. The client does not request another window in this step.
 
-`title`, `unit`, and `caption` are display strings on any block. A caption number has to appear in that block's numeric fields or in `n`.
+`title`, `unit`, and `caption` are display strings on any block. A caption number has to appear in that block's numeric fields or in `n`. The Weight block may carry `source` with the label `Oura profile` when the reading comes from the profile weight (ADR 0022).
 
 ### Line
 
@@ -49,6 +51,8 @@ These keys are optional inside schema version 1. A client ignores a key it does 
 `anchor_day` and `anchor_kg` are the last present point of the Theil-Sen line. `theil_sen_anchor` computes them. When both are present, the slope line passes through that point. When they are absent, the line still passes through the mean of the points.
 
 `ci_level` is the interval level, greater than 0 and less than 1. The weight slope uses `WEIGHT_CI_LEVEL`, 0.80, the 10th to 90th percentile. Absent, the client prints no level.
+
+`source` is an optional label on the Weight block. When the warehouse holds a profile weight, the producer sets it to `Oura profile`. Absent, the client prints no source.
 
 ### Stacked
 
