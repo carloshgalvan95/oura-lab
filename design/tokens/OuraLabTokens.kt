@@ -349,6 +349,7 @@ object OuraLabSize {
     val StoneSlot = 36.dp
     val BrandMark = 22.dp
     val BrandMarkClear = 11.dp
+    val BrandMarkConsent = 48.dp
 }
 
 /** The zone stones: a recover circle, a hold dot and a push oval (radii in dp). */
@@ -362,6 +363,7 @@ object OuraLabStone {
 object OuraLabChart {
     val RecoveryHeight = 160.dp
     val DetailHeight = 232.dp
+    val CompactDetailHeight = 148.dp
     val MiniHeight = 64.dp
     val ForestRow = 44.dp
     val LagRow = 48.dp
@@ -374,13 +376,14 @@ object OuraLabChart {
     val SkeletonLine = 12.dp
     val BannerMin = 72.dp
     val CalloutLane = 32.dp
-    val AxisMargin = 56.dp
+    val AxisMargin = 68.dp
     val AxisGap = 10.dp
     val CurveEndRadius = 3.5.dp
     val BalanceLabelLane = 16.dp
     val RefreshSpinner = 24.dp
     val AccountColumnMax = 560.dp
     val WellInset = 3.dp
+    val RangeTrack = 48.dp
 }
 
 /** The two warm card shadow layers, ambient and contact: blur and vertical offset per theme. The card also keeps its hairline border. */
