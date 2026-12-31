@@ -80,6 +80,7 @@ fun LiveStatusScreen(state: LiveState, busy: Boolean, actions: LiveActions) {
             } else {
                 emptyList()
             },
+            brand = state.needsReauth,
         ) {
             if (state.needsReauth) {
                 OuraButton(
