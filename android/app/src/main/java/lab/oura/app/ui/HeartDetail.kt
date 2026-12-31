@@ -151,7 +151,7 @@ internal fun WorkoutsDetail(
     feed: StoryFeed,
     range: DetailRange,
     selected: Int?,
-    focusDate: LocalDate?,
+    @Suppress("UNUSED_PARAMETER") focusDate: LocalDate?,
     showNumeral: Boolean,
     onRange: (DetailRange) -> Unit,
     onScrub: (Int) -> Unit,
@@ -162,7 +162,6 @@ internal fun WorkoutsDetail(
     val type = LocalOuraType.current
     val shown = story.days.takeLast(range.nights)
     val window = shown.size.coerceAtLeast(1)
-    val day = selected?.let { shown.getOrNull(it) } ?: focusDate?.let(story::dayOn) ?: story.latest
     val end = shown.lastOrNull()?.date ?: story.days.last().date
     val weekly = window > 28
     val minutes = story.rangeMinutes(end, window)
@@ -177,11 +176,7 @@ internal fun WorkoutsDetail(
     }
     HeroBlock(
         DetailHero(
-            kicker = StoryCopy.activityKicker(
-                heartDayLabel(day, story, selected != null),
-                window,
-                story.workoutsIn(end, window),
-            ),
+            kicker = StoryCopy.workoutsKicker(window, story.workoutsIn(end, window)),
             numeral = HeartFormat.minutes(minutes),
             words = "${StoryFormat.MIDDOT} over $window days",
         ),

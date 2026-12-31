@@ -94,6 +94,9 @@ class HeartModelTest {
             "Workout time was ${durationWords(story.weekMinutes(end))} over 7 days",
             StoryCopy.workoutsRangeTitle(story.weekMinutes(end), 7),
         )
+        assertEquals("last 7 days \u00B7 n ${story.workoutsIn(end, 7)}", StoryCopy.workoutsKicker(7, story.workoutsIn(end, 7)))
+        assertEquals("last 28 days \u00B7 n ${story.workoutsIn(end, 28)}", StoryCopy.workoutsKicker(28, story.workoutsIn(end, 28)))
+        assertEquals("last 90 days \u00B7 n 9", StoryCopy.workoutsKicker(90, 9))
         assertEquals(28, story.dailyMinutes(end, 28).size)
         assertEquals(7, story.dailyMinutes(end, 7).size)
         assertTrue(story.weeklyMinutes(end, 90).size in 12..14)

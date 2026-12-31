@@ -130,6 +130,10 @@ object StoryCopy {
     fun activityKicker(label: String, windowDays: Int, n: Int): String =
         "$label ${StoryFormat.MIDDOT} last $windowDays days ${StoryFormat.MIDDOT} n $n"
 
+    /** The kicker of the workouts detail. The hero is the window total, so the kicker names that window. */
+    fun workoutsKicker(windowDays: Int, n: Int): String =
+        "last $windowDays days ${StoryFormat.MIDDOT} n $n"
+
     /** The Highlights headline for steps: the mean of the complete days and the days behind it. */
     fun activityHighlightsTitle(mean: Float?, n: Int): String =
         if (mean == null) "Activity over the last days" else "Steps averaged ${ActivityFormat.meanSteps(mean)} a day over $n days"
