@@ -15,7 +15,7 @@ Never edit the generated files by hand. `scripts/check_design_drift.py` regenera
 
 ### 1.1 Name and mark
 - **Name:** "Oura Lab", outlined in `mark/oura-lab-wordmark-*.svg`. The wordmark and the files in `mark/` are unchanged by Direction 3.
-- **Mark (concept A, enso signal).** A brush enso, open at one end, with one clay dot. The app icon is this mark. The icon is intact: its colors are pinned in `tools/build_icons.py` to the concept A values and do not follow the app palette. The Consent screen may show the enso, small, above the headline. No other screen shows it.
+- **Mark (concept A, enso signal).** A brush enso, open at one end, with one clay dot. The app icon is this mark. The icon is intact: its colors are pinned in `tools/build_icons.py` to the concept A values and do not follow the app palette. The Consent screen and the permission-update screen show the 48 dp enso above the headline. The Today title shows a 20 dp enso to the left of the word Today. No other screen shows it.
 - **Clear space:** the enso radius on every side. The mark is never placed on glass.
 - Concepts B and C are kept in `mark/concepts/` as a record.
 
