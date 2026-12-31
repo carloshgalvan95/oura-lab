@@ -147,7 +147,7 @@ class LiveController(
     /** Records consent for the text this build shows. The Connect Oura step only follows it. */
     fun acceptConsent() = run(showLoading = false) {
         when (val result = api.recordConsent(ConsentText.VERSION)) {
-            is ApiResult.Success -> load(null)
+            is ApiResult.Success -> afterConsent()
             is ApiResult.Failed -> handleFailure(result.error, "Could not save your consent. Try again.")
             ApiResult.NotModified -> Unit
         }
@@ -216,6 +216,21 @@ class LiveController(
             is SignInOutcome.Rejected ->
                 state = LiveState.SignedOut("Sign-in did not finish. Try again.")
             SignInOutcome.NotACallback -> state = if (auth.isSignedIn()) state else LiveState.SignedOut()
+        }
+    }
+
+    /**
+     * After a new consent text is accepted, an already connected account still holds the old
+     * scopes until Oura is authorized again. Offer that reconnect before reading the brief.
+     */
+    private fun afterConsent() {
+        load(null)
+        val connected = (api.status() as? ApiResult.Success)?.value?.needsReauth == false
+        if (!connected) return
+        state = when (val current = state) {
+            is LiveState.Ready -> current.copy(needsReauth = true, notice = ConsentText.RECONNECT)
+            is LiveState.NeedsOura -> current.copy(needsReauth = true, notice = ConsentText.RECONNECT)
+            else -> current
         }
     }
 

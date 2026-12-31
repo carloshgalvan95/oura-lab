@@ -26,6 +26,7 @@ data class SnapshotDomains(
     val sleep: SleepDomain? = null,
     @SerialName("night_vitals") val nightVitals: NightVitalsDomain? = null,
     val activity: ActivityDomain? = null,
+    val heart: HeartDomain? = null,
 )
 
 /**
@@ -125,6 +126,49 @@ data class ActivityDomain(
     @SerialName("class_start_min") val classStartMin: Int = 240,
 )
 
+/**
+ * Daily awake heart rate, workouts and sessions (ADR 0022). Heart rate arrays align with [days].
+ * [workouts] and [sessions] cover the latest 28 days. [hr5Min] is the 5 minute curve of the latest
+ * 14 days, with a gap as null.
+ */
+@Serializable
+data class HeartDomain(
+    val id: String = "heart",
+    val n: Int = 0,
+    val early: Boolean = false,
+    val days: List<String> = emptyList(),
+    val title: String = "",
+    val caption: String = "",
+    @SerialName("hr_min_bpm") val hrMinBpm: List<Int?> = emptyList(),
+    @SerialName("hr_max_bpm") val hrMaxBpm: List<Int?> = emptyList(),
+    @SerialName("hr_avg_awake_bpm") val hrAvgAwakeBpm: List<Int?> = emptyList(),
+    val workouts: List<WorkoutFact> = emptyList(),
+    val sessions: List<SessionFact> = emptyList(),
+    @SerialName("hr_5_min") val hr5Min: List<List<Int?>?> = emptyList(),
+    @SerialName("hr_step_s") val hrStepS: Int = 300,
+)
+
+/** One workout fact. Intensity and calories stay null when Oura did not report them. */
+@Serializable
+data class WorkoutFact(
+    val day: String = "",
+    val activity: String = "",
+    @SerialName("duration_min") val durationMin: Float = 0f,
+    val intensity: String? = null,
+    val kcal: Float? = null,
+    val start: String = "",
+    val end: String = "",
+)
+
+/** One session fact. */
+@Serializable
+data class SessionFact(
+    val day: String = "",
+    @SerialName("session_type") val sessionType: String = "",
+    @SerialName("duration_min") val durationMin: Float = 0f,
+    val start: String = "",
+)
+
 /** One rest mode period. A null [end] means the period is still open. */
 @Serializable
 data class RestModePeriod(
@@ -217,6 +261,7 @@ data class ChartBlock(
     @SerialName("weekday_n") val weekdayN: List<Int> = emptyList(),
     @SerialName("anchor_day") val anchorDay: String? = null,
     @SerialName("anchor_kg") val anchorKg: Float? = null,
+    val source: String = "",
     val title: String = "",
     val unit: String = "",
     val caption: String = "",

@@ -119,6 +119,7 @@ data class WeightStory(
     val anchorKg: Float?,
     val n: Int,
     val early: Boolean,
+    val source: String? = null,
 )
 
 data class BalanceStory(
@@ -165,11 +166,12 @@ data class StoryFeed(
     val sleep: SleepStory?,
     val vitals: VitalsStory?,
     val activity: ActivityStory?,
+    val heart: HeartStory?,
     val generatedAt: Instant?,
     val stale: Boolean,
     val quiet: Boolean,
 ) {
-    val isEmpty: Boolean get() = recovery == null && weight == null && balance == null && sleep == null && vitals == null && activity == null
+    val isEmpty: Boolean get() = recovery == null && weight == null && balance == null && sleep == null && vitals == null && activity == null && heart == null
 }
 
 /** The sentence every observational card carries. */
@@ -202,6 +204,7 @@ object StoryBuilder {
             sleep = sleepStory(snapshot.domains.sleep),
             vitals = vitalsStory(snapshot.domains.nightVitals),
             activity = activityStory(snapshot.domains.activity),
+            heart = heartStory(snapshot.domains.heart),
             generatedAt = snapshot.generatedAt?.let(::parseInstant),
             stale = snapshot.stale,
             quiet = snapshot.meta.quiet,
@@ -246,6 +249,7 @@ object StoryBuilder {
             anchorKg = block.anchorKg,
             n = block.n,
             early = isEarly(block.early, block.n),
+            source = block.source.takeIf { it.isNotBlank() },
         )
     }
 

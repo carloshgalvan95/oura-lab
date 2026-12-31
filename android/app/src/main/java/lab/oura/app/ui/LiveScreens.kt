@@ -73,7 +73,13 @@ fun LiveStatusScreen(state: LiveState, busy: Boolean, actions: LiveActions) {
             notice = state.notice,
             tag = "live-needs-oura",
         ) {
-            OuraButton("Connect Oura", primary = state.needsReauth, enabled = !busy, onClick = actions.connectOura, tag = "connect-oura")
+            OuraButton(
+                if (state.needsReauth) "Reconnect Oura" else "Connect Oura",
+                primary = state.needsReauth,
+                enabled = !busy,
+                onClick = actions.connectOura,
+                tag = "connect-oura",
+            )
             OuraButton("Refresh", primary = !state.needsReauth, enabled = !busy, onClick = actions.refresh, tag = "refresh")
             OuraButton("Sign out", primary = false, enabled = !busy, onClick = actions.signOut, tag = "sign-out")
         }
