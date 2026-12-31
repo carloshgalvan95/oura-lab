@@ -545,7 +545,7 @@ def _kg(count: int) -> list[float | None]:
             values.append(None)
         else:
             drift = 0.004 * index
-            values.append(round(1.1 + drift + rng.uniform(-0.08, 0.08), 2))
+            values.append(round(74.1 + drift + rng.uniform(-0.08, 0.08), 2))
     return values
 
 
