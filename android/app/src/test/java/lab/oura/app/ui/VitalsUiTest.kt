@@ -66,10 +66,9 @@ class VitalsUiTest {
     fun todayCardsStartOnTheLatestNight() {
         open()
         val latest = vitals.latest!!
-        compose.onNode(card("HRV, Fri 28, ${VitalFormat.value(VitalMetric.Hrv, latest.hrv!!)}")).assertExists()
-        scrollTo(card("Night HR, Fri 28"))
-        compose.onNode(card("Night HR, Fri 28, ${VitalFormat.value(VitalMetric.NightHr, latest.lowestHr!!)}")).assertExists()
-        compose.onNode(card("Temperature, Fri 28, ${VitalFormat.value(VitalMetric.Temperature, latest.temp!!)}")).assertExists()
+        compose.onNode(card("Night vitals, Fri 28, ${VitalFormat.value(VitalMetric.Hrv, latest.hrv!!)}")).assertExists()
+        compose.onNode(card("Night HR ${VitalFormat.value(VitalMetric.NightHr, latest.lowestHr!!)}")).assertExists()
+        compose.onNode(card("Temp ${VitalFormat.value(VitalMetric.Temperature, latest.temp!!)}")).assertExists()
     }
 
     @Test
@@ -78,8 +77,8 @@ class VitalsUiTest {
         compose.onNode(hasContentDescription("Mon Jun 24", substring = true)).performClick()
         compose.waitForIdle()
         val monday = vitals.nightOn(LocalDate.of(2024, 6, 24))!!
-        compose.onNode(card("HRV, Mon 24, ${VitalFormat.value(VitalMetric.Hrv, monday.hrv!!)}")).assertExists()
-        compose.onAllNodes(card("HRV, Fri 28")).assertCountEquals(0)
+        compose.onNode(card("Night vitals, Mon 24, ${VitalFormat.value(VitalMetric.Hrv, monday.hrv!!)}")).assertExists()
+        compose.onAllNodes(card("Night vitals, Fri 28")).assertCountEquals(0)
     }
 
     @Test
@@ -97,10 +96,13 @@ class VitalsUiTest {
     @Test
     fun openingAVitalsCardOpensTheDetailOnThatMetric() {
         open()
-        scrollTo(card("Night HR, Fri 28"))
-        compose.onNode(card("Night HR, Fri 28")).performClick()
+        scrollTo(card("Night vitals"))
+        compose.onNode(card("Night vitals")).performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("detail-nightvitals").assertExists()
+        compose.onNodeWithTag("vital-hrv").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+        compose.onNodeWithTag("vital-nighthr").performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag("vital-nighthr").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
         compose.onNodeWithTag("vital-hrv").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
     }

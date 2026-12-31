@@ -2324,6 +2324,13 @@
         "value": 11,
         "unit": "px"
       }
+    },
+    "brand-mark-consent": {
+      "$type": "dimension",
+      "$value": {
+        "value": 48,
+        "unit": "px"
+      }
     }
   },
   "stone": {
@@ -2368,6 +2375,13 @@
       "$type": "dimension",
       "$value": {
         "value": 232,
+        "unit": "px"
+      }
+    },
+    "compact-detail-height": {
+      "$type": "dimension",
+      "$value": {
+        "value": 148,
         "unit": "px"
       }
     },
@@ -2458,7 +2472,7 @@
     "axis-margin": {
       "$type": "dimension",
       "$value": {
-        "value": 56,
+        "value": 68,
         "unit": "px"
       }
     },
@@ -2501,6 +2515,13 @@
       "$type": "dimension",
       "$value": {
         "value": 3,
+        "unit": "px"
+      }
+    },
+    "range-track": {
+      "$type": "dimension",
+      "$value": {
+        "value": 48,
         "unit": "px"
       }
     }

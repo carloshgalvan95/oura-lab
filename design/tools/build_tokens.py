@@ -47,7 +47,8 @@ LAYOUT = {"gutter": 16, "margin-compact": 18, "margin-cover": 20, "margin-medium
           "card-padding": 18, "card-gap": 14, "week-gap": 6, "crease-ma": 48, "nav-height": 76,
           "nav-clearance": 96, "rail-width": 80, "touch-target": 48}
 PLOT_ASPECT = {"compact": 1.8, "medium": 2.2, "expanded": 2.0}
-SIZE = {"column-min": 10, "nav-icon": 20, "stone-slot": 36, "brand-mark": 22, "brand-mark-clear": 11}
+SIZE = {"column-min": 10, "nav-icon": 20, "stone-slot": 36, "brand-mark": 22, "brand-mark-clear": 11,
+        "brand-mark-consent": 48}
 RADIUS = {"none": 0, "xs": 4, "inner": 8, "cell": 12, "well": 16, "banner": 20, "mini": 22, "story": 24, "full": 999}
 # Window size classes (Android): width compact < 600, medium 600..839, expanded 840..1199.
 # The Fold8 cover (450..599) is compact with a 20 dp margin.
@@ -62,11 +63,12 @@ SIZE_CLASSES = {
 # Marks of the story feed. The three stones are the zone code: a recover circle, a hold dot and a push oval.
 STONE = {"recover-radius": 4, "hold-radius": 3, "push-rx": 5.5, "push-ry": 2.8}
 # Chart sizes that are not a space step. Plots are fluid in width, fixed in height.
-CHART = {"recovery-height": 160, "detail-height": 232, "mini-height": 64, "forest-row": 44, "lag-row": 48,
+CHART = {"recovery-height": 160, "detail-height": 232, "compact-detail-height": 148, "mini-height": 64,
+         "forest-row": 44, "lag-row": 48,
          "zone-bar": 14, "week-stone-box": 36, "raw-point-radius": 2.5, "today-radius": 5, "forest-dot-radius": 4.5,
-         "stat-icon": 20, "skeleton-line": 12, "banner-min": 72, "callout-lane": 32, "axis-margin": 56,
+         "stat-icon": 20, "skeleton-line": 12, "banner-min": 72, "callout-lane": 32, "axis-margin": 68,
          "axis-gap": 10, "curve-end-radius": 3.5, "balance-label-lane": 16, "refresh-spinner": 24,
-         "account-column-max": 560, "well-inset": 3}
+         "account-column-max": 560, "well-inset": 3, "range-track": 48}
 
 # ---------------- chart strokes ----------------
 STROKE = {"hairline": 1, "data-secondary": 1.5, "sparkline": 1.5, "data-primary": 2, "hero": 2.5,

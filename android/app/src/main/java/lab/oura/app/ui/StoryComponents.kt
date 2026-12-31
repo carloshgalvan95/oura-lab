@@ -415,20 +415,27 @@ fun TrendPill(text: String, modifier: Modifier = Modifier) {
 
 /** The enso beside a screen title, drawn from the generated mark layers and tinted from the palette. */
 @Composable
-fun BrandMark(modifier: Modifier = Modifier) {
+fun BrandMark(modifier: Modifier = Modifier, size: Dp = OuraLabSize.BrandMark) {
     val palette = LocalOuraPalette.current
-    Box(modifier.size(OuraLabSize.BrandMark).clearAndSetSemantics { semanticsTestTag = "brand-mark" }) {
+    Box(modifier.size(size).clearAndSetSemantics { semanticsTestTag = "brand-mark" }) {
         Image(painterResource(R.drawable.brand_mark_lines), null, Modifier.fillMaxSize(), colorFilter = ColorFilter.tint(palette.ink))
         Image(painterResource(R.drawable.brand_mark_stone), null, Modifier.fillMaxSize(), colorFilter = ColorFilter.tint(palette.clay))
     }
 }
 
-/** The Today title with the enso after it, kept [OuraLabSize.BrandMarkClear] away from the word. */
+/** The Today title with the enso to the left of the word, and the date on the trailing edge. */
 @Composable
-fun TodayTitle(modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        ScreenTitle("Today")
-        Spacer(Modifier.width(OuraLabSize.BrandMarkClear))
+fun TodayTitle(modifier: Modifier = Modifier, date: java.time.LocalDate? = null, hideDate: Boolean = false) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         BrandMark()
+        Spacer(Modifier.width(OuraLabSize.BrandMarkClear))
+        ScreenTitle("Today")
+        Spacer(Modifier.weight(1f))
+        if (date != null && !hideDate) {
+            BasicText(
+                lab.oura.app.story.StoryFormat.fullDay(date),
+                style = LocalOuraType.current.caption.copy(color = LocalOuraPalette.current.ink3),
+            )
+        }
     }
 }

@@ -160,7 +160,7 @@ class StoryScreenshotTest {
     @Test
     @Config(qualifiers = "w393dp-h852dp-mdpi")
     fun calibratingPhoneLight() = shell("d3_calibrating_phone_light", dark = false, width = Dp(393f)) { feed ->
-        feed.copy(recovery = feed.recovery?.let { story -> story.copy(nights = story.nights.takeLast(4)) })
+        clipToCalibrating(feed)
     }
 
     @Test
@@ -417,5 +417,62 @@ class StoryScreenshotTest {
         "d3_consent_update_phone_light",
         false,
         LiveState.NeedsOura(needsReauth = true, notice = lab.oura.app.live.ConsentText.RECONNECT),
+    )
+}
+
+/** Four nights in every domain, so calibrating cards share the same provisional n. */
+private fun clipToCalibrating(feed: StoryFeed, keep: Int = 4): StoryFeed {
+    val recovery = feed.recovery?.let { story ->
+        val nights = story.nights.takeLast(keep)
+        val present = nights.count { it.index != null }
+        story.copy(
+            nights = nights,
+            n = present,
+            early = true,
+            latest = nights.lastOrNull { it.index != null },
+            weeklyChange = null,
+        )
+    }
+    val sleep = feed.sleep?.let { story ->
+        val nights = story.nights.takeLast(keep)
+        story.copy(nights = nights, n = nights.count { it.hasReading }, early = true)
+    }
+    val vitals = feed.vitals?.let { story ->
+        val nights = story.nights.takeLast(keep)
+        story.copy(nights = nights, n = nights.count { it.hasReading }, early = true, bands = emptyMap())
+    }
+    val activity = feed.activity?.let { story ->
+        val days = story.days.takeLast(keep)
+        story.copy(days = days, n = days.count { it.hasActivity }, early = true)
+    }
+    val heart = feed.heart?.let { story ->
+        val days = story.days.takeLast(keep)
+        val first = days.firstOrNull()?.date
+        story.copy(
+            days = days,
+            workouts = if (first == null) emptyList() else story.workouts.filter { !it.date.isBefore(first) },
+            sessions = if (first == null) emptyList() else story.sessions.filter { !it.date.isBefore(first) },
+            n = days.count { it.avgAwakeBpm != null },
+            early = true,
+        )
+    }
+    val weight = feed.weight?.let { story ->
+        val dates = story.dates.takeLast(keep)
+        val kg = story.kg.takeLast(keep)
+        story.copy(dates = dates, kg = kg, last = kg.lastOrNull { it != null }, n = kg.count { it != null }, early = true)
+    }
+    val balance = feed.balance?.let { story ->
+        val dates = story.dates.takeLast(keep)
+        val values = story.values.takeLast(keep)
+        story.copy(dates = dates, values = values, last = values.lastOrNull { it != null }, n = values.count { it != null }, early = true)
+    }
+    return feed.copy(
+        recovery = recovery,
+        sleep = sleep,
+        vitals = vitals,
+        activity = activity,
+        heart = heart,
+        weight = weight,
+        balance = balance,
     )
 }

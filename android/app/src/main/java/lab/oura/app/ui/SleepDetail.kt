@@ -54,6 +54,7 @@ internal fun SleepDetail(
     showNumeral: Boolean,
     onRange: (DetailRange) -> Unit,
     onScrub: (Int) -> Unit,
+    compact: Boolean = false,
 ) {
     val story = feed.sleep ?: return NoReading()
     val shown = story.nights.takeLast(range.nights)
@@ -62,21 +63,22 @@ internal fun SleepDetail(
     val day = picked?.date ?: focusDate ?: story.latest?.date
     val night = story.nightOn(day)
     val label = if (day != null && day != story.latest?.date) StoryFormat.fullDay(day) else "Latest night"
-    HeroBlock(
+    val chartHeight = if (compact) OuraLabChart.CompactDetailHeight else OuraLabChart.DetailHeight
+    HubDetailLead(
+        StoryCopy.hypnogramTitle(night),
         DetailHero(
             kicker = StoryCopy.detailKicker(label, shown.size, present),
             numeral = night?.totalMin?.let(::durationWords) ?: "No reading",
             words = bedWindow(night)?.let { "${StoryFormat.MIDDOT} $it" } ?: "",
         ),
-        showNumeral,
+        showNumeral, range, onRange, story.nights.size, compact = compact,
     )
-    RangePills(range, onRange, available = story.nights.size)
 
     var step by remember(night?.date) { mutableStateOf<Int?>(null) }
     val haptic = LocalHapticFeedback.current
     val stage = night?.let { found -> step?.let(found::stageAt) }
     LaunchedEffect(stage) { if (stage != null) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
-    ChartCard(StoryCopy.hypnogramTitle(night)) {
+    ChartCard {
         if (night?.phases != null) {
             ScrubWell(
                 night.phases.size,
@@ -84,6 +86,7 @@ internal fun SleepDetail(
                 step?.let { stepCallout(night, it, story.stepMin) },
                 rightMargin = AxisLabelMargin,
                 legend = HypnogramLegend,
+                chartHeight = chartHeight,
             ) { chartModifier ->
                 Hypnogram(night, story.stepMin, chartModifier, step, { step = it }, OuraLabChart.CalloutLane)
             }
@@ -96,27 +99,37 @@ internal fun SleepDetail(
         }
     }
 
-    ChartCard(StoryCopy.sleepDurationTitle(sleepRange(shown))) {
+    if (!compact) ChartCard(StoryCopy.sleepDurationTitle(sleepRange(shown))) {
         ScrubWell(
             shown.size,
             selected,
             picked?.let { calloutFor(it.date, it.totalMin?.let(::durationWords)) },
             rightMargin = AxisLabelMargin,
             legend = SleepLegend,
+            chartHeight = chartHeight,
         ) { chartModifier ->
             SleepDurationChart(story.nights, story.n, story.early, range.nights, chartModifier, selected, onScrub, OuraLabChart.CalloutLane)
         }
     }
 
-    StoryCard {
-        Kicker("Around the night")
-        if (night == null) {
-            BasicText("No reading for this night.", style = LocalOuraType.current.body.copy(color = LocalOuraPalette.current.ink2))
-        } else {
-            SummaryLine("Time to fall asleep", night.latencyMin?.let { "${it.roundToInt()} min" } ?: "no reading")
-            SummaryLine("Efficiency", night.efficiencyPct?.let { "${it.roundToInt()}%" } ?: "no reading")
-            SummaryLine("Naps that day", napWords(night) ?: "no reading")
-            SummaryLine("Oura-reported window", ouraWindow(night) ?: "no reading")
+    if (!compact) {
+        StoryCard {
+            Kicker("Around the night")
+            if (night == null) {
+                BasicText("No reading for this night.", style = LocalOuraType.current.body.copy(color = LocalOuraPalette.current.ink2))
+            } else {
+                val parts = listOfNotNull(
+                    night.latencyMin?.let { "fell asleep in ${it.roundToInt()} min" },
+                    night.efficiencyPct?.let { "efficiency ${it.roundToInt()}%" },
+                    napWords(night)?.let { "naps that day $it" },
+                    ouraWindow(night)?.let { "Oura-reported window $it" },
+                )
+                BasicText(
+                    if (parts.isEmpty()) "No other reading for this night."
+                    else parts.joinToString(" ${StoryFormat.MIDDOT} ").replaceFirstChar { it.uppercase() } + ".",
+                    style = LocalOuraType.current.body.copy(color = LocalOuraPalette.current.ink2),
+                )
+            }
         }
     }
 }

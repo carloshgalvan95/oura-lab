@@ -101,7 +101,7 @@ fun AccountScreen(
                 StoryCard {
                     Kicker("Your brief")
                     AccountLine("Last sync", freshness.lastSync?.let { StoryFormat.stamp(it, zone) } ?: "not recorded", "last-sync")
-                    AccountLine("Cached nights", cachedNights(feed).toString(), "cached-nights")
+                    AccountLine("Nights in this brief", cachedNights(feed).toString(), "cached-nights")
                     if (live?.state?.offline == true) {
                         BasicText(OfflineNotice, style = type.caption.copy(color = palette.ochre))
                     }
@@ -138,17 +138,18 @@ fun AccountScreen(
                                 onActed()
                                 actions.refresh()
                             })
-                            OuraButton(
-                                if (live.state.needsReauth) "Reconnect Oura" else "Connect Oura",
-                                primary = false,
-                                enabled = !busy,
-                                tag = "connect-oura",
-                                onClick = {
-                                    onActed()
-                                    actions.connectOura()
-                                },
-                            )
-                            if (!live.state.needsReauth) {
+                            if (live.state.needsReauth) {
+                                OuraButton(
+                                    "Reconnect Oura",
+                                    primary = false,
+                                    enabled = !busy,
+                                    tag = "connect-oura",
+                                    onClick = {
+                                        onActed()
+                                        actions.connectOura()
+                                    },
+                                )
+                            } else {
                                 OuraButton("Disconnect Oura", primary = false, enabled = !busy, tag = "disconnect-oura", onClick = {
                                     onActed()
                                     actions.disconnectOura()
@@ -158,7 +159,7 @@ fun AccountScreen(
                                 onActed()
                                 actions.signOut()
                             })
-                            OuraButton("Delete my data", primary = false, enabled = !busy, tag = "delete-data", onClick = { confirmDelete = true })
+                            OuraButton("Delete my data", primary = false, destructive = true, enabled = !busy, tag = "delete-data", onClick = { confirmDelete = true })
                         }
                     }
                 }

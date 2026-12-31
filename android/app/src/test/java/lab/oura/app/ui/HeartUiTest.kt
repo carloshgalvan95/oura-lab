@@ -55,6 +55,9 @@ class HeartUiTest {
     @Test
     fun todayShowsHeartRateAndWorkoutsBelowActivity() {
         open()
+        scrollTo(hasTestTag("more-metrics"))
+        compose.onNodeWithTag("more-metrics").performClick()
+        compose.waitForIdle()
         scrollTo(card("Heart rate"))
         compose.onNode(card("Heart rate")).assertExists()
         compose.onNode(card("Workouts")).assertExists()
@@ -65,6 +68,9 @@ class HeartUiTest {
     @Test
     fun withNoHeartDomainNoCardAndNoFilterAreDrawn() {
         open(edit = { it.copy(heart = null) })
+        scrollTo(hasTestTag("more-metrics"))
+        compose.onNodeWithTag("more-metrics").performClick()
+        compose.waitForIdle()
         scrollTo(card("Weight"))
         compose.onAllNodesWithTag("heart-card").assertCountEquals(0)
         compose.onAllNodesWithTag("workouts-card").assertCountEquals(0)
@@ -73,6 +79,9 @@ class HeartUiTest {
     @Test
     fun withNoWorkoutsTheWorkoutsCardAndFilterStayHidden() {
         open(edit = { feed -> feed.copy(heart = feed.heart?.copy(workouts = emptyList())) })
+        scrollTo(hasTestTag("more-metrics"))
+        compose.onNodeWithTag("more-metrics").performClick()
+        compose.waitForIdle()
         scrollTo(card("Heart rate"))
         compose.onNodeWithTag("heart-card").assertExists()
         compose.onAllNodesWithTag("workouts-card").assertCountEquals(0)
@@ -97,7 +106,9 @@ class HeartUiTest {
     fun theHeartDetailDrawsTheDayCurve() {
         open(detail = DetailKind.HeartRate)
         compose.onNodeWithTag("detail-heartrate").assertExists()
-        compose.onNode(hasText("Awake heart rate ranged", substring = true), useUnmergedTree = true).assertExists()
+        compose.onAllNodes(hasText("Awake heart rate ranged", substring = true), useUnmergedTree = true).fetchSemanticsNodes().also {
+            org.junit.Assert.assertTrue(it.isNotEmpty())
+        }
         compose.onNodeWithTag("heart-day-curve").assertExists()
         compose.onNode(hasText("Heart rate on Jun 28", substring = true), useUnmergedTree = true).assertExists()
     }
@@ -107,13 +118,17 @@ class HeartUiTest {
         open(detail = DetailKind.Workouts)
         compose.onNodeWithTag("detail-workouts").assertExists()
         compose.onNodeWithTag("workouts-week-chart").assertExists()
-        compose.onNode(hasText("Workout time was", substring = true), useUnmergedTree = true).assertExists()
-        compose.onNode(hasText("Workout time was", substring = true) and hasText("over 28 days", substring = true), useUnmergedTree = true).assertExists()
+        compose.onAllNodes(hasText("Workout time was", substring = true), useUnmergedTree = true).fetchSemanticsNodes().also {
+            org.junit.Assert.assertTrue(it.isNotEmpty())
+        }
+        compose.onAllNodes(hasText("Workout time was", substring = true) and hasText("over 28 days", substring = true), useUnmergedTree = true)
+            .fetchSemanticsNodes().also { org.junit.Assert.assertTrue(it.isNotEmpty()) }
         compose.onNodeWithTag("workouts-type-bars").assertExists()
         compose.onNodeWithTag("workouts-note").assertExists()
         compose.onNodeWithTag("range-week").performClick()
         compose.waitForIdle()
-        compose.onNode(hasText("Workout time was", substring = true) and hasText("over 7 days", substring = true), useUnmergedTree = true).assertExists()
+        compose.onAllNodes(hasText("Workout time was", substring = true) and hasText("over 7 days", substring = true), useUnmergedTree = true)
+            .fetchSemanticsNodes().also { org.junit.Assert.assertTrue(it.isNotEmpty()) }
     }
 
     @Test

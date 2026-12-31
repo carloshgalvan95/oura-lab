@@ -36,7 +36,11 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -186,13 +190,14 @@ fun TodayScreen(
             indicator = { RefreshIndicator(refreshState, refreshing, margin) },
         ) {
             val tabletop = posture as? Posture.Tabletop
+            val hideDate = refreshing || refreshState.distanceFraction > 0f
             if (tabletop != null && feed.recovery != null) {
                 Column(Modifier.fillMaxSize()) {
                     Column(
                         Modifier.height(tabletop.hingeTop).padding(start = margin, end = margin, top = top),
                         verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
                     ) {
-                        TodayTitle()
+                        TodayTitle(date = selectedDate ?: feed.recovery.latest?.date, hideDate = hideDate)
                         RecoveryCard(feed.recovery, selectedDate, { onOpen(DetailKind.Recovery) }, active = activeDetail == DetailKind.Recovery)
                     }
                     Spacer(Modifier.height(tabletop.hingeBottom - tabletop.hingeTop))
@@ -200,7 +205,7 @@ fun TodayScreen(
                         Modifier.fillMaxSize(),
                         contentPadding = feedPadding(margin, OuraLabSpace.M, bottom),
                         verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
-                    ) { todayItems(ledger, feed, freshness, zone, selectedDate, onSelectDate, onOpen, onVital, onRefresh, activeDetail, activeVital, includeRecovery = false) }
+                    ) { todayItems(ledger, feed, freshness, zone, selectedDate, onSelectDate, onOpen, onVital, onRefresh, activeDetail, activeVital, includeRecovery = false, expandMore = false) }
                 }
             } else {
                 LazyColumn(
@@ -208,8 +213,8 @@ fun TodayScreen(
                     contentPadding = feedPadding(margin, top, bottom),
                     verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap),
                 ) {
-                    entering(ledger, 0, "title") { TodayTitle() }
-                    todayItems(ledger, feed, freshness, zone, selectedDate, onSelectDate, onOpen, onVital, onRefresh, activeDetail, activeVital, includeRecovery = true)
+                    entering(ledger, 0, "title") { TodayTitle(date = selectedDate ?: feed.recovery?.latest?.date, hideDate = hideDate) }
+                    todayItems(ledger, feed, freshness, zone, selectedDate, onSelectDate, onOpen, onVital, onRefresh, activeDetail, activeVital, includeRecovery = true, expandMore = marginOverride != null)
                 }
             }
         }
@@ -230,6 +235,7 @@ private fun LazyListScope.todayItems(
     activeDetail: DetailKind?,
     activeVital: VitalMetric?,
     includeRecovery: Boolean,
+    expandMore: Boolean,
 ) {
     if (freshness.stale) entering(ledger, 1, "stale") { StaleBanner(freshness, zone, onRefresh) }
     val recovery = feed.recovery
@@ -247,26 +253,22 @@ private fun LazyListScope.todayItems(
     if (vitals != null) {
         vitalsRows(ledger, feed, vitals, selectedDate, onOpen, onVital, activeDetail, activeVital)
     } else {
-        if (feed.sleep != null || feed.balance != null) {
-            entering(ledger, 3, "minis") {
-                MiniRow(
-                    listOfNotNull<@Composable (Modifier) -> Unit>(
-                        feed.sleep?.let { story -> { card -> SleepMiniCard(story, selectedDate, { onOpen(DetailKind.Sleep) }, card, activeDetail == DetailKind.Sleep) } },
-                        feed.balance?.let { story -> { card -> BalanceMiniCard(story, { onOpen(DetailKind.Balance) }, card, activeDetail == DetailKind.Balance) } },
-                    ),
-                )
-            }
+        val sleep: (@Composable (Modifier) -> Unit)? = feed.sleep?.let { story ->
+            { card -> SleepMiniCard(story, selectedDate, { onOpen(DetailKind.Sleep) }, card, activeDetail == DetailKind.Sleep) }
         }
-        feed.activity?.let { story -> activityRow(ledger, story, selectedDate, onOpen, activeDetail) }
-        feed.heart?.let { story -> heartRow(ledger, story, selectedDate, onOpen, activeDetail) }
-        feed.weight?.let { story ->
-            entering(ledger, 3, "weight") { WeightMiniCard(story, { onOpen(DetailKind.Weight) }, Modifier.fillMaxWidth(), activeDetail == DetailKind.Weight) }
-        }
+        val balance: (@Composable (Modifier) -> Unit)? =
+            if (feed.activity?.hasStress == true) null
+            else feed.balance?.let { story -> { card -> BalanceMiniCard(story, { onOpen(DetailKind.Balance) }, card, activeDetail == DetailKind.Balance) } }
+        val first = listOfNotNull(sleep, balance)
+        if (first.isNotEmpty()) entering(ledger, 3, "minis") { MiniRow(first) }
+        feed.activity?.let { story -> activityRow(ledger, feed, story, selectedDate, onOpen, activeDetail) }
     }
     feed.associations?.let { story ->
-        entering(ledger, 3, "associations") { AssociationsCard(story, { onOpen(DetailKind.Associations) }, active = activeDetail == DetailKind.Associations) }
+        entering(ledger, 3, "top-signal") {
+            TopSignalCard(story, { onOpen(DetailKind.Associations) }, active = activeDetail == DetailKind.Associations)
+        }
     }
-    feed.lags?.let { story -> entering(ledger, 3, "lags") { LagsCard(story) } }
+    moreMetrics(ledger, feed, selectedDate, onOpen, activeDetail, expandMore)
 }
 
 /** Cards of one row of mini cards. A single card takes the whole row. */
@@ -279,9 +281,8 @@ private fun MiniRow(cards: List<@Composable (Modifier) -> Unit>) {
 }
 
 /**
- * The mini cards of Today when the snapshot carries night vitals: Sleep with HRV, then lowest heart
- * rate with temperature, then Balance with Weight. A card the snapshot lacks leaves its row to the
- * other, and an empty row is not drawn.
+ * The primary cards of Today when the snapshot carries night vitals: Sleep beside one Night vitals
+ * card, then Activity and Stress. A card the snapshot lacks leaves its row to the other.
  */
 private fun LazyListScope.vitalsRows(
     ledger: EntranceLedger,
@@ -293,28 +294,17 @@ private fun LazyListScope.vitalsRows(
     activeDetail: DetailKind?,
     activeVital: VitalMetric?,
 ) {
-    fun vital(metric: VitalMetric): (@Composable (Modifier) -> Unit)? =
-        if (!vitals.has(metric)) null else { card ->
-            VitalMiniCard(metric, vitals, selectedDate, { onVital(metric) }, card, activeDetail == DetailKind.NightVitals && activeVital == metric)
-        }
     val sleep: (@Composable (Modifier) -> Unit)? = feed.sleep?.let { story ->
         { card -> SleepMiniCard(story, selectedDate, { onOpen(DetailKind.Sleep) }, card, activeDetail == DetailKind.Sleep) }
     }
-    val balance: (@Composable (Modifier) -> Unit)? = feed.balance?.let { story ->
-        { card -> BalanceMiniCard(story, { onOpen(DetailKind.Balance) }, card, activeDetail == DetailKind.Balance) }
+    val night: (@Composable (Modifier) -> Unit) = { card ->
+        NightVitalsMiniCard(
+            vitals, selectedDate, { onVital(activeVital ?: VitalMetric.Hrv) }, card,
+            activeDetail == DetailKind.NightVitals,
+        )
     }
-    val weight: (@Composable (Modifier) -> Unit)? = feed.weight?.let { story ->
-        { card -> WeightMiniCard(story, { onOpen(DetailKind.Weight) }, card, activeDetail == DetailKind.Weight) }
-    }
-    val rows = listOf(
-        "row-sleep" to listOfNotNull(sleep, vital(VitalMetric.Hrv)),
-        "row-heart" to listOfNotNull(vital(VitalMetric.NightHr), vital(VitalMetric.Temperature)),
-    )
-    rows.forEach { (key, cards) -> if (cards.isNotEmpty()) entering(ledger, 3, key) { MiniRow(cards) } }
-    feed.activity?.let { story -> activityRow(ledger, story, selectedDate, onOpen, activeDetail) }
-    feed.heart?.let { story -> heartRow(ledger, story, selectedDate, onOpen, activeDetail) }
-    val last = listOfNotNull(balance, weight)
-    if (last.isNotEmpty()) entering(ledger, 3, "row-balance") { MiniRow(last) }
+    entering(ledger, 3, "row-sleep") { MiniRow(listOfNotNull(sleep, night)) }
+    feed.activity?.let { story -> activityRow(ledger, feed, story, selectedDate, onOpen, activeDetail) }
 }
 
 /**
@@ -323,6 +313,7 @@ private fun LazyListScope.vitalsRows(
  */
 private fun LazyListScope.activityRow(
     ledger: EntranceLedger,
+    feed: StoryFeed,
     story: ActivityStory,
     selectedDate: LocalDate?,
     onOpen: (DetailKind) -> Unit,
@@ -330,28 +321,86 @@ private fun LazyListScope.activityRow(
 ) {
     val cards = listOfNotNull<@Composable (Modifier) -> Unit>(
         { card -> ActivityMiniCard(story, selectedDate, { onOpen(DetailKind.Activity) }, card, activeDetail == DetailKind.Activity) },
-        if (story.hasStress) { card -> StressMiniCard(story, selectedDate, { onOpen(DetailKind.Stress) }, card, activeDetail == DetailKind.Stress) } else null,
-    )
-    entering(ledger, 3, "row-activity") { MiniRow(cards) }
-}
-
-/** Heart rate and workouts sit in one row after Activity and Stress. A missing part hides its card. */
-private fun LazyListScope.heartRow(
-    ledger: EntranceLedger,
-    story: HeartStory,
-    selectedDate: LocalDate?,
-    onOpen: (DetailKind) -> Unit,
-    activeDetail: DetailKind?,
-) {
-    val cards = listOfNotNull<@Composable (Modifier) -> Unit>(
-        { card -> HeartMiniCard(story, selectedDate, { onOpen(DetailKind.HeartRate) }, card, activeDetail == DetailKind.HeartRate) },
-        if (story.hasWorkouts) {
-            { card -> WorkoutsMiniCard(story, selectedDate, { onOpen(DetailKind.Workouts) }, card, activeDetail == DetailKind.Workouts) }
+        if (story.hasStress) {
+            { card ->
+                StressMiniCard(
+                    story, selectedDate, { onOpen(DetailKind.Stress) }, card, activeDetail == DetailKind.Stress,
+                    balance = feed.balance,
+                )
+            }
         } else {
             null
         },
     )
-    if (cards.isNotEmpty()) entering(ledger, 3, "row-heart-day") { MiniRow(cards) }
+    entering(ledger, 3, "row-activity") { MiniRow(cards) }
+}
+
+/** Heart rate, workouts and weight sit under More metrics. Collapsed on the phone, open in a pane. */
+private fun LazyListScope.moreMetrics(
+    ledger: EntranceLedger,
+    feed: StoryFeed,
+    selectedDate: LocalDate?,
+    onOpen: (DetailKind) -> Unit,
+    activeDetail: DetailKind?,
+    expandMore: Boolean,
+) {
+    val hasMore = feed.heart != null || feed.weight != null || (feed.balance != null && feed.activity?.hasStress != true)
+    if (!hasMore) return
+    entering(ledger, 3, "more-metrics") {
+        MoreMetricsBlock(feed, selectedDate, onOpen, activeDetail, expandMore)
+    }
+}
+
+@Composable
+private fun MoreMetricsBlock(
+    feed: StoryFeed,
+    selectedDate: LocalDate?,
+    onOpen: (DetailKind) -> Unit,
+    activeDetail: DetailKind?,
+    expandMore: Boolean,
+) {
+    var open by rememberSaveable { mutableStateOf(expandMore) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap)) {
+        StoryCard(
+            modifier = Modifier.testTag("more-metrics"),
+            onClick = { open = !open },
+            description = if (open) "More metrics, expanded" else "More metrics, collapsed",
+        ) {
+            Kicker("More metrics")
+            BasicText(
+                listOfNotNull(
+                    feed.heart?.let { "Heart rate" },
+                    feed.heart?.takeIf { it.hasWorkouts }?.let { "Workouts" },
+                    feed.weight?.let { "Weight" },
+                    feed.balance?.takeIf { feed.activity?.hasStress != true }?.let { "Balance" },
+                ).joinToString(" ${StoryFormat.MIDDOT} "),
+                style = LocalOuraType.current.caption.copy(color = LocalOuraPalette.current.ink2),
+            )
+        }
+        if (open) {
+            feed.heart?.let { story ->
+                MiniRow(
+                    listOfNotNull<@Composable (Modifier) -> Unit>(
+                        { card -> HeartMiniCard(story, selectedDate, { onOpen(DetailKind.HeartRate) }, card, activeDetail == DetailKind.HeartRate) },
+                        if (story.hasWorkouts) {
+                            { card -> WorkoutsMiniCard(story, selectedDate, { onOpen(DetailKind.Workouts) }, card, activeDetail == DetailKind.Workouts) }
+                        } else {
+                            null
+                        },
+                    ),
+                )
+            }
+            val last = listOfNotNull<@Composable (Modifier) -> Unit>(
+                feed.balance?.takeIf { feed.activity?.hasStress != true }?.let { story ->
+                    { card -> BalanceMiniCard(story, { onOpen(DetailKind.Balance) }, card, activeDetail == DetailKind.Balance) }
+                },
+                feed.weight?.let { story ->
+                    { card -> WeightMiniCard(story, { onOpen(DetailKind.Weight) }, card, activeDetail == DetailKind.Weight) }
+                },
+            )
+            if (last.isNotEmpty()) MiniRow(last)
+        }
+    }
 }
 
 /** Which findings the Highlights feed shows. */
@@ -662,7 +711,7 @@ private fun SleepNightBlock(sleep: SleepStory, chosen: LocalDate) {
             }
         }
     } else if (night != null) {
-        SummaryLine("Hypnogram", "not carried for this night")
+        BasicText("Sleep stages unavailable for this night.", style = LocalOuraType.current.caption.copy(color = LocalOuraPalette.current.ink2))
     }
 }
 

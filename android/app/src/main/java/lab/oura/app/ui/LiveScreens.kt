@@ -64,22 +64,33 @@ fun LiveStatusScreen(state: LiveState, busy: Boolean, actions: LiveActions) {
         }
         is LiveState.NeedsOura -> StatusFrame(
             kicker = "Oura Lab",
-            title = if (state.needsReauth) "Connect your Oura account" else "Waiting for your first brief",
+            title = if (state.needsReauth) "Update your Oura permissions" else "Waiting for your first brief",
             body = if (state.needsReauth) {
-                "You authorize read-only access on Oura, then return here. Your brief appears after the next sync."
+                "Oura needs two more read-only permissions before those charts can sync. Your current charts stay until then."
             } else {
                 "Oura is connected. Your first brief appears after the next sync."
             },
             notice = state.notice,
             tag = "live-needs-oura",
+            sections = if (state.needsReauth) {
+                listOf(
+                    "Daytime heart rate" to "Awake heart rate through the day, used for the Heart rate charts.",
+                    "Workouts" to "Workout and session summaries, used for the Workouts charts.",
+                )
+            } else {
+                emptyList()
+            },
+            brand = state.needsReauth,
         ) {
-            OuraButton(
-                if (state.needsReauth) "Reconnect Oura" else "Connect Oura",
-                primary = state.needsReauth,
-                enabled = !busy,
-                onClick = actions.connectOura,
-                tag = "connect-oura",
-            )
+            if (state.needsReauth) {
+                OuraButton(
+                    "Reconnect Oura",
+                    primary = true,
+                    enabled = !busy,
+                    onClick = actions.connectOura,
+                    tag = "connect-oura",
+                )
+            }
             OuraButton("Refresh", primary = !state.needsReauth, enabled = !busy, onClick = actions.refresh, tag = "refresh")
             OuraButton("Sign out", primary = false, enabled = !busy, onClick = actions.signOut, tag = "sign-out")
         }
@@ -91,6 +102,7 @@ fun LiveStatusScreen(state: LiveState, busy: Boolean, actions: LiveActions) {
             tag = "live-consent",
             sections = ConsentText.SECTIONS,
             footnote = ConsentText.VERSION_LINE,
+            brand = true,
         ) {
             OuraButton("I agree", primary = true, enabled = !busy, onClick = actions.acceptConsent, tag = "consent-accept")
             OuraButton("Sign out", primary = false, enabled = !busy, onClick = actions.signOut, tag = "sign-out")
@@ -178,6 +190,7 @@ private fun StatusFrame(
     tag: String,
     sections: List<Pair<String, String>> = emptyList(),
     footnote: String? = null,
+    brand: Boolean = false,
     actions: @Composable () -> Unit,
 ) {
     val palette = LocalOuraPalette.current
@@ -196,23 +209,35 @@ private fun StatusFrame(
                 .align(Alignment.Center)
                 .widthIn(max = OuraLabSpace.S5xl * 8)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = margin, vertical = OuraLabSpace.L),
+                .then(if (brand) Modifier.fillMaxSize() else Modifier.verticalScroll(rememberScrollState()))
+                .padding(horizontal = margin, vertical = OuraLabSpace.L)
+                .padding(bottom = if (brand) OuraLabSpace.S2xl else OuraLabSpace.S0),
         ) {
-            StoryCard {
-                Kicker(kicker)
-                BasicText(title, style = type.titleScreen.copy(color = palette.ink), modifier = Modifier.semantics { heading() })
-                if (body != null) BasicText(body, style = type.body.copy(color = palette.ink2))
-                if (notice != null) {
-                    BasicText(notice, style = type.caption.copy(color = palette.ochre), modifier = Modifier.testTag("live-notice"))
-                }
-                sections.forEach { (heading, text) ->
-                    Column(verticalArrangement = Arrangement.spacedBy(OuraLabSpace.Xs)) {
-                        BasicText(heading, style = type.bodyStrong.copy(color = palette.ink))
-                        BasicText(text, style = type.body.copy(color = palette.ink2))
+            Column(
+                modifier = if (brand) Modifier.weight(1f).verticalScroll(rememberScrollState()) else Modifier,
+            ) {
+                StoryCard {
+                    if (brand) BrandMark(size = lab.oura.design.OuraLabSize.BrandMarkConsent)
+                    Kicker(kicker)
+                    BasicText(title, style = type.titleScreen.copy(color = palette.ink), modifier = Modifier.semantics { heading() })
+                    if (body != null) BasicText(body, style = type.body.copy(color = palette.ink2))
+                    if (notice != null) {
+                        BasicText(notice, style = type.caption.copy(color = palette.ochre), modifier = Modifier.testTag("live-notice"))
+                    }
+                    sections.forEach { (heading, text) ->
+                        Column(verticalArrangement = Arrangement.spacedBy(OuraLabSpace.Xs)) {
+                            BasicText(heading, style = type.bodyStrong.copy(color = palette.ink))
+                            BasicText(text, style = type.body.copy(color = palette.ink2))
+                        }
+                    }
+                    if (footnote != null) BasicText(footnote, style = type.caption.copy(color = palette.ink3))
+                    if (!brand) {
+                        Spacer(Modifier.height(OuraLabSpace.S))
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) { actions() }
                     }
                 }
-                if (footnote != null) BasicText(footnote, style = type.caption.copy(color = palette.ink3))
+            }
+            if (brand) {
                 Spacer(Modifier.height(OuraLabSpace.S))
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) { actions() }
             }

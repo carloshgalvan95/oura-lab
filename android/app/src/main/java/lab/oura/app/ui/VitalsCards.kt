@@ -2,8 +2,10 @@ package lab.oura.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -30,6 +32,7 @@ import lab.oura.app.story.vitalTrend
 import lab.oura.design.OuraLabChart
 import lab.oura.design.OuraLabRadius
 import lab.oura.design.OuraLabSpace
+import lab.oura.design.OuraLabStroke
 
 /** What a card says under the figure of a metric. */
 fun vitalNote(metric: VitalMetric): String = when (metric) {
@@ -94,6 +97,62 @@ fun VitalMiniCard(
             )
         }
         if (story.early) EarlyChip()
+    }
+}
+
+/**
+ * Night vitals on Today as one card: HRV as the figure, Night HR and temperature on the same line,
+ * and a spark of HRV. The three metrics open the same detail.
+ */
+@Composable
+fun NightVitalsMiniCard(
+    story: VitalsStory,
+    selected: LocalDate?,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    active: Boolean = false,
+) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val date = selected ?: story.latest?.date
+    val night = story.nightOn(date)
+    val shown = remember(story) { story.nights.takeLast(HighlightNights) }
+    val values = remember(shown) { shown.map { it.hrv } }
+    val hrv = night?.hrv
+    val hr = night?.lowestHr?.let { VitalFormat.value(VitalMetric.NightHr, it) }
+    val temp = night?.temp?.let { VitalFormat.value(VitalMetric.Temperature, it) }
+    val inline = listOfNotNull(hr, temp).joinToString(" ${StoryFormat.MIDDOT} ")
+    StoryCard(
+        modifier = modifier.testTag("vital-card-nightvitals"),
+        radius = OuraLabRadius.Mini,
+        onClick = onOpen,
+        description = "Night vitals, ${vitalWords(date, VitalMetric.Hrv, night)}" +
+            (hr?.let { ", Night HR $it" } ?: "") +
+            (temp?.let { ", Temp $it" } ?: "") +
+            ". Opens the detail.",
+        active = active,
+    ) {
+        Kicker("Night vitals ${StoryFormat.MIDDOT} n ${story.n}")
+        BasicText(
+            hrv?.let { VitalFormat.value(VitalMetric.Hrv, it) } ?: "No reading",
+            style = type.metricL.copy(color = if (hrv == null) palette.ink3 else palette.ink),
+            maxLines = 1,
+        )
+        BasicText(
+            if (inline.isNotEmpty()) inline else date?.let { "no reading on ${StoryFormat.dayAndDate(it)}" } ?: "no night",
+            style = type.caption.copy(color = palette.ink2),
+            maxLines = 1,
+        )
+        Well(Modifier.fillMaxWidth()) {
+            VitalSpark(
+                values,
+                VitalMetric.Hrv,
+                if (story.n >= 7) story.band(VitalMetric.Hrv) else null,
+                shown.indexOfFirst { it.date == date }.takeIf { it >= 0 && hrv != null },
+                Modifier.height(OuraLabChart.MiniHeight),
+            )
+        }
+        if (story.early || story.n < 7) EarlyChip()
     }
 }
 
@@ -253,7 +312,13 @@ internal fun VitalsNightBlock(vitals: VitalsStory, sleep: SleepStory?, chosen: L
                     "Overnight HRV in 5 minute steps.",
                     Modifier.height(plotHeight + if (overnight.hr == null) OuraLabSpace.S2xl else OuraLabSpace.S0),
                     axis = overnight.hr == null,
+                    tickCount = 2,
                 )
+            }
+            if (overnight.hrv != null && overnight.hr != null) {
+                Spacer(Modifier.height(OuraLabSpace.M))
+                Box(Modifier.fillMaxWidth().height(OuraLabStroke.Hairline).background(palette.hairline))
+                Spacer(Modifier.height(OuraLabSpace.M))
             }
             overnight.hr?.let { series ->
                 OvernightCurve(
@@ -261,6 +326,7 @@ internal fun VitalsNightBlock(vitals: VitalsStory, sleep: SleepStory?, chosen: L
                     "Overnight heart rate in 5 minute steps.",
                     Modifier.height(plotHeight + OuraLabSpace.S2xl),
                     markLowest = true,
+                    tickCount = 2,
                 )
             }
             ChartLegend(OvernightLegend)

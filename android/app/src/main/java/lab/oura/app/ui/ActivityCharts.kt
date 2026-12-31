@@ -17,7 +17,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -65,8 +64,10 @@ fun stepsLegend(story: ActivityStory): String =
 fun intensityLegend(story: ActivityStory): String =
     "Low ${StoryFormat.MIDDOT} Medium ${StoryFormat.MIDDOT} High" + restWords(story)
 
-fun stressLegend(story: ActivityStory): String =
-    "Stress minutes ${StoryFormat.MIDDOT} Recovery minutes" + restWords(story)
+fun stressLegend(story: ActivityStory): String {
+    val partial = if (story.days.lastOrNull()?.partial == true) " ${StoryFormat.MIDDOT} Today (in progress)" else ""
+    return "Up: recovery minutes ${StoryFormat.MIDDOT} Down: stress minutes$partial" + restWords(story)
+}
 
 const val WeekdayLegend = "Mean by weekday ${StoryFormat.MIDDOT} n under each day"
 
@@ -244,8 +245,9 @@ private fun stressDescription(shown: List<ActivityDay>, n: Int): String {
 }
 
 /**
- * Stress minutes and recovery minutes of each day as two lines on one scale in minutes. A line stops at
- * a day with no summary. Rest mode days are shaded. There is no intraday series behind it.
+ * Stress minutes and recovery minutes of each day as diverging bars from a center line at 0.
+ * Recovery rises in moss and stress falls in clay. A missing day is a stone dash. Rest mode days
+ * are shaded. A day still in progress is drawn at 35 percent opacity. There is no intraday series.
  */
 @Composable
 fun StressChart(
@@ -275,23 +277,46 @@ fun StressChart(
     ) {
         val plot = plotOf(OuraLabSpace.M, OuraLabSpace.S + topLane, bottom, AxisLabelMargin)
         val count = shown.size
-        val ticks = listOf(0f, top / 2f, top)
+        val ticks = listOf(top, 0f, -top)
         ticks.forEach { tick ->
-            drawLine(palette.hairline, Offset(plot.left, plot.y(tick, 0f, top)), Offset(plot.right, plot.y(tick, 0f, top)), OuraLabStroke.Hairline.toPx())
+            drawLine(palette.hairline, Offset(plot.left, plot.y(tick, -top, top)), Offset(plot.right, plot.y(tick, -top, top)), OuraLabStroke.Hairline.toPx())
         }
-        drawRestShade(plot, shown, story, palette.indigo.copy(alpha = RestShadeAlpha), slots = false)
-        drawAxisTicks(measurer, micro, plot, ticks.map { ActivityFormat.minuteTick(it) to plot.y(it, 0f, top) })
-        listOf(recovery to recoveryColor(palette), stress to stressColor(palette)).forEach { (series, color) ->
-            val points = series.mapIndexed { i, value -> value?.let { Offset(plot.x(i, count), plot.y(it, 0f, top)) } }
-            val line = Path()
-            segmentsOf(points).forEach { segment ->
-                segment.forEachIndexed { k, at -> if (k == 0) line.moveTo(at.x, at.y) else line.lineTo(at.x, at.y) }
+        drawRestShade(plot, shown, story, palette.indigo.copy(alpha = RestShadeAlpha), slots = true)
+        drawAxisTicks(measurer, micro, plot, ticks.map { ActivityFormat.minuteTick(kotlin.math.abs(it)) to plot.y(it, -top, top) })
+        val zero = plot.y(0f, -top, top)
+        drawLine(palette.stone, Offset(plot.left, zero), Offset(plot.right, zero), OuraLabStroke.DataSecondary.toPx())
+        val slot = plot.width / count.coerceAtLeast(1)
+        val barWidth = max(slot * 0.28f, 1f)
+        shown.forEachIndexed { i, day ->
+            val cx = plot.left + slot * (i + 0.5f)
+            val fade = if (day.partial) 0.35f else 1f
+            val rec = day.recoveryMin
+            val st = day.stressMin
+            if (rec == null && st == null) {
+                drawLine(palette.noReading, Offset(cx - barWidth, zero), Offset(cx + barWidth, zero), OuraLabStroke.DataPrimary.toPx())
+            } else {
+                rec?.let { value ->
+                    val y = plot.y(value, -top, top)
+                    drawRoundRect(
+                        recoveryColor(palette).copy(alpha = fade),
+                        Offset(cx - barWidth - 1f, y),
+                        Size(barWidth, max(zero - y, 1f)),
+                        CornerRadius(OuraLabRadius.Xs.toPx() / 2f),
+                    )
+                }
+                st?.let { value ->
+                    val y = plot.y(-value, -top, top)
+                    drawRoundRect(
+                        stressColor(palette).copy(alpha = fade),
+                        Offset(cx + 1f, zero),
+                        Size(barWidth, max(y - zero, 1f)),
+                        CornerRadius(OuraLabRadius.Xs.toPx() / 2f),
+                    )
+                }
             }
-            points.forEach { at -> if (at != null) drawCircle(palette.rawPoint, OuraLabChart.RawPointRadius.toPx(), at) }
-            drawPath(line, color, style = Stroke(OuraLabStroke.DataPrimary.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
         selected?.takeIf { it in shown.indices }?.let { index ->
-            drawSelection(plot, index, count, stress[index]?.let { plot.y(it, 0f, top) }, palette)
+            drawSelection(plot, index, count, stress[index]?.let { plot.y(-it, -top, top) }, palette)
         }
         drawDateAxis(measurer, shown.map { it.date }, micro, plot, "Latest")
     }

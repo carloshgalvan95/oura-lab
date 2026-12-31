@@ -1,7 +1,8 @@
 package lab.oura.app.ui
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertContentDescriptionEquals
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -41,8 +42,9 @@ class LagLegendTest {
 
     @Test
     fun theLagCardCarriesItsLegend() {
-        compose.setContent { ShellHarness.Shell(Dp(393f)) }
-        compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("lag-legend"))
+        compose.setContent { ShellHarness.Shell(Dp(393f), startAt = Destination.Highlights) }
+        val feedList = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+        compose.onNode(feedList).performScrollToNode(hasTestTag("lag-legend"))
         compose.onNodeWithTag("lag-legend").assertContentDescriptionEquals(LagLegendWords)
     }
 }

@@ -44,8 +44,12 @@ fun vitalColor(metric: VitalMetric, palette: OuraLabPalette): Color = when (metr
 
 /** The key under the trend chart of a vital. The band words appear only when a personal range is drawn. */
 fun vitalLegend(metric: VitalMetric, hasBand: Boolean): String {
-    val base = "Dots: nights ${StoryFormat.MIDDOT} Line: ${metric.label} (${metric.unit})"
-    return if (hasBand) "$base ${StoryFormat.MIDDOT} Band: personal range" else base
+    val series = if (metric == VitalMetric.Temperature) {
+        "Bars: ${metric.label} (${metric.unit})"
+    } else {
+        "Dots: nights ${StoryFormat.MIDDOT} Line: ${metric.label} (${metric.unit})"
+    }
+    return if (hasBand) "$series ${StoryFormat.MIDDOT} Band: personal range" else series
 }
 
 /** The key under the overnight curves. */
@@ -141,7 +145,7 @@ fun VitalTrendChart(
     val measurer = rememberTextMeasurer()
     val shown = remember(story, window) { story.nights.takeLast(window) }
     val values = remember(shown, metric) { shown.map { it.value(metric) } }
-    val band = story.band(metric)
+    val band = if (story.n >= 7) story.band(metric) else null
     val domain = remember(values, band, metric) { vitalDomain(metric, values, band) }
     val color = vitalColor(metric, palette)
     val micro = type.micro.copy(color = palette.ink3)
@@ -177,12 +181,33 @@ fun VitalTrendChart(
                     ticks.forEach { tick ->
                         drawLine(palette.hairline, Offset(plot.left, yOf(tick)), Offset(plot.right, yOf(tick)), OuraLabStroke.Hairline.toPx())
                     }
-                    drawAxisTicks(measurer, micro, plot, ticks.map { VitalFormat.number(metric, it) to yOf(it) })
+                    drawAxisTicks(measurer, micro, plot, ticks.map { VitalFormat.axisTick(metric, it) to yOf(it) })
                     if (band != null) drawBand(plot, band, domain.first, domain.second, palette)
                     if (story.early) drawHatch(Offset(plot.left, plot.top), Size(plot.width, plot.height), palette.earlyHatch)
-                    drawPath(wash, washBrush)
-                    points.forEach { at -> if (at != null) drawCircle(palette.rawPoint, OuraLabChart.RawPointRadius.toPx(), at) }
-                    drawPath(line, color, style = Stroke(OuraLabStroke.DataPrimary.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    if (metric == VitalMetric.Temperature) {
+                        val zero = yOf(0f)
+                        drawLine(palette.stone, Offset(plot.left, zero), Offset(plot.right, zero), OuraLabStroke.DataSecondary.toPx())
+                        val slot = plot.width / count.coerceAtLeast(1)
+                        values.forEachIndexed { i, value ->
+                            val cx = plot.x(i, count)
+                            if (value == null) {
+                                drawLine(palette.noReading, Offset(cx - slot / 6f, zero), Offset(cx + slot / 6f, zero), OuraLabStroke.DataPrimary.toPx())
+                            } else {
+                                val y = yOf(value)
+                                val bar = when {
+                                    value > 0.5f -> palette.clay
+                                    value < -0.5f -> palette.indigo
+                                    else -> palette.stone
+                                }
+                                drawLine(bar, Offset(cx, zero), Offset(cx, y), OuraLabStroke.DataPrimary.toPx(), StrokeCap.Round)
+                                drawCircle(bar, OuraLabChart.RawPointRadius.toPx(), Offset(cx, y))
+                            }
+                        }
+                    } else {
+                        drawPath(wash, washBrush)
+                        points.forEach { at -> if (at != null) drawCircle(palette.rawPoint, OuraLabChart.RawPointRadius.toPx(), at) }
+                        drawPath(line, color, style = Stroke(OuraLabStroke.DataPrimary.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    }
                     points.lastOrNull { it != null }?.let { center ->
                         drawCircle(palette.well, OuraLabChart.TodayRadius.toPx() + OuraLabStroke.TodayHalo.toPx(), center)
                         drawCircle(palette.ink, OuraLabChart.TodayRadius.toPx(), center)
@@ -213,6 +238,7 @@ fun OvernightCurve(
     modifier: Modifier = Modifier,
     markLowest: Boolean = false,
     axis: Boolean = true,
+    tickCount: Int = 3,
 ) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
@@ -237,14 +263,14 @@ fun OvernightCurve(
                 segmentsOf(points).forEach { segment ->
                     segment.forEachIndexed { k, at -> if (k == 0) line.moveTo(at.x, at.y) else line.lineTo(at.x, at.y) }
                 }
-                val ticks = axisTicks(domain.first, domain.second, 3)
+                val ticks = axisTicks(domain.first, domain.second, tickCount)
                 val floor = if (markLowest) values.filterNotNull().minOrNull() else null
                 val lowest = if (floor == null) -1 else values.indexOfFirst { it == floor }
                 onDrawBehind {
                     ticks.forEach { tick ->
                         drawLine(palette.hairline, Offset(plot.left, yOf(tick)), Offset(plot.right, yOf(tick)), OuraLabStroke.Hairline.toPx())
                     }
-                    drawAxisTicks(measurer, micro, plot, ticks.map { VitalFormat.number(metric, it) to yOf(it) })
+                    drawAxisTicks(measurer, micro, plot, ticks.map { VitalFormat.axisTick(metric, it) to yOf(it) })
                     drawPath(line, color, style = Stroke(OuraLabStroke.DataPrimary.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                     points.getOrNull(lowest)?.let { at ->
                         drawCircle(palette.well, OuraLabChart.TodayRadius.toPx() + OuraLabStroke.TodayHalo.toPx(), at)
@@ -252,9 +278,10 @@ fun OvernightCurve(
                     }
                     if (axis) {
                         val y = plot.bottom + OuraLabSpace.S.toPx()
-                        listOf(0f to 0f, 0.5f to 0.5f, 1f to 1f).forEach { (fraction, align) ->
-                            val clock = origin.plusSeconds((span * fraction).toLong()).toLocalTime()
-                            drawAxisLabel(measurer, StoryFormat.clock(clock), micro, plot.left + plot.width * fraction, y, align, plot)
+                        val steps = (spanS / stepS.coerceAtLeast(1)).coerceAtLeast(1L)
+                        listOf(0f to 0L, 0.5f to (steps / 2) * stepS, 1f to spanS).forEach { (align, offsetS) ->
+                            val clock = origin.plusSeconds(offsetS).toLocalTime()
+                            drawAxisLabel(measurer, StoryFormat.clock(clock), micro, plot.left + plot.width * align, y, align, plot)
                         }
                     }
                 }

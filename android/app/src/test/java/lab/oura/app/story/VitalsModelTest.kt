@@ -178,8 +178,10 @@ class VitalsModelTest {
         assertEquals("+0.1 \u00B0C", VitalFormat.value(VitalMetric.Temperature, 0.12f))
         assertEquals("\u22120.2 \u00B0C", VitalFormat.value(VitalMetric.Temperature, -0.2f))
         assertEquals("0.0 \u00B0C", VitalFormat.value(VitalMetric.Temperature, 0.004f))
-        assertEquals("+0.12 \u00B0C", VitalFormat.value(VitalMetric.Temperature, 0.12f, fine = true))
-        assertEquals("0.12 \u00B0C", VitalFormat.amount(VitalMetric.Temperature, -0.12f))
+        assertEquals("+0.1 \u00B0C", VitalFormat.value(VitalMetric.Temperature, 0.12f, fine = true))
+        assertEquals("0.1 \u00B0C", VitalFormat.amount(VitalMetric.Temperature, -0.12f))
+        assertEquals("+0.1 \u00B0C", VitalFormat.axisTick(VitalMetric.Temperature, 0.12f))
+        assertEquals("54 ms", VitalFormat.axisTick(VitalMetric.Hrv, 54.4f))
         assertEquals("+3 ms", VitalFormat.change(VitalMetric.Hrv, 3f))
         assertEquals("38 to 52 ms", VitalFormat.band(VitalMetric.Hrv, VitalBand(38f, 52f)))
     }

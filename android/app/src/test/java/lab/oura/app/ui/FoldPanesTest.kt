@@ -125,9 +125,9 @@ class FoldPanesTest {
         val pane = compose.onNodeWithTag("detail-nightvitals").getBoundsInRoot()
         assertTrue("the detail starts at ${pane.left}, the list ends at ${list.right}", pane.left >= list.right)
         val selected = SemanticsProperties.Selected
-        scrollTodayTo("vital-card-nighthr")
-        compose.onNodeWithTag("vital-card-nighthr").assert(SemanticsMatcher.expectValue(selected, true))
-        compose.onNodeWithTag("vital-card-temperature").assert(SemanticsMatcher.keyNotDefined(selected))
+        scrollTodayTo("vital-card-nightvitals")
+        compose.onNodeWithTag("vital-card-nightvitals").assert(SemanticsMatcher.expectValue(selected, true))
+        compose.onNodeWithTag("sleep-card").assert(SemanticsMatcher.keyNotDefined(selected))
     }
 
     @Test
@@ -165,12 +165,12 @@ class FoldPanesTest {
             ShellHarness.Shell(Dp(933f), unfolded, startDetail = DetailKind.NightVitals, startVital = VitalMetric.NightHr)
         }
         compose.waitForIdle()
-        compose.onNodeWithTag("vital-card-hrv").performClick()
+        compose.onNodeWithTag("vital-nighthr").performClick()
         compose.waitForIdle()
-        scrollTodayTo("vital-card-nighthr")
-        compose.onNodeWithTag("vital-hrv").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
-        compose.onNodeWithTag("vital-card-hrv").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
-        compose.onNodeWithTag("vital-card-nighthr").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
+        scrollTodayTo("vital-card-nightvitals")
+        compose.onNodeWithTag("vital-nighthr").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+        compose.onNodeWithTag("vital-card-nightvitals").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+        compose.onNodeWithTag("vital-hrv").assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
     }
 
     @Test
