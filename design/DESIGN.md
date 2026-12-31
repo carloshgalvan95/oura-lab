@@ -183,7 +183,7 @@ The 28-stone calendar. Tapping a night opens a summary card (the index, the bala
 Recovery, Associations, Weight and Balance open a detail:
 - A 48 dp back target, the hero numeral in `metric-xl` with the zone (on a phone), and a range selector `1 wk`, `1 mo`, `3 mo`. The kicker counts the range on screen (`LAST 7 NIGHTS · N 7`). When only 28 nights are cached, `3 mo` is dimmed and cannot be picked, and a caption says how many nights are cached.
 - An elevated chart card with a serif headline and the chart well. Recovery, Weight and Balance then add context cards computed only from the snapshot: what changed this week, the nights by zone, the trend summary and the nights split.
-- Weight reads its axis in kg and Balance in minutes, in a right margin. Balance carries the legend `Green: recovery > stress · Clay: stress > recovery`.
+- Weight reads its axis in kg and Balance in minutes, in a right margin. Balance carries the legend `Recovery ahead of stress · Stress ahead of recovery`.
 - A scrub reads one night into a callout with no lag, and a soft haptic on each night.
 - The zone bar and the footer disclaimer close the detail.
 - A missing night says "no reading". A value is never zero when missing.

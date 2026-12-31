@@ -37,7 +37,7 @@ import lab.oura.design.OuraLabStroke
 /** The line color of a vital. The roles already exist in the palette, so no token is added. */
 fun vitalColor(metric: VitalMetric, palette: OuraLabPalette): Color = when (metric) {
     VitalMetric.Hrv -> palette.moss
-    VitalMetric.NightHr -> palette.clay
+    VitalMetric.NightHr -> palette.indigo
     VitalMetric.Breathing -> palette.indigo
     VitalMetric.Temperature -> palette.stone
 }
