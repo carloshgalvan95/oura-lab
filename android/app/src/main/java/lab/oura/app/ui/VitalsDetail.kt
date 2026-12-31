@@ -1,12 +1,10 @@
 package lab.oura.app.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,11 +30,11 @@ const val LowestHrNote = "Calculation may differ slightly from the Oura app."
 @Composable
 internal fun VitalPills(selected: VitalMetric, carried: List<VitalMetric>, onSelect: (VitalMetric) -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("vital-pills"),
+        modifier.fillMaxWidth().testTag("vital-pills"),
         horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S),
     ) {
         carried.forEach { metric ->
-            SelectPill("${metric.label} (${metric.unit})", metric == selected, "vital-${metric.name.lowercase()}") { onSelect(metric) }
+            SelectPill(metric.short, metric == selected, "vital-${metric.name.lowercase()}", padH = OuraLabSpace.M) { onSelect(metric) }
         }
     }
 }
@@ -121,9 +119,7 @@ internal fun VitalsDetail(
         if (recent == null || longMean == null) {
             BasicText("Needs 3 nights in the last 7 and 7 in the last 28.", style = type.body.copy(color = palette.ink2))
         } else {
-            SummaryLine("Last 7 nights", "${VitalFormat.value(active, recent)} ${StoryFormat.MIDDOT} n ${trend.nRecent}")
-            SummaryLine("Last 28 nights", "${VitalFormat.value(active, longMean)} ${StoryFormat.MIDDOT} n ${trend.nLong}")
-            SummaryLine("Change", VitalFormat.change(active, recent - longMean))
+            BasicText(StoryCopy.vitalTrendLine(trend), style = type.body.copy(color = palette.ink2))
         }
         val band = trend.band
         val position = trend.position

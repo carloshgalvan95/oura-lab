@@ -2,12 +2,15 @@ package lab.oura.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -163,8 +166,40 @@ fun StressMiniCard(
     }
 }
 
-private fun meanLine(mean: Float?, n: Int, needs: Int, format: (Float) -> String): String =
-    if (mean == null) "needs $needs days" else "${format(mean)} ${StoryFormat.MIDDOT} n $n"
+/** The stacked share of Oura day labels: restored, normal, stressful. */
+@Composable
+private fun StressLabelBar(labels: lab.oura.app.story.StressLabelCounts) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val parts = listOf(
+        Triple("Restored", labels.restored, palette.moss),
+        Triple("Normal", labels.normal, palette.stone),
+        Triple("Stressful", labels.stressful, palette.clay),
+    )
+    Column(Modifier.fillMaxWidth().testTag("stress-label-bar"), verticalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(OuraLabChart.ZoneBar)
+                .clip(RoundedCornerShape(OuraLabRadius.Full)),
+            horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S2xs),
+        ) {
+            parts.forEach { (_, count, color) ->
+                if (count > 0) {
+                    Box(Modifier.weight(count.toFloat()).fillMaxHeight().background(color))
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.M)) {
+            parts.forEach { (word, count, color) ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.Xs)) {
+                    Box(Modifier.size(OuraLabSpace.S).clip(RoundedCornerShape(OuraLabRadius.Full)).background(color))
+                    BasicText("$word $count", style = type.caption.copy(color = palette.ink2), maxLines = 1)
+                }
+            }
+        }
+    }
+}
 
 /**
  * The activity finding of Highlights: the last 28 days of steps with rest mode shaded, the last seven
@@ -197,9 +232,11 @@ fun ActivityHighlightsCard(story: ActivityStory, onOpen: () -> Unit, modifier: M
         if (weeks == null) {
             BasicText("Needs 6 days with a step count.", style = type.body.copy(color = palette.ink2))
         } else {
-            SummaryLine("Last 7 days", "${ActivityFormat.meanSteps(weeks.recent)} steps ${StoryFormat.MIDDOT} n ${weeks.nRecent}")
-            SummaryLine("The 7 before", "${ActivityFormat.meanSteps(weeks.before)} steps ${StoryFormat.MIDDOT} n ${weeks.nBefore}")
-            SummaryLine("Change", "${if (weeks.change > 0f) "+" else ""}${ActivityFormat.meanSteps(weeks.change)} steps")
+            val change = "${if (weeks.change > 0f) "+" else ""}${ActivityFormat.meanSteps(weeks.change)} steps"
+            BasicText(
+                "Last 7 days averaged ${ActivityFormat.meanSteps(weeks.recent)} steps (${change} vs the 7 before) ${StoryFormat.MIDDOT} n ${weeks.nRecent}",
+                style = type.caption.copy(color = palette.ink2),
+            )
         }
         Kicker("Mean steps by weekday")
         Well(Modifier.fillMaxWidth()) {
@@ -256,15 +293,14 @@ fun StressHighlightsCard(story: ActivityStory, onOpen: () -> Unit, modifier: Mod
         if (weeks == null) {
             BasicText("Needs 6 days with a stress summary.", style = type.body.copy(color = palette.ink2))
         } else {
-            SummaryLine("Stress, last 7 days", meanLine(weeks.recent, weeks.nRecent, 3, ::durationWords))
-            SummaryLine("Stress, the 7 before", meanLine(weeks.before, weeks.nBefore, 3, ::durationWords))
+            BasicText(
+                "Last 7 days averaged ${durationWords(weeks.recent)} of stress, against ${durationWords(weeks.before)} in the 7 before ${StoryFormat.MIDDOT} n ${weeks.nRecent}",
+                style = type.caption.copy(color = palette.ink2),
+            )
         }
         if (labels.total > 0) {
-            SummaryLine(
-                "Oura day summary",
-                "Restored ${labels.restored} ${StoryFormat.MIDDOT} Normal ${labels.normal} ${StoryFormat.MIDDOT} Stressful ${labels.stressful}",
-            )
-            BasicText("n ${labels.total} days", style = type.caption.copy(color = palette.ink3))
+            Kicker("Day summary ${StoryFormat.MIDDOT} n ${labels.total}")
+            StressLabelBar(labels)
         }
         Kicker("Mean stress minutes by weekday")
         Well(Modifier.fillMaxWidth()) {

@@ -63,7 +63,7 @@ class ActivityUiTest {
     private fun card(words: String) =
         hasContentDescription(words, substring = true) and hasContentDescription("Opens the detail", substring = true)
 
-    private val feedList = SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex)
+    private val feedList = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
 
     private fun scrollTo(matcher: SemanticsMatcher) {
         compose.onNode(feedList).performScrollToNode(matcher)
@@ -157,6 +157,7 @@ class ActivityUiTest {
     @Test
     fun withNoStressSummaryTheStressFilterIsHiddenAndTheActivityFilterStays() {
         open(Destination.Highlights, file = "detail_sparse.json")
+        compose.onNodeWithTag("filter-row").performScrollToNode(hasTestTag("filter-activity"))
         compose.onNodeWithTag("filter-activity").assertExists()
         compose.onAllNodes(hasTestTag("filter-stress")).assertCountEquals(0)
     }
@@ -172,6 +173,7 @@ class ActivityUiTest {
     @Test
     fun withNoActivityDomainTheFiltersAreHidden() {
         open(Destination.Highlights, edit = { it.copy(activity = null) })
+        compose.onNodeWithTag("filter-row").performScrollToNode(hasTestTag("filter-heart"))
         compose.onNodeWithTag("filter-heart").assertExists()
         compose.onAllNodes(hasTestTag("filter-activity")).assertCountEquals(0)
         compose.onAllNodes(hasTestTag("filter-stress")).assertCountEquals(0)
@@ -180,15 +182,15 @@ class ActivityUiTest {
     @Test
     fun theActivityFilterShowsOnlyTheActivityFindingWithItsWeekdayPatternAndN() {
         open(Destination.Highlights)
-        compose.onNodeWithTag("filter-activity").performScrollTo().performClick()
+        compose.onNodeWithTag("filter-row").performScrollToNode(hasTestTag("filter-activity"))
+        compose.onNodeWithTag("filter-activity").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("activity-highlights").assertExists()
         compose.onAllNodes(hasTestTag("stress-highlights")).assertCountEquals(0)
         compose.onAllNodes(hasContentDescription("Associations", substring = true)).assertCountEquals(0)
         compose.onNode(hasText("ACTIVITY", substring = true) and hasText("N 28", substring = true)).assertExists()
         compose.onNode(hasContentDescription("Mean steps by weekday over the last 27 days", substring = true)).assertExists()
-        compose.onNode(hasText("Last 7 days")).assertExists()
-        compose.onNode(hasText("The 7 before")).assertExists()
+        compose.onNode(hasText("Last 7 days averaged", substring = true)).assertExists()
         assertTrue(compose.onAllNodes(hasText("n 7", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
     }
 
@@ -197,8 +199,9 @@ class ActivityUiTest {
         open(Destination.Highlights, filter = HighlightFilter.Stress)
         compose.onNodeWithTag("stress-highlights").assertExists()
         compose.onAllNodes(hasTestTag("activity-highlights")).assertCountEquals(0)
-        compose.onNode(hasText("Oura day summary"), useUnmergedTree = true).assertExists()
-        compose.onNode(hasText("n 25 days", substring = true), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("stress-label-bar", useUnmergedTree = true).assertExists()
+        compose.onNode(hasText("DAY SUMMARY", substring = true), useUnmergedTree = true).assertExists()
+        compose.onNode(hasText("Restored", substring = true), useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("stress-note", useUnmergedTree = true).assertTextContains(StressNote)
         compose.onNode(hasContentDescription("Mean stress minutes by weekday", substring = true)).assertExists()
     }
@@ -252,10 +255,10 @@ class ActivityUiTest {
         compose.onNodeWithTag("steps-chart").assertExists()
         compose.onNodeWithTag("intensity-chart").assertExists()
         compose.onNodeWithTag("day-curve").assertExists()
-        compose.onNode(hasText("Energy-equivalent distance")).assertExists()
         compose.onNodeWithTag("walking-note").assertTextContains(WalkingEquivalentNote)
-        compose.onNode(hasText("Active calories")).assertExists()
-        compose.onNode(hasText("Time not worn")).assertExists()
+        compose.onNode(hasText("Active calories", substring = true)).assertExists()
+        compose.onNode(hasText("Time not worn", substring = true)).assertExists()
+        compose.onNode(hasText("Energy-equivalent distance", substring = true) and hasText("Active calories", substring = true)).assertExists()
     }
 
     @Test
@@ -304,39 +307,39 @@ class ActivityUiTest {
         compose.onAllNodes(hasTestTag("stress-note"), useUnmergedTree = true).assertCountEquals(1)
         compose.onNodeWithTag("stress-note", useUnmergedTree = true).assertTextContains(StressNote)
         compose.onNodeWithTag("hero-numeral").assertTextContains("2h 30m")
-        compose.onNode(hasText("Oura day summary")).assertExists()
+        compose.onNode(hasText("Oura day summary", substring = true)).assertExists()
         compose.onAllNodes(hasTestTag("day-curve")).assertCountEquals(0)
     }
 
     @Test
     fun theStressDetailHasNoResilienceRowWhenTheDayHasNoLevel() {
         open(detail = DetailKind.Stress)
-        compose.onNode(hasText("Oura day summary")).assertExists()
-        compose.onAllNodes(hasText("Oura resilience level")).assertCountEquals(0)
+        compose.onNode(hasText("Oura day summary", substring = true)).assertExists()
+        compose.onAllNodes(hasText("Oura resilience level", substring = true)).assertCountEquals(0)
         compose.onAllNodes(hasText("no level", substring = true)).assertCountEquals(0)
     }
 
     @Test
     fun theStressDetailShowsTheResilienceRowWhenTheDayHasALevel() {
         open(detail = DetailKind.Stress, edit = ::withLevelOnTheLatestStressDay)
-        compose.onNode(hasText("Oura resilience level")).assertExists()
-        compose.onNode(hasText("Solid")).assertExists()
+        compose.onNode(hasText("Oura resilience level", substring = true)).assertExists()
+        compose.onNode(hasText("Solid", substring = true)).assertExists()
     }
 
     @Test
     fun theStressDetailHasNoDaySummaryRowWhenTheDayHasNoLabel() {
         open(detail = DetailKind.Stress, edit = ::withoutLabelOnTheLatestStressDay)
-        compose.onNode(hasText("Stress minutes")).assertExists()
-        compose.onAllNodes(hasText("Oura day summary")).assertCountEquals(0)
+        compose.onNode(hasText("Stress minutes 2h", substring = true)).assertExists()
+        compose.onAllNodes(hasText("Oura day summary", substring = true)).assertCountEquals(0)
         compose.onAllNodes(hasText("no label", substring = true)).assertCountEquals(0)
     }
 
     @Test
     fun anOptionalActivityRowIsLeftOutWhenTheDayHasNoValue() {
         open(detail = DetailKind.Activity, edit = ::withoutCaloriesOnTheLatestDay)
-        compose.onAllNodes(hasText("Active calories")).assertCountEquals(0)
-        compose.onAllNodes(hasText("Total calories")).assertCountEquals(0)
-        compose.onNode(hasText("Sedentary time")).assertExists()
+        compose.onAllNodes(hasText("Active calories", substring = true)).assertCountEquals(0)
+        compose.onAllNodes(hasText("Total calories", substring = true)).assertCountEquals(0)
+        compose.onNode(hasText("Sedentary time", substring = true)).assertExists()
         compose.onAllNodes(hasText("no reading", substring = true), useUnmergedTree = true).assertCountEquals(0)
     }
 

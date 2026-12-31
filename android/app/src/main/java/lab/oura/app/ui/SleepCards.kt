@@ -105,20 +105,29 @@ fun SleepHighlightsCard(story: SleepStory, onOpen: () -> Unit, modifier: Modifie
                 ChartLegend(SleepLegend)
             }
         }
+        val stages = story.latest?.stages
+        if (stages != null) {
+            StageBar(stages)
+            StageLegend(stages)
+        }
         val week = highlights.duration
         if (week == null) {
             BasicText("Needs 6 nights with a reading.", style = type.body.copy(color = palette.ink2))
         } else {
-            SummaryLine("Last 7 nights", "${durationWords(week.recent)} ${StoryFormat.MIDDOT} n ${week.nRecent}")
-            SummaryLine("The 7 before", "${durationWords(week.before)} ${StoryFormat.MIDDOT} n ${week.nBefore}")
-            SummaryLine("Change", durationChange(week.change))
+            val change = durationChange(week.change)
+            BasicText(
+                "Last 7 nights averaged ${durationWords(week.recent)} (${change} vs the 7 before) ${StoryFormat.MIDDOT} n ${week.nRecent}",
+                style = type.caption.copy(color = palette.ink2),
+            )
         }
         val bedtime = highlights.bedtime
         if (bedtime == null) {
             BasicText("Bedtime regularity needs 3 nights with a bedtime in each week.", style = type.body.copy(color = palette.ink2))
         } else {
-            SummaryLine("Bedtime spread, last 7", "${bedtime.recent.roundToInt()} min ${StoryFormat.MIDDOT} n ${bedtime.nRecent}")
-            SummaryLine("Bedtime spread, the 7 before", "${bedtime.before.roundToInt()} min ${StoryFormat.MIDDOT} n ${bedtime.nBefore}")
+            BasicText(
+                "Bedtime spread was ${bedtime.recent.roundToInt()} min in the last 7 nights and ${bedtime.before.roundToInt()} min in the 7 before.",
+                style = type.caption.copy(color = palette.ink2),
+            )
         }
         AssociationNote()
     }

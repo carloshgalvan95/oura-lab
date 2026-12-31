@@ -154,12 +154,13 @@ class SelectionSemanticsTest {
     @Test
     fun theHighlightFilterMarksTheChosenChip() {
         open(Destination.Highlights)
-        compose.onNode(hasText("All findings")).assertIsSelected()
-        compose.onNode(hasText("Balance")).assertIsNotSelected()
-        compose.onNode(hasText("Balance")).performClick()
+        compose.onNodeWithTag("filter-all").assertIsSelected()
+        compose.onNodeWithTag("filter-balance").assertIsNotSelected()
+        compose.onNodeWithTag("filter-balance").performClick()
         compose.waitForIdle()
-        compose.onNode(hasText("Balance")).assertIsSelected()
-        compose.onNode(hasText("All findings")).assertIsNotSelected()
+        compose.onNodeWithTag("filter-balance").assertIsSelected()
+        compose.onNodeWithTag("filter-row").performScrollToNode(hasTestTag("filter-all"))
+        compose.onNodeWithTag("filter-all").assertIsNotSelected()
     }
 
     @Test

@@ -63,10 +63,10 @@ fun stepsLegend(story: ActivityStory): String =
     "Bars: steps per day ${StoryFormat.MIDDOT} Pale: day in progress" + restWords(story)
 
 fun intensityLegend(story: ActivityStory): String =
-    "Gray: low ${StoryFormat.MIDDOT} Green: medium ${StoryFormat.MIDDOT} Ochre: high" + restWords(story)
+    "Low ${StoryFormat.MIDDOT} Medium ${StoryFormat.MIDDOT} High" + restWords(story)
 
 fun stressLegend(story: ActivityStory): String =
-    "Clay: stress minutes ${StoryFormat.MIDDOT} Green: recovery minutes" + restWords(story)
+    "Stress minutes ${StoryFormat.MIDDOT} Recovery minutes" + restWords(story)
 
 const val WeekdayLegend = "Mean by weekday ${StoryFormat.MIDDOT} n under each day"
 

@@ -97,63 +97,85 @@ fun VitalMiniCard(
     }
 }
 
-private fun trendLine(metric: VitalMetric, mean: Float?, n: Int, needs: Int): String =
-    if (mean == null) "needs $needs nights" else "${VitalFormat.value(metric, mean)} ${StoryFormat.MIDDOT} n $n"
-
 @Composable
-private fun TrendBlock(trend: VitalTrend) {
+private fun VitalFindingCard(
+    story: VitalsStory,
+    trend: VitalTrend,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    active: Boolean = false,
+    lead: Boolean = false,
+) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
     val metric = trend.metric
-    Column(Modifier.fillMaxWidth().testTag("vital-trend-${metric.name.lowercase()}"), verticalArrangement = Arrangement.spacedBy(OuraLabSpace.Xs)) {
-        BasicText(metric.label, style = type.bodyStrong.copy(color = palette.ink))
-        SummaryLine("Last 7 nights", trendLine(metric, trend.recent, trend.nRecent, 3))
-        SummaryLine("Last 28 nights", trendLine(metric, trend.longMean, trend.nLong, 7))
-        val band = trend.band
-        val position = trend.position
-        val note = when {
-            band != null && position != null -> "The last 7 nights sit ${position.words}, ${VitalFormat.band(metric, band)}."
-            band == null -> "A personal range needs 14 nights."
-            else -> null
-        }
-        if (note != null) BasicText(note, style = type.caption.copy(color = palette.ink2))
-        if (trend.early) BasicText("early signal ${StoryFormat.MIDDOT} n ${trend.nLong} of 28 nights", style = type.caption.copy(color = palette.ochre))
-    }
-}
-
-/**
- * The vitals finding of Highlights: the first carried metric over 28 nights with its personal range,
- * then for each metric the last seven nights against the last 28. Every figure carries its n, and a
- * trend with fewer than 14 nights says early signal.
- */
-@Composable
-fun VitalsHighlightsCard(story: VitalsStory, onOpen: () -> Unit, modifier: Modifier = Modifier, active: Boolean = false) {
-    val palette = LocalOuraPalette.current
-    val type = LocalOuraType.current
-    val trends = remember(story) { carriedMetrics(story).map { vitalTrend(story, it) } }
-    val lead = trends.firstOrNull()?.metric
-    val early = story.early || trends.any { it.early }
     StoryCard(
-        modifier = modifier.testTag("vitals-highlights"),
+        modifier = modifier.testTag(if (lead) "vitals-highlights" else "vitals-highlights-${metric.name.lowercase()}"),
         onClick = onOpen,
         description = "Heart and recovery. Opens the detail.",
         active = active,
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Kicker("Heart & recovery ${StoryFormat.MIDDOT} n ${story.n}")
-            if (early) EarlyChip()
+            Kicker("${metric.label} ${StoryFormat.MIDDOT} n ${story.n}")
+            if (trend.early || story.early) EarlyChip()
         }
-        BasicText(StoryCopy.vitalsHighlightsTitle(trends), style = type.titleCard.copy(color = palette.ink))
-        if (lead != null) {
-            Well(Modifier.fillMaxWidth()) {
-                Column {
-                    VitalTrendChart(story, lead, FeedWindow, Modifier.height(OuraLabChart.RecoveryHeight))
-                    ChartLegend(vitalLegend(lead, story.band(lead) != null))
-                }
+        BasicText(
+            if (lead) StoryCopy.vitalsHighlightsTitle(listOf(trend)) else StoryCopy.vitalDetailTitle(metric, story.values(metric).takeLast(FeedWindow)),
+            style = type.titleCard.copy(color = palette.ink),
+        )
+        Well(Modifier.fillMaxWidth()) {
+            Column {
+                VitalTrendChart(story, metric, FeedWindow, Modifier.height(OuraLabChart.RecoveryHeight))
+                ChartLegend(vitalLegend(metric, story.band(metric) != null))
             }
         }
-        trends.forEach { TrendBlock(it) }
-        AssociationNote()
+        BasicText(
+            StoryCopy.vitalTrendLine(trend),
+            style = type.caption.copy(color = palette.ink2),
+            modifier = Modifier.testTag("vital-trend-${metric.name.lowercase()}"),
+        )
+        if (trend.band == null) {
+            BasicText("A personal range needs 14 nights.", style = type.caption.copy(color = palette.ink2))
+        }
+        if (trend.early) {
+            BasicText("early signal ${StoryFormat.MIDDOT} n ${trend.nLong} of 28 nights", style = type.caption.copy(color = palette.ochre))
+        }
+    }
+}
+
+@Composable
+private fun VitalAsideLine(trend: VitalTrend) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    BasicText(
+        StoryCopy.vitalTrendLine(trend),
+        style = type.caption.copy(color = palette.ink2),
+        modifier = Modifier.fillMaxWidth().testTag("vital-trend-${trend.metric.name.lowercase()}"),
+    )
+}
+
+/**
+ * The vitals finding of Highlights: HRV and Night HR as focused cards with a chart and one narrative
+ * line, then Breathing and Temperature as compact lines. Every figure carries its n.
+ */
+@Composable
+fun VitalsHighlightsCard(story: VitalsStory, onOpen: () -> Unit, modifier: Modifier = Modifier, active: Boolean = false) {
+    val trends = remember(story) { carriedMetrics(story).map { vitalTrend(story, it) } }
+    val focused = trends.filter { it.metric == VitalMetric.Hrv || it.metric == VitalMetric.NightHr }
+    val aside = trends.filter { it.metric == VitalMetric.Breathing || it.metric == VitalMetric.Temperature }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OuraLabSpace.CardGap)) {
+        focused.forEachIndexed { index, trend ->
+            VitalFindingCard(story, trend, onOpen, active = active, lead = index == 0)
+        }
+        if (focused.isEmpty() && trends.isNotEmpty()) {
+            VitalFindingCard(story, trends.first(), onOpen, active = active, lead = true)
+        }
+        if (aside.isNotEmpty()) {
+            StoryCard(description = "Heart and recovery. Opens the detail.", onClick = onOpen, active = active) {
+                Kicker("Other night vitals ${StoryFormat.MIDDOT} n ${story.n}")
+                aside.forEach { VitalAsideLine(it) }
+            }
+        }
     }
 }
 

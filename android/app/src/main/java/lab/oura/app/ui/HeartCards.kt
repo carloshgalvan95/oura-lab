@@ -1,10 +1,10 @@
 package lab.oura.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -119,19 +119,15 @@ fun WorkoutsHighlightsCard(
             Kicker("Workouts ${StoryFormat.MIDDOT} n $n")
             if (n < 14) EarlyChip()
         }
-        BasicText("Weekly time by type and intensity.", style = type.titleCard.copy(color = palette.ink))
+        BasicText(lab.oura.app.story.StoryCopy.workoutsHighlightsTitle(byType, HEART_HIGHLIGHT_DAYS), style = type.titleCard.copy(color = palette.ink))
         if (byType.isNotEmpty()) {
             Well(Modifier.fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth()) {
-                    WorkoutTypeBars(byType, Modifier.fillMaxWidth())
-                }
-            }
-            byType.forEach { (activity, minutes) ->
-                SummaryLine(HeartFormat.activityWord(activity), HeartFormat.minutes(minutes))
+                WorkoutTypeBars(byType, Modifier.fillMaxWidth().padding(OuraLabSpace.M))
             }
         }
-        byIntensity.forEach { (level, minutes) ->
-            SummaryLine(level.replaceFirstChar { it.uppercase() }, HeartFormat.minutes(minutes))
+        if (byIntensity.isNotEmpty()) {
+            Kicker("By intensity")
+            WorkoutIntensityBar(byIntensity)
         }
         BasicText("n $n workouts in the last 28 days.", style = type.caption.copy(color = palette.ink2))
     }
@@ -141,11 +137,16 @@ fun WorkoutsHighlightsCard(
 @Composable
 internal fun SessionContextStrip(story: HeartStory, chosen: LocalDate) {
     val session = story.relaxationBefore(chosen) ?: return
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
     StoryCard(
         modifier = Modifier.testTag("session-context"),
         description = "Last session before this night.",
     ) {
         Kicker("Session")
-        SummaryLine(HeartFormat.activityWord(session.sessionType), HeartFormat.minutes(session.durationMin))
+        BasicText(
+            "${HeartFormat.activityWord(session.sessionType)} ${StoryFormat.MIDDOT} ${HeartFormat.minutes(session.durationMin)}",
+            style = type.body.copy(color = palette.ink2),
+        )
     }
 }

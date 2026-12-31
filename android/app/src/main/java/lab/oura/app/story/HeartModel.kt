@@ -61,11 +61,53 @@ data class HeartStory(
 
     fun sessionsOn(date: LocalDate): List<SessionItem> = sessions.filter { it.date == date }
 
-    /** Minutes of workouts in the 7 days ending on [end], inclusive. */
-    fun weekMinutes(end: LocalDate): Float =
-        workouts.filter { !it.date.isBefore(end.minusDays(6)) && !it.date.isAfter(end) }
+    /** Minutes of workouts on [date]. A day with no workout is 0, which the chart draws as a dash. */
+    fun minutesOn(date: LocalDate): Float =
+        workoutsOn(date).sumOf { it.durationMin.toDouble() }.toFloat()
+
+    /** Minutes of workouts in the [days] ending on [end], inclusive. */
+    fun rangeMinutes(end: LocalDate, days: Int): Float {
+        val first = end.minusDays((days - 1).toLong())
+        return workouts.filter { !it.date.isBefore(first) && !it.date.isAfter(end) }
             .sumOf { it.durationMin.toDouble() }
             .toFloat()
+    }
+
+    /** Minutes of workouts in the 7 days ending on [end], inclusive. */
+    fun weekMinutes(end: LocalDate): Float = rangeMinutes(end, 7)
+
+    /** Daily workout minutes for the [days] ending on [end], oldest first. */
+    fun dailyMinutes(end: LocalDate, days: Int): List<Pair<LocalDate, Float>> =
+        ((days - 1) downTo 0).map { offset ->
+            val date = end.minusDays(offset.toLong())
+            date to minutesOn(date)
+        }
+
+    /**
+     * Weekly workout minutes for the [days] ending on [end], oldest first. Each bucket is up to 7
+     * days and is keyed by the last day of that bucket.
+     */
+    fun weeklyMinutes(end: LocalDate, days: Int): List<Pair<LocalDate, Float>> {
+        val start = end.minusDays((days - 1).toLong())
+        val buckets = ArrayList<Pair<LocalDate, Float>>()
+        var cursor = start
+        while (!cursor.isAfter(end)) {
+            val bucketEnd = minOf(cursor.plusDays(6), end)
+            val total = workouts
+                .filter { !it.date.isBefore(cursor) && !it.date.isAfter(bucketEnd) }
+                .sumOf { it.durationMin.toDouble() }
+                .toFloat()
+            buckets += bucketEnd to total
+            cursor = bucketEnd.plusDays(1)
+        }
+        return buckets
+    }
+
+    /** Workouts whose day falls in the [days] ending on [end], inclusive. */
+    fun workoutsIn(end: LocalDate, days: Int): Int {
+        val first = end.minusDays((days - 1).toLong())
+        return workouts.count { !it.date.isBefore(first) && !it.date.isAfter(end) }
+    }
 
     /** Workout minutes by activity over [days] ending on the latest day. */
     fun minutesByActivity(days: Int = HEART_HIGHLIGHT_DAYS): List<Pair<String, Float>> {

@@ -85,13 +85,28 @@ class HeartModelTest {
             StoryCopy.heartCurveTitle(LocalDate.of(2024, 6, 23), hasWorkouts = true, hasSessions = true),
         )
         assertEquals("Heart rate on Jun 1", StoryCopy.heartCurveTitle(LocalDate.of(2024, 6, 1), false, false))
+        val end = LocalDate.of(2024, 6, 28)
         assertEquals(
-            "Workout time was 1h 36m in the 7 days to Jun 28",
-            StoryCopy.workoutsWeekTitle(story.weekMinutes(LocalDate.of(2024, 6, 28)), LocalDate.of(2024, 6, 28)),
+            "Workout time was ${durationWords(story.rangeMinutes(end, 28))} over 28 days",
+            StoryCopy.workoutsRangeTitle(story.rangeMinutes(end, 28), 28),
         )
+        assertEquals(
+            "Workout time was ${durationWords(story.weekMinutes(end))} over 7 days",
+            StoryCopy.workoutsRangeTitle(story.weekMinutes(end), 7),
+        )
+        assertEquals("last 7 days \u00B7 n ${story.workoutsIn(end, 7)}", StoryCopy.workoutsKicker(7, story.workoutsIn(end, 7)))
+        assertEquals("last 28 days \u00B7 n ${story.workoutsIn(end, 28)}", StoryCopy.workoutsKicker(28, story.workoutsIn(end, 28)))
+        assertEquals("last 90 days \u00B7 n 9", StoryCopy.workoutsKicker(90, 9))
+        assertEquals(28, story.dailyMinutes(end, 28).size)
+        assertEquals(7, story.dailyMinutes(end, 7).size)
+        assertTrue(story.weeklyMinutes(end, 90).size in 12..14)
         assertEquals(
             "Walking made up the most workout time over 28 days",
             StoryCopy.workoutsTypeTitle(story.minutesByActivity(), 28),
+        )
+        assertEquals(
+            "Walking made up the most workout time over 28 days",
+            StoryCopy.workoutsHighlightsTitle(story.minutesByActivity(), 28),
         )
         assertEquals(50f to 170f, heartDomain(listOf(54, 158)))
         assertEquals("110", HeartFormat.bpmTick(110f))

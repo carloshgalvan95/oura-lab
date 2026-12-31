@@ -10,7 +10,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onChild
@@ -55,7 +55,7 @@ class VitalsUiTest {
     private fun card(words: String) =
         hasContentDescription(words, substring = true) and hasContentDescription("Opens the detail", substring = true)
 
-    private val feedList = SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex)
+    private val feedList = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
 
     private fun scrollTo(matcher: SemanticsMatcher) {
         compose.onNode(feedList).performScrollToNode(matcher)
@@ -108,8 +108,9 @@ class VitalsUiTest {
     @Test
     fun theFilterRowCarriesTheHeartChipAndItShowsOnlyTheVitalsFinding() {
         open(Destination.Highlights)
-        compose.onNodeWithTag("filter-row").assert(hasScrollAction())
-        compose.onNodeWithTag("filter-heart").performScrollTo().performClick()
+        compose.onNodeWithTag("filter-row").assertExists()
+        compose.onNodeWithTag("filter-row").performScrollToNode(hasTestTag("filter-heart"))
+        compose.onNodeWithTag("filter-heart").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("vitals-highlights").assertExists()
         compose.onAllNodes(hasContentDescription("Associations", substring = true)).assertCountEquals(0)
@@ -122,11 +123,9 @@ class VitalsUiTest {
         VitalMetric.entries.forEach { metric ->
             compose.onNodeWithTag("vital-trend-${metric.name.lowercase()}", useUnmergedTree = true).assertExists()
         }
-        compose.onAllNodes(hasText("Last 7 nights"), useUnmergedTree = true).assertCountEquals(4)
-        compose.onAllNodes(hasText("Last 28 nights"), useUnmergedTree = true).assertCountEquals(4)
+        compose.onAllNodes(hasText("Last 7 nights:", substring = true), useUnmergedTree = true).assertCountEquals(4)
         compose.onAllNodes(hasText("n 7", substring = true), useUnmergedTree = true).assertCountEquals(4)
-        compose.onAllNodes(hasText("\u00B7 n ", substring = true), useUnmergedTree = true).assertCountEquals(8)
-        compose.onAllNodes(hasText("An association, not a cause."), useUnmergedTree = true).assertCountEquals(1)
+        compose.onAllNodes(hasText("An association, not a cause."), useUnmergedTree = true).assertCountEquals(0)
     }
 
     private fun hasTestTagOf(tag: String) = androidx.compose.ui.test.hasTestTag(tag)
@@ -135,9 +134,9 @@ class VitalsUiTest {
     fun aSnapshotWithFewNightsSaysEarlySignalOnTheHeartFinding() {
         open(Destination.Highlights, filter = HighlightFilter.Heart, file = "early_signal.json")
         compose.onNodeWithTag("vitals-highlights").assertExists()
-        compose.onNode(hasContentDescription("early signal"), useUnmergedTree = true).assertExists()
-        compose.onAllNodes(hasText("early signal \u00B7 n ", substring = true), useUnmergedTree = true).assertCountEquals(4)
-        compose.onAllNodes(hasText("A personal range needs 14 nights."), useUnmergedTree = true).assertCountEquals(4)
+        compose.onAllNodes(hasContentDescription("early signal"), useUnmergedTree = true).assertCountEquals(2)
+        compose.onAllNodes(hasText("early signal \u00B7 n ", substring = true), useUnmergedTree = true).assertCountEquals(2)
+        compose.onAllNodes(hasText("A personal range needs 14 nights."), useUnmergedTree = true).assertCountEquals(2)
     }
 
     @Test
@@ -161,7 +160,8 @@ class VitalsUiTest {
     fun theDetailOffersTheFourMetricsAndTheRangePills() {
         open(detail = DetailKind.NightVitals)
         VitalMetric.entries.forEach { compose.onNodeWithTag("vital-${it.name.lowercase()}").assertExists() }
-        compose.onNodeWithTag("vital-pills").assert(hasScrollAction())
+        compose.onNodeWithTag("vital-pills").assertExists()
+        compose.onNode(hasText("Temp")).assertExists()
         compose.onNodeWithTag("hero-kicker").assertTextContains("N ${vitals.values(VitalMetric.Hrv).count { it != null }}", substring = true)
         compose.onNodeWithTag("range-quarter").assertIsNotEnabled()
         compose.onNodeWithTag("range-week").assertIsEnabled()
@@ -185,11 +185,11 @@ class VitalsUiTest {
     fun theMetricPillsSwitchTheTrendAndTheHeroUnit() {
         open(detail = DetailKind.NightVitals)
         compose.onNodeWithTag("hero-numeral").assertTextContains("ms", substring = true)
-        compose.onNodeWithTag("vital-breathing").performScrollTo().performClick()
+        compose.onNodeWithTag("vital-breathing").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("hero-numeral").assertTextContains("br/min", substring = true)
         compose.onNode(hasContentDescription("Breathing chart", substring = true)).assertExists()
-        compose.onNodeWithTag("vital-temperature").performScrollTo().performClick()
+        compose.onNodeWithTag("vital-temperature").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("hero-numeral").assertTextContains("\u00B0C", substring = true)
     }
@@ -222,9 +222,8 @@ class VitalsUiTest {
     fun theContextCardComparesTheWeekAndDrawsTheOvernightCurve() {
         open(detail = DetailKind.NightVitals)
         compose.onNode(hasText("What changed this week", substring = true, ignoreCase = true)).assertExists()
-        scrollTo(hasText("Change"))
-        compose.onNode(hasText("Last 7 nights")).assertExists()
-        compose.onNode(hasText("Last 28 nights")).assertExists()
+        scrollTo(hasText("Last 7 nights:", substring = true))
+        compose.onNode(hasText("Last 7 nights:", substring = true)).assertExists()
         compose.onNodeWithTag("overnight-context").assertExists()
     }
 }

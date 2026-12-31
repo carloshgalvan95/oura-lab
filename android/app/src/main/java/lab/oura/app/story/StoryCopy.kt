@@ -110,9 +110,29 @@ object StoryCopy {
         return "$phrase averaged ${VitalFormat.value(metric, mean)} over ${present.size} nights"
     }
 
+    /** One narrative line for a vital trend: the last 7 nights, the change, and the personal range. */
+    fun vitalTrendLine(trend: VitalTrend): String {
+        val metric = trend.metric
+        val recent = trend.recent ?: return "${metric.label} needs 3 nights in the last 7."
+        val against = trend.change?.let { change ->
+            if (isSteady(metric, change)) {
+                " (steady against the 28-night mean)"
+            } else {
+                val word = if (change > 0f) "up" else "down"
+                " ($word ${VitalFormat.amount(metric, change)} vs the 28-night mean)"
+            }
+        }.orEmpty()
+        val typical = trend.band?.let { " ${StoryFormat.MIDDOT} typical ${VitalFormat.band(metric, it)}" }.orEmpty()
+        return "Last 7 nights: ${VitalFormat.value(metric, recent)}$against$typical ${StoryFormat.MIDDOT} n ${trend.nRecent}"
+    }
+
     /** The kicker of an activity or stress detail. The n is the days with a reading in the range on screen. */
     fun activityKicker(label: String, windowDays: Int, n: Int): String =
         "$label ${StoryFormat.MIDDOT} last $windowDays days ${StoryFormat.MIDDOT} n $n"
+
+    /** The kicker of the workouts detail. The hero is the window total, so the kicker names that window. */
+    fun workoutsKicker(windowDays: Int, n: Int): String =
+        "last $windowDays days ${StoryFormat.MIDDOT} n $n"
 
     /** The Highlights headline for steps: the mean of the complete days and the days behind it. */
     fun activityHighlightsTitle(mean: Float?, n: Int): String =
@@ -171,11 +191,16 @@ object StoryCopy {
         return "Heart rate on $day$marks"
     }
 
-    /** The headline of the week minutes chart: the workout time of the 7 days ending on [end]. */
-    fun workoutsWeekTitle(minutes: Float, end: LocalDate): String {
-        val day = StoryFormat.monthDay(end)
-        if (minutes <= 0f) return "No workout time in the 7 days to $day"
-        return "Workout time was ${durationWords(minutes)} in the 7 days to $day"
+    /** The headline of the workout minutes chart: the time of the range on screen. */
+    fun workoutsRangeTitle(minutes: Float, days: Int): String {
+        if (minutes <= 0f) return "No workout time over $days days"
+        return "Workout time was ${durationWords(minutes)} over $days days"
+    }
+
+    /** The Highlights headline for workouts: the activity with the most minutes, and n. */
+    fun workoutsHighlightsTitle(rows: List<Pair<String, Float>>, days: Int): String {
+        val top = rows.firstOrNull() ?: return "No workouts in the last $days days"
+        return "${HeartFormat.activityWord(top.first)} made up the most workout time over $days days"
     }
 
     /** The headline of the type bars: the activity with the most minutes in the range on screen. */

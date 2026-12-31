@@ -118,7 +118,7 @@ internal val ZoneLabelGap = OuraLabChart.AxisGap
 internal val AxisLabelMargin = OuraLabChart.AxisMargin
 
 const val WeightLegend = "Dots: readings ${StoryFormat.MIDDOT} Line: trend"
-const val BalanceLegend = "Green: recovery > stress ${StoryFormat.MIDDOT} Clay: stress > recovery"
+const val BalanceLegend = "Recovery ahead of stress ${StoryFormat.MIDDOT} Stress ahead of recovery"
 
 /** The dot that ends the 7-night mean curve. */
 private val CurveEndRadius = OuraLabChart.CurveEndRadius

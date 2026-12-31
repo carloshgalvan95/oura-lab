@@ -1,12 +1,14 @@
 package lab.oura.app.ui
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Dp
 import lab.oura.app.story.StoryFeed
@@ -86,6 +88,8 @@ class HeartUiTest {
     fun theWorkoutsFilterShowsTheFindingWithN() {
         open(Destination.Highlights, filter = HighlightFilter.Workouts)
         compose.onNodeWithTag("workouts-highlights").assertExists()
+        compose.onNode(hasText("made up the most workout time", substring = true), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("workouts-intensity-bar", useUnmergedTree = true).assertExists()
         compose.onNode(hasText("n ", substring = true), useUnmergedTree = true).assertExists()
     }
 
@@ -104,7 +108,35 @@ class HeartUiTest {
         compose.onNodeWithTag("detail-workouts").assertExists()
         compose.onNodeWithTag("workouts-week-chart").assertExists()
         compose.onNode(hasText("Workout time was", substring = true), useUnmergedTree = true).assertExists()
+        compose.onNode(hasText("Workout time was", substring = true) and hasText("over 28 days", substring = true), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("workouts-type-bars").assertExists()
         compose.onNodeWithTag("workouts-note").assertExists()
+        compose.onNodeWithTag("range-week").performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText("Workout time was", substring = true) and hasText("over 7 days", substring = true), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun theWorkoutsKickerNamesTheWindowOfEachPill() {
+        open(detail = DetailKind.Workouts)
+        compose.onNodeWithTag("hero-kicker").assertTextContains("LAST 28 DAYS", substring = true)
+        compose.onNodeWithTag("hero-kicker").assertTextContains("N 9", substring = true)
+        compose.onAllNodes(hasText("LATEST DAY", substring = true), useUnmergedTree = true).assertCountEquals(0)
+        compose.onNodeWithTag("range-week").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("hero-kicker").assertTextContains("LAST 7 DAYS", substring = true)
+        compose.onNodeWithTag("hero-kicker").assertTextContains("N 2", substring = true)
+        compose.onAllNodes(hasText("LATEST DAY", substring = true), useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun theWorkoutsKickerNamesNinetyDaysWhenTheCacheHasThem() {
+        open(detail = DetailKind.Workouts, file = "detail_long_90.json")
+        compose.onNodeWithTag("range-quarter").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("hero-kicker").assertTextContains("LAST 90 DAYS", substring = true)
+        compose.onNodeWithTag("hero-kicker").assertTextContains("N 9", substring = true)
+        compose.onAllNodes(hasText("LATEST DAY", substring = true), useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test

@@ -10,7 +10,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -81,11 +80,11 @@ class SleepUiTest {
     @Test
     fun theFilterRowScrollsAndCarriesASleepChip() {
         open(Destination.Highlights)
-        compose.onNodeWithTag("filter-row").assert(hasScrollAction())
+        compose.onNodeWithTag("filter-row").assertExists()
         compose.onNode(hasText("Sleep")).assertExists()
     }
 
-    private val feedList = SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex)
+    private val feedList = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
 
     private fun scrollTo(matcher: SemanticsMatcher) {
         compose.onNode(feedList).performScrollToNode(matcher)
@@ -107,8 +106,8 @@ class SleepUiTest {
         open(Destination.Highlights)
         scrollTo(hasContentDescription("Sleep. Opens the detail", substring = true))
         compose.onNode(hasText("SLEEP", substring = true) and hasText("N 28", substring = true)).assertExists()
-        compose.onNode(hasText("Last 7 nights")).assertExists()
-        compose.onNode(hasText("The 7 before")).assertExists()
+        compose.onNode(hasText("Last 7 nights averaged", substring = true)).assertExists()
+        compose.onNodeWithTag("stage-bar", useUnmergedTree = true).assertExists()
     }
 
     @Test

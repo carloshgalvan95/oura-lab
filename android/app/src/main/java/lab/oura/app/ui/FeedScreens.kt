@@ -2,8 +2,6 @@ package lab.oura.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,8 +21,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,10 +35,12 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -372,19 +376,42 @@ private fun HighlightFilter.shown(feed: StoryFeed?): Boolean = when (this) {
 
 @Composable
 fun FilterRow(selected: HighlightFilter, onSelect: (HighlightFilter) -> Unit, modifier: Modifier = Modifier, feed: StoryFeed? = null) {
-    Row(
-        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("filter-row"),
-        horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S),
-    ) {
-        HighlightFilter.entries.filter { it.shown(feed) }.forEach { filter ->
-            SelectPill(filter.label, filter == selected, "filter-${filter.name.lowercase()}") { onSelect(filter) }
+    val palette = LocalOuraPalette.current
+    val filters = HighlightFilter.entries.filter { it.shown(feed) }
+    val listState = rememberLazyListState()
+    val index = filters.indexOf(selected).coerceAtLeast(0)
+    LaunchedEffect(selected, filters) {
+        listState.animateScrollToItem(index)
+    }
+    Box(modifier.fillMaxWidth()) {
+        LazyRow(
+            state = listState,
+            modifier = Modifier.fillMaxWidth().testTag("filter-row"),
+            horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S),
+        ) {
+            items(filters, key = { it.name }) { filter ->
+                SelectPill(filter.label, filter == selected, "filter-${filter.name.lowercase()}") { onSelect(filter) }
+            }
         }
+        Box(
+            Modifier
+                .align(Alignment.CenterEnd)
+                .height(OuraLabSpace.TouchTarget)
+                .width(OuraLabSpace.Xl)
+                .background(Brush.horizontalGradient(listOf(palette.ground.copy(alpha = 0f), palette.ground))),
+        )
     }
 }
 
 /** A pill of a pill bar: moss when selected, a tile otherwise. It reports itself as a selected tab. */
 @Composable
-internal fun SelectPill(label: String, on: Boolean, tag: String, onClick: () -> Unit) {
+internal fun SelectPill(
+    label: String,
+    on: Boolean,
+    tag: String,
+    padH: Dp = OuraLabSpace.L,
+    onClick: () -> Unit,
+) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
     val shape = RoundedCornerShape(OuraLabRadius.Full)
@@ -395,7 +422,7 @@ internal fun SelectPill(label: String, on: Boolean, tag: String, onClick: () -> 
             .background(if (on) palette.moss else palette.tile)
             .border(OuraLabStroke.Hairline, if (on) palette.moss else palette.hairline, shape)
             .selectable(selected = on, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = OuraLabSpace.L)
+            .padding(horizontal = padH)
             .testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
