@@ -371,6 +371,7 @@ def test_the_sleep_domain_is_capped_and_inside_the_size_budget(
     vitals = document["domains"]["night_vitals"]
     assert vitals["n"] == 90
     assert sum(item is not None for item in vitals["overnight_hr_bpm"]) == 14
+    assert document["domains"]["activity"]["n"] == 89
     assert len(json.dumps(document).encode()) < 150_000
 
 
@@ -573,15 +574,253 @@ def test_no_nights_give_no_vitals_domain(make_warehouse: Maker) -> None:
 
 
 def test_the_full_90_night_fixture_with_both_domains_stays_inside_the_budget() -> None:
-    """The committed 90 night snapshot carries sleep and night vitals and is far below 150 KB."""
+    """The committed 90 day snapshot carries all three domains and is far below 150 KB."""
     fixture = Path(__file__).resolve().parents[1] / "fixtures" / "api" / "detail_long_90.json"
     document = json.loads(fixture.read_text(encoding="utf-8"))
-    assert set(document["domains"]) == {"sleep", "night_vitals"}
+    assert set(document["domains"]) == {"sleep", "night_vitals", "activity"}
     assert document["domains"]["night_vitals"]["n"] == 90
     assert document["domains"]["sleep"]["n"] == 90
     size = len(json.dumps(document, separators=(",", ":")).encode())
     assert size < 100_000, size
     assert len(json.dumps(document["domains"]["night_vitals"]).encode()) < 25_000
+    assert document["domains"]["activity"]["n"] == 90
+    assert len(json.dumps(document["domains"]["activity"]).encode()) < 25_000
+
+
+def _activity(document: Snapshot) -> Snapshot:
+    activity = document["domains"]["activity"]
+    assert isinstance(activity, dict)
+    return activity
+
+
+OPTIONAL_ACTIVITY_KEYS = (
+    "stress_min",
+    "recovery_min",
+    "stress_summary",
+    "resilience_level",
+    "rest_mode_periods",
+)
+
+
+def test_an_activity_only_domain_has_no_optional_part(make_warehouse: Maker) -> None:
+    """Steps and intensity only: no stress, resilience, rest mode, calories, or day curve."""
+    path, now = make_warehouse(20, with_stress=False, with_activity=False)
+    document = _build(path, now)
+    _assert_contract(document)
+    activity = _activity(document)
+    assert activity["n"] == 20 and activity["early"] is False
+    assert activity["caption"] == "n 20 days in this window."
+    for key in (*OPTIONAL_ACTIVITY_KEYS, "class_5_min", "partial_day"):
+        assert key not in activity
+    assert all(value is None for value in activity["active_kcal"])
+    assert all(value is None for value in activity["walking_equivalent_m"])
+    assert all(value is None for value in activity["low_min"])
+    assert all(value is not None for value in activity["step_count"])
+
+
+def test_activity_with_stress_adds_only_the_daily_summary(make_warehouse: Maker) -> None:
+    """Stress minutes and Oura's label come from the stress rows. No resilience, no rest mode."""
+    path, now = make_warehouse(20)
+    document = _build(path, now)
+    _assert_contract(document)
+    activity = _activity(document)
+    assert len(activity["stress_min"]) == len(activity["days"]) == 20
+    assert set(activity["stress_summary"]) == {"normal"}
+    for key in ("resilience_level", "rest_mode_periods"):
+        assert key not in activity
+    connection = connect(path)
+    stored = connection.execute(
+        "SELECT stress_high, recovery_high FROM daily_stress WHERE id = 't7'"
+    ).fetchone()
+    connection.close()
+    assert stored is not None
+    assert activity["stress_min"][7] == round(stored[0] / 60.0, 1)
+    assert activity["recovery_min"][7] == round(stored[1] / 60.0, 1)
+    blocks = _blocks(document)
+    assert activity["stress_min"] == pytest.approx(blocks["stress_balance"]["stress_min"], abs=0.05)
+
+
+def test_all_four_sources_fill_the_activity_domain(make_warehouse: Maker) -> None:
+    """Activity, stress, resilience, and rest mode periods together, with a clipped open period."""
+    last = FIRST_NIGHT + timedelta(days=29)
+    path, now = make_warehouse(
+        30,
+        with_resilience=True,
+        rest_periods=[
+            (FIRST_NIGHT - timedelta(days=40), FIRST_NIGHT - timedelta(days=30)),
+            (FIRST_NIGHT + timedelta(days=5), FIRST_NIGHT + timedelta(days=8)),
+            (last - timedelta(days=1), None),
+        ],
+    )
+    document = _build(path, now)
+    _assert_contract(document)
+    activity = _activity(document)
+    assert activity["resilience_level"][:5] == [
+        "limited",
+        "adequate",
+        "solid",
+        "strong",
+        "exceptional",
+    ]
+    assert activity["rest_mode_periods"] == [
+        {
+            "start": (FIRST_NIGHT + timedelta(days=5)).isoformat(),
+            "end": (FIRST_NIGHT + timedelta(days=8)).isoformat(),
+        },
+        {"start": (last - timedelta(days=1)).isoformat(), "end": None},
+    ]
+    assert activity["stress_min"][3] is not None
+    assert sum(item is not None for item in activity["class_5_min"]) == 14
+    assert activity["class_step_min"] == 5 and activity["class_start_min"] == 240
+
+
+def test_zero_rest_mode_periods_leave_the_key_out(make_warehouse: Maker) -> None:
+    """An empty table, or only periods outside the window, never gives an empty list."""
+    path, now = make_warehouse(20, with_resilience=True)
+    assert "rest_mode_periods" not in _activity(_build(path, now))
+    far = (FIRST_NIGHT - timedelta(days=300), FIRST_NIGHT - timedelta(days=290))
+    path, now = make_warehouse(20, rest_periods=[far])
+    assert "rest_mode_periods" not in _activity(_build(path, now))
+
+
+def test_the_activity_facts_are_the_stored_facts(make_warehouse: Maker) -> None:
+    """Values and units: kcal and meters as stored, seconds as minutes, one decimal."""
+    path, now = make_warehouse(20)
+    connection = connect(path)
+    connection.execute(
+        "UPDATE daily_activity SET steps = 8123, active_calories = 412, total_calories = 2377,"
+        " equivalent_walking_distance = 6150, low_activity_time = 12345,"
+        " medium_activity_time = 2400, high_activity_time = 90, sedentary_time = 30000,"
+        " non_wear_time = 1830 WHERE id = 'a9'"
+    )
+    connection.close()
+    activity = _activity(_build(path, now))
+    assert activity["step_count"][9] == 8123
+    assert activity["active_kcal"][9] == 412
+    assert activity["total_kcal"][9] == 2377
+    assert activity["walking_equivalent_m"][9] == 6150
+    assert activity["low_min"][9] == 205.8
+    assert activity["medium_min"][9] == 40.0
+    assert activity["high_min"][9] == 1.5
+    assert activity["sedentary_min"][9] == 500.0
+    assert activity["non_wear_min"][9] == 30.5
+
+
+def test_a_day_without_steps_or_with_bad_values_is_missing_not_zero(
+    make_warehouse: Maker,
+) -> None:
+    """Zero steps is a missing day, and an out of range value is dropped, not clipped."""
+    path, now = make_warehouse(20)
+    connection = connect(path)
+    connection.execute("UPDATE daily_activity SET steps = 0 WHERE id = 'a4'")
+    connection.execute("UPDATE daily_activity SET active_calories = 999999 WHERE id = 'a5'")
+    connection.execute("UPDATE daily_activity SET high_activity_time = -5 WHERE id = 'a6'")
+    connection.close()
+    document = _build(path, now)
+    _assert_contract(document)
+    activity = _activity(document)
+    assert activity["step_count"][4] is None and activity["total_kcal"][4] is None
+    assert activity["n"] == 19
+    assert activity["active_kcal"][5] is None
+    assert activity["step_count"][5] is not None
+    assert activity["high_min"][6] is None
+
+
+def test_unknown_labels_are_dropped_and_minutes_stay(make_warehouse: Maker) -> None:
+    """A label Oura adds later never fails a sync: it is dropped, the minutes are kept."""
+    path, now = make_warehouse(20, with_resilience=True)
+    connection = connect(path)
+    connection.execute("UPDATE daily_stress SET day_summary = 'elated' WHERE id = 't3'")
+    connection.execute("UPDATE daily_resilience SET level = 'mystery' WHERE id = 'z3'")
+    connection.close()
+    document = _build(path, now)
+    _assert_contract(document)
+    activity = _activity(document)
+    assert activity["stress_summary"][3] is None
+    assert activity["stress_min"][3] is not None
+    assert activity["resilience_level"][3] is None
+    assert activity["resilience_level"][4] == "exceptional"
+
+
+def test_today_is_a_partial_day_without_stress(make_warehouse: Maker) -> None:
+    """A step count for the current day is carried and marked partial. It has no stress minutes."""
+    path, now = make_warehouse(20)
+    today = datetime.fromtimestamp(now, UTC).date()
+    connection = connect(path)
+    connection.execute(
+        "INSERT INTO daily_activity (id, day, steps, class_5_min) VALUES ('today', ?, 1500, ?)",
+        [today, "1" * 40 + "x" + "2" * 10],
+    )
+    connection.close()
+    document = _build(path, now)
+    _assert_contract(document)
+    activity = _activity(document)
+    assert activity["partial_day"] == today.isoformat()
+    assert activity["days"][-1] == today.isoformat()
+    assert activity["step_count"][-1] == 1500
+    assert activity["stress_min"][-1] is None
+    assert activity["class_5_min"][-1] is None
+    assert activity["total_kcal"][-1] is None
+
+
+def test_the_day_curve_is_limited_to_recent_days_and_valid_strings(
+    make_warehouse: Maker,
+) -> None:
+    """Only the latest 14 days carry a curve, and a malformed string is dropped, not repaired."""
+    path, now = make_warehouse(30)
+    connection = connect(path)
+    connection.execute("UPDATE daily_activity SET class_5_min = '0126x' WHERE id = 'a28'")
+    connection.execute("UPDATE daily_activity SET class_5_min = repeat('1', 300) WHERE id = 'a27'")
+    connection.close()
+    activity = _activity(_build(path, now))
+    curve = activity["class_5_min"]
+    assert all(item is None for item in curve[:16])
+    assert curve[28] is None and curve[27] is None
+    assert curve[29] is not None and len(curve[29]) == 288 and curve[26] is not None
+
+
+def test_a_fresh_warehouse_without_the_optional_tables_still_builds(
+    make_warehouse: Maker,
+) -> None:
+    """Dropping the resilience and rest mode tables and storing no stress leaves the series."""
+    path, now = make_warehouse(20, with_stress=False)
+    connection = connect(path)
+    for table in ("daily_resilience", "rest_mode_period"):
+        connection.execute(f"DROP TABLE {table}")
+    connection.close()
+    document = _build(path, now)
+    _assert_contract(document)
+    activity = _activity(document)
+    for key in OPTIONAL_ACTIVITY_KEYS:
+        assert key not in activity
+    assert "stress_balance" not in _blocks(document)
+
+
+def test_the_90_day_activity_domain_with_every_part_stays_inside_the_budget(
+    tmp_path: Path,
+) -> None:
+    """The window is 90 calendar days ending today, and the day after the last night has none.
+
+    So 89 days carry activity, with every part and a day curve for 14, and the whole snapshot
+    stays under 150 KB.
+    """
+    path = tmp_path / "warehouse.duckdb"
+    last = write_warehouse(
+        path,
+        MAX_WINDOW_NIGHTS + 10,
+        with_resilience=True,
+        rest_periods=[(FIRST_NIGHT + timedelta(days=40), FIRST_NIGHT + timedelta(days=44))],
+    )
+    document = _build(path, clock_after(last))
+    _assert_contract(document)
+    activity = _activity(document)
+    assert activity["n"] == len(activity["days"]) == 89
+    assert activity["days"][0] == (FIRST_NIGHT + timedelta(days=11)).isoformat()
+    assert sum(item is not None for item in activity["class_5_min"]) == 14
+    size = len(json.dumps(document, separators=(",", ":")).encode())
+    activity_size = len(json.dumps(activity, separators=(",", ":")).encode())
+    assert activity_size < 20_000, activity_size
+    assert size < 150_000, size
 
 
 def test_habit_tags_are_never_read(make_warehouse: Maker) -> None:

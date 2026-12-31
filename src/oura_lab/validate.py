@@ -346,6 +346,34 @@ HUB_DOMAIN_KEYS = {
             "overnight_hrv_ms",
         }
     ),
+    "activity": frozenset(
+        {
+            "id",
+            "n",
+            "early",
+            "days",
+            "title",
+            "caption",
+            "partial_day",
+            "step_count",
+            "active_kcal",
+            "total_kcal",
+            "walking_equivalent_m",
+            "low_min",
+            "medium_min",
+            "high_min",
+            "sedentary_min",
+            "non_wear_min",
+            "stress_min",
+            "recovery_min",
+            "stress_summary",
+            "resilience_level",
+            "rest_mode_periods",
+            "class_5_min",
+            "class_step_min",
+            "class_start_min",
+        }
+    ),
 }
 HUB_MAX_NIGHTS = 90
 HUB_HYPNOGRAM_NIGHTS = 28
@@ -374,6 +402,27 @@ _HUB_VITAL_SERIES = (
     ("temperature_deviation_c", "temp", -10.0, 10.0),
 )
 _HUB_PHASE = re.compile(r"^[1-4]+$")
+HUB_CLASS_DAYS = 14
+HUB_CLASS_STEP_MIN = 5
+HUB_CLASS_START_MIN = 240
+HUB_CLASS_MAX_STEPS = 288
+HUB_MAX_REST_PERIODS = 20
+_HUB_CLASS = re.compile(r"^[0-5]+$")
+# Each activity series with its inclusive range and whether it holds whole numbers.
+_HUB_ACTIVITY_SERIES = (
+    ("step_count", 0.0, 200000.0, True),
+    ("active_kcal", 0.0, 20000.0, True),
+    ("total_kcal", 0.0, 20000.0, True),
+    ("walking_equivalent_m", 0.0, 300000.0, True),
+    ("low_min", 0.0, 1440.0, False),
+    ("medium_min", 0.0, 1440.0, False),
+    ("high_min", 0.0, 1440.0, False),
+    ("sedentary_min", 0.0, 1440.0, False),
+    ("non_wear_min", 0.0, 1440.0, False),
+)
+_HUB_STRESS_SERIES = ("stress_min", "recovery_min")
+_HUB_STRESS_SUMMARIES = frozenset({"restored", "normal", "stressful"})
+_HUB_RESILIENCE_LEVELS = frozenset({"limited", "adequate", "solid", "strong", "exceptional"})
 _HUB_MINUTES_PER_DAY = 1440
 _ZONE_NAMES = frozenset({"push", "hold", "recover"})
 
@@ -1136,6 +1185,8 @@ def _check_domains(value: object, rules: Rules, issues: list[Issue]) -> None:
             _check_sleep_domain(domain, issues)
         elif name == "night_vitals":
             _check_night_vitals_domain(domain, issues)
+        elif name == "activity":
+            _check_activity_domain(domain, issues)
 
 
 def _check_sleep_domain(domain: Mapping[str, object], issues: list[Issue]) -> None:
@@ -1185,6 +1236,111 @@ def _check_night_vitals_domain(domain: Mapping[str, object], issues: list[Issue]
     )
     _check_hub_clock(domain, "lowest_hr_at", count, issues, optional=True, name=name)
     _check_overnight(domain, count, issues)
+
+
+def _check_activity_domain(domain: Mapping[str, object], issues: list[Issue]) -> None:
+    name = "activity"
+    if domain.get("id") != name:
+        issues.append(Issue("domain 'activity' must have the id 'activity'"))
+    days = _hub_days(domain.get("days"), issues, name)
+    if days is None:
+        return
+    count = len(days)
+    parsed = [datetime.strptime(item, "%Y-%m-%d").date() for item in days]
+    if any((later - earlier).days != 1 for earlier, later in zip(parsed, parsed[1:], strict=False)):
+        issues.append(Issue("domain 'activity' days must run without a gap"))
+    if "partial_day" in domain and domain["partial_day"] != days[-1]:
+        issues.append(Issue("domain 'activity' partial_day must be the last day"))
+    for key, low, high, whole in _HUB_ACTIVITY_SERIES:
+        _check_hub_numbers(domain, key, count, low, high, issues, name=name)
+        series = domain.get(key)
+        if whole and isinstance(series, list):
+            if any(item is not None and _whole_number(item) is None for item in series):
+                issues.append(Issue(f"domain 'activity' {key} must hold whole numbers"))
+    _check_activity_stress(domain, count, issues)
+    _check_activity_labels(domain, "resilience_level", _HUB_RESILIENCE_LEVELS, count, issues)
+    _check_rest_periods(domain, issues)
+    _check_day_classes(domain, count, issues)
+
+
+def _check_activity_stress(domain: Mapping[str, object], count: int, issues: list[Issue]) -> None:
+    present = [key for key in _HUB_STRESS_SERIES if key in domain]
+    if present and len(present) != len(_HUB_STRESS_SERIES):
+        issues.append(Issue("domain 'activity' needs stress_min and recovery_min together"))
+    if "stress_summary" in domain and "stress_min" not in domain:
+        issues.append(Issue("domain 'activity' stress_summary needs stress_min"))
+    for key in present:
+        _check_hub_numbers(domain, key, count, 0.0, 1440.0, issues, name="activity")
+    _check_activity_labels(domain, "stress_summary", _HUB_STRESS_SUMMARIES, count, issues)
+
+
+def _check_activity_labels(
+    domain: Mapping[str, object],
+    key: str,
+    allowed: frozenset[str],
+    count: int,
+    issues: list[Issue],
+) -> None:
+    if key not in domain:
+        return
+    series = domain[key]
+    if not isinstance(series, list) or len(series) != count:
+        issues.append(Issue(f"domain 'activity' {key} must align with days"))
+        return
+    if any(item is not None and item not in allowed for item in series):
+        issues.append(Issue(f"domain 'activity' {key} has a label outside the contract"))
+
+
+def _check_rest_periods(domain: Mapping[str, object], issues: list[Issue]) -> None:
+    if "rest_mode_periods" not in domain:
+        return
+    periods = domain["rest_mode_periods"]
+    if not isinstance(periods, list) or not 0 < len(periods) <= HUB_MAX_REST_PERIODS:
+        issues.append(Issue("domain 'activity' rest_mode_periods must hold 1 to 20 periods"))
+        return
+    for period in periods:
+        mapping = _mapping(period)
+        if mapping is None or set(mapping) != {"start", "end"}:
+            issues.append(Issue("domain 'activity' rest_mode_periods hold start and end only"))
+            return
+        try:
+            start = datetime.strptime(str(mapping["start"]), "%Y-%m-%d").date()
+            end_text = mapping["end"]
+            end = None if end_text is None else datetime.strptime(str(end_text), "%Y-%m-%d").date()
+        except ValueError:
+            issues.append(Issue("domain 'activity' rest_mode_periods must use ISO dates"))
+            return
+        if end is not None and end < start:
+            issues.append(Issue("domain 'activity' rest_mode_periods end before they start"))
+            return
+
+
+def _check_day_classes(domain: Mapping[str, object], count: int, issues: list[Issue]) -> None:
+    keys = ("class_5_min", "class_step_min", "class_start_min")
+    if not any(key in domain for key in keys):
+        return
+    if domain.get("class_step_min") != HUB_CLASS_STEP_MIN:
+        issues.append(Issue("domain 'activity' class_step_min must be 5"))
+    if domain.get("class_start_min") != HUB_CLASS_START_MIN:
+        issues.append(Issue("domain 'activity' class_start_min must be 240"))
+    series = domain.get("class_5_min")
+    if not isinstance(series, list) or len(series) != count:
+        issues.append(Issue("domain 'activity' class_5_min must align with days"))
+        return
+    oldest = count - HUB_CLASS_DAYS
+    for position, item in enumerate(series):
+        if item is None:
+            continue
+        if position < oldest:
+            issues.append(Issue("domain 'activity' class_5_min is limited to the latest 14 days"))
+            return
+        if (
+            not isinstance(item, str)
+            or len(item) > HUB_CLASS_MAX_STEPS
+            or _HUB_CLASS.fullmatch(item) is None
+        ):
+            issues.append(Issue("domain 'activity' class_5_min codes must be 0 to 5"))
+            return
 
 
 def _check_vital_band(

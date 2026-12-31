@@ -30,3 +30,6 @@ The file name is `NNNN-short-title.md`. The template is [0000-template.md](0000-
 | [0016](0016-android-screenshot-tests.md) | Android screenshot tests | Proposed |
 | [0017](0017-detail-contract-additions.md) | Detail contract additions | Proposed |
 | [0018](0018-real-snapshot-producer.md) | Real snapshot producer | Proposed |
+| [0019](0019-personal-hub-factual-metrics.md) | Personal hub: factual Oura metrics | Accepted |
+| [0020](0020-personal-hub-night-vitals.md) | Personal hub: night vitals | Accepted |
+| [0021](0021-personal-hub-activity-stress.md) | Personal hub: activity, stress and rest mode | Accepted |

@@ -453,7 +453,7 @@ def _vitals_messages(domain: dict[str, object]) -> list[str]:
 def test_night_vitals_fixtures_pass_with_both_domains() -> None:
     """The long fixture carries sleep and night vitals, and the vitals keep the hub shape."""
     payload = json.loads((FIXTURES / "detail_long_90.json").read_text(encoding="utf-8"))
-    assert set(payload["domains"]) == {"sleep", "night_vitals"}
+    assert set(payload["domains"]) == {"sleep", "night_vitals", "activity"}
     assert validate_snapshot(payload).ok
     vitals = _vitals()
     assert vitals["overnight_step_s"] == 300
@@ -557,3 +557,161 @@ def test_a_vitals_domain_without_the_optional_parts_still_passes() -> None:
     ):
         del lean[key]
     assert _vitals_messages(lean) == []
+
+
+def _activity(fixture: str = "detail_long_90.json") -> dict[str, object]:
+    domains = json.loads((FIXTURES / fixture).read_text(encoding="utf-8"))["domains"]
+    assert isinstance(domains, dict)
+    domain = domains["activity"]
+    assert isinstance(domain, dict)
+    return domain
+
+
+def _activity_messages(domain: dict[str, object]) -> list[str]:
+    payload = json.loads((FIXTURES / "detail_long_90.json").read_text(encoding="utf-8"))
+    payload["domains"] = {"activity": domain}
+    return [issue.message for issue in validate_snapshot(payload).issues]
+
+
+def test_activity_fixtures_pass_with_and_without_the_optional_parts() -> None:
+    """The long fixture carries every part. The sparse one carries the activity series only."""
+    full = _activity()
+    assert _activity_messages(full) == []
+    assert full["partial_day"] == full["days"][-1]  # type: ignore[index]
+    sparse = _activity("detail_sparse.json")
+    assert _activity_messages(sparse) == []
+    for key in ("stress_min", "stress_summary", "resilience_level", "rest_mode_periods"):
+        assert key not in sparse
+        assert key in full
+    assert "class_5_min" not in sparse
+
+
+def test_activity_key_list_is_closed_and_app_names_stay_forbidden() -> None:
+    """A score, an app field name, a stress curve, or an unlisted key is rejected."""
+    extra = _activity()
+    extra["stress_curve"] = [1]
+    assert any("stress_curve" in message for message in _activity_messages(extra))
+
+    app_field = _activity()
+    app_field["steps"] = [100] * len(app_field["days"])  # type: ignore[arg-type]
+    assert any("duplicates an Oura app field" in m for m in _activity_messages(app_field))
+
+    scored = _activity()
+    scored["activity_score"] = [80] * len(scored["days"])  # type: ignore[arg-type]
+    assert _activity_messages(scored)
+
+
+def test_activity_series_align_stay_in_range_and_hold_whole_numbers() -> None:
+    """A short series, an impossible value, a fraction of a step, or a wrong id fails."""
+    short = _activity()
+    short["step_count"] = short["step_count"][:-1]  # type: ignore[index]
+    assert any("step_count must align" in message for message in _activity_messages(short))
+
+    wild = _activity()
+    wild["high_min"][3] = 2000.0  # type: ignore[index]
+    assert any("high_min has a value" in message for message in _activity_messages(wild))
+
+    fraction = _activity()
+    fraction["step_count"][3] = 100.5  # type: ignore[index]
+    assert any("whole numbers" in message for message in _activity_messages(fraction))
+
+    wrong = _activity()
+    wrong["id"] = "stress"
+    assert any("id 'activity'" in message for message in _activity_messages(wrong))
+
+    missing = _activity()
+    del missing["total_kcal"]
+    assert any("missing total_kcal" in message for message in _activity_messages(missing))
+
+
+def test_activity_days_run_without_a_gap_and_partial_day_is_the_last() -> None:
+    """A skipped calendar day or a partial day that is not the last day fails."""
+    gap = _activity()
+    days = list(gap["days"])  # type: ignore[call-overload]
+    days[5] = days[6]
+    gap["days"] = days
+    assert _activity_messages(gap)
+
+    skipped = _activity()
+    skipped_days = list(skipped["days"])  # type: ignore[call-overload]
+    skipped_days[10] = "2025-01-01"
+    skipped["days"] = skipped_days
+    assert any("without a gap" in message for message in _activity_messages(skipped))
+
+    partial = _activity()
+    partial["partial_day"] = partial["days"][0]  # type: ignore[index]
+    assert any("partial_day" in message for message in _activity_messages(partial))
+
+
+def test_activity_stress_is_a_daily_summary_with_known_labels() -> None:
+    """Minutes come as a pair, a label needs minutes, and only Oura's three labels pass."""
+    lone = _activity()
+    del lone["recovery_min"]
+    assert any("together" in message for message in _activity_messages(lone))
+
+    orphan = _activity()
+    del orphan["stress_min"]
+    del orphan["recovery_min"]
+    assert any("stress_summary needs" in message for message in _activity_messages(orphan))
+
+    label = _activity()
+    label["stress_summary"][2] = "calm"  # type: ignore[index]
+    assert any("stress_summary has a label" in message for message in _activity_messages(label))
+
+    level = _activity()
+    level["resilience_level"][2] = "great"  # type: ignore[index]
+    assert any("resilience_level has a label" in m for m in _activity_messages(level))
+
+    minutes = _activity()
+    minutes["stress_min"][2] = 1500.0  # type: ignore[index]
+    assert any("stress_min has a value" in message for message in _activity_messages(minutes))
+
+
+def test_activity_rest_mode_periods_are_dates_with_an_optional_end() -> None:
+    """An open period has a null end. An inverted, extra-key, empty, or text period fails."""
+    open_period = _activity()
+    open_period["rest_mode_periods"] = [{"start": "2024-06-20", "end": None}]
+    assert _activity_messages(open_period) == []
+
+    inverted = _activity()
+    inverted["rest_mode_periods"] = [{"start": "2024-06-20", "end": "2024-06-18"}]
+    assert any("end before they start" in message for message in _activity_messages(inverted))
+
+    extra = _activity()
+    extra["rest_mode_periods"] = [{"start": "2024-06-20", "end": None, "note": "x"}]
+    assert any("start and end only" in message for message in _activity_messages(extra))
+
+    empty = _activity()
+    empty["rest_mode_periods"] = []
+    assert any("1 to 20" in message for message in _activity_messages(empty))
+
+    text = _activity()
+    text["rest_mode_periods"] = [{"start": "soon", "end": None}]
+    assert any("ISO dates" in message for message in _activity_messages(text))
+
+
+def test_activity_day_curve_rules() -> None:
+    """Only the latest 14 days, 5 minute steps from 04:00, codes 0 to 5, at most 288 steps."""
+    old = _activity()
+    old["class_5_min"][0] = "1234"  # type: ignore[index]
+    assert any("latest 14 days" in message for message in _activity_messages(old))
+
+    step = _activity()
+    step["class_step_min"] = 10
+    assert any("class_step_min must be 5" in message for message in _activity_messages(step))
+
+    start = _activity()
+    start["class_start_min"] = 0
+    assert any("class_start_min must be 240" in m for m in _activity_messages(start))
+
+    code = _activity()
+    code["class_5_min"][-1] = "0126"  # type: ignore[index]
+    assert any("codes must be 0 to 5" in message for message in _activity_messages(code))
+
+    long = _activity()
+    long["class_5_min"][-1] = "1" * 289  # type: ignore[index]
+    assert any("codes must be 0 to 5" in message for message in _activity_messages(long))
+
+    lone = _activity()
+    del lone["class_5_min"]
+    assert any("class_5_min must align" in message for message in _activity_messages(lone))

@@ -109,5 +109,43 @@ object StoryCopy {
         return "$phrase averaged ${VitalFormat.value(metric, mean)} over ${present.size} nights"
     }
 
+    /** The kicker of an activity or stress detail. The n is the days with a reading in the range on screen. */
+    fun activityKicker(label: String, windowDays: Int, n: Int): String =
+        "$label ${StoryFormat.MIDDOT} last $windowDays days ${StoryFormat.MIDDOT} n $n"
+
+    /** The Highlights headline for steps: the mean of the complete days and the days behind it. */
+    fun activityHighlightsTitle(mean: Float?, n: Int): String =
+        if (mean == null) "Activity over the last days" else "Steps averaged ${ActivityFormat.meanSteps(mean)} a day over $n days"
+
+    /** The headline of the steps chart: the mean of the complete days in the range on screen. */
+    fun stepsDetailTitle(values: List<Float?>): String {
+        val present = values.filterNotNull()
+        if (present.isEmpty()) return "No step readings in this range"
+        return "Steps averaged ${ActivityFormat.meanSteps(present.average().toFloat())} a day over ${present.size} days"
+    }
+
+    /** The headline of the intensity chart: the mean time in the three bands together. */
+    fun intensityDetailTitle(active: List<Float?>): String {
+        val present = active.filterNotNull()
+        if (present.isEmpty()) return "No intensity readings in this range"
+        return "Active time averaged ${durationWords(present.average().toFloat())} a day over ${present.size} days"
+    }
+
+    /** The Highlights headline for stress: the mean stress minutes, with the mean recovery minutes when carried. */
+    fun stressHighlightsTitle(stress: Float?, recovery: Float?, n: Int): String {
+        if (stress == null) return "Stress over the last days"
+        val against = recovery?.let { " against ${durationWords(it)} of recovery" }.orEmpty()
+        return "Stress averaged ${durationWords(stress)} a day$against over $n days"
+    }
+
+    /** The headline of the stress chart: the means of the range on screen. */
+    fun stressDetailTitle(stress: List<Float?>, recovery: List<Float?>): String {
+        val present = stress.filterNotNull()
+        if (present.isEmpty()) return "No stress readings in this range"
+        val rest = recovery.filterNotNull()
+        val against = if (rest.isEmpty()) "" else " against ${durationWords(rest.average().toFloat())} of recovery"
+        return "Stress averaged ${durationWords(present.average().toFloat())} a day$against over ${present.size} days"
+    }
+
     fun recoveryHeadline(story: RecoveryStory): String = story.verdict.ifBlank { "Recovery over the last nights" }
 }

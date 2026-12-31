@@ -326,4 +326,62 @@ class StoryScreenshotTest {
         "d3_fold8_night_vitals_unfolded_light", dark = false, width = Dp(933f), detail = DetailKind.NightVitals,
         vital = VitalMetric.NightHr, posture = Posture.Flat(Dp(466.5f), Dp(0f)),
     )
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailActivityPhoneLight() = shell("d3_detail_activity_phone_light", dark = false, width = Dp(393f), detail = DetailKind.Activity)
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailActivityPhoneDark() = shell("d3_detail_activity_phone_dark", dark = true, width = Dp(393f), detail = DetailKind.Activity)
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailStressPhoneLight() = shell("d3_detail_stress_phone_light", dark = false, width = Dp(393f), detail = DetailKind.Stress)
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun detailStressPhoneDark() = shell("d3_detail_stress_phone_dark", dark = true, width = Dp(393f), detail = DetailKind.Stress)
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun highlightsActivityFilterPhoneLight() = shell(
+        "d3_highlights_activity_phone_light", dark = false, width = Dp(393f), at = Destination.Highlights,
+        filter = HighlightFilter.Activity,
+    )
+
+    @Test
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun highlightsStressFilterPhoneLight() = shell(
+        "d3_highlights_stress_phone_light", dark = false, width = Dp(393f), at = Destination.Highlights,
+        filter = HighlightFilter.Stress,
+    )
+
+    @Test
+    @Config(qualifiers = "w393dp-h1700dp-mdpi")
+    fun homeLongPhoneLight() = shell("d3_home_long_phone_light", dark = false, width = Dp(393f))
+
+    @Test
+    @Config(qualifiers = "w393dp-h1700dp-mdpi")
+    fun homeLongPhoneDark() = shell("d3_home_long_phone_dark", dark = true, width = Dp(393f))
+
+    @Test
+    @Config(qualifiers = "w393dp-h1700dp-mdpi")
+    fun homeActivityOnlyLongPhoneLight() = shell(
+        "d3_home_activity_only_long_phone_light", dark = false, width = Dp(393f), file = "detail_sparse.json",
+    )
+
+    @Test
+    @Config(qualifiers = "w933dp-h704dp-mdpi")
+    fun fold8ActivityUnfoldedLight() = shell(
+        "d3_fold8_activity_unfolded_light", dark = false, width = Dp(933f), detail = DetailKind.Activity,
+        posture = Posture.Flat(Dp(466.5f), Dp(0f)),
+    )
+
+    @Test
+    @Config(qualifiers = "w933dp-h704dp-mdpi")
+    fun fold8StressUnfoldedLight() = shell(
+        "d3_fold8_stress_unfolded_light", dark = false, width = Dp(933f), detail = DetailKind.Stress,
+        posture = Posture.Flat(Dp(466.5f), Dp(0f)),
+    )
 }

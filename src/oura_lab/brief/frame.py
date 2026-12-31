@@ -110,6 +110,7 @@ class DayRow:
     efficiency_pct: float | None = None
     phase_5_min: str | None = None
     sleep_id: str | None = None
+    stress_summary: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -392,7 +393,7 @@ def _finalize(
     steps = None if activity is None else _optional_int(activity.get("steps"), "steps")
     active_min, sed_min = _activity(activity, complete=complete, steps=steps)
     stress_high, recovery, summary = _stress_fields(stress)
-    stress_ok = complete and stress_high is not None and summary
+    stress_ok = complete and stress_high is not None and summary is not None
     balance: float | None
     if not stress_ok or stress_high is None:
         stress_high = None
@@ -448,6 +449,7 @@ def _finalize(
         efficiency_pct=None if night is None else night.efficiency,
         phase_5_min=None if night is None else night.phase_5_min,
         sleep_id=None if night is None else night.sleep_id,
+        stress_summary=summary if stress_ok else None,
     )
 
 
@@ -470,20 +472,21 @@ def _activity(
 
 def _stress_fields(
     row: Mapping[str, object] | None,
-) -> tuple[float | None, float | None, bool]:
+) -> tuple[float | None, float | None, str | None]:
     if row is None:
-        return None, None, False
+        return None, None, None
     summary = row.get("day_summary")
+    label: str | None
     if summary is None:
-        present = False
+        label = None
     elif isinstance(summary, str):
-        present = summary.strip() != ""
+        label = summary.strip() or None
     else:
         raise BriefError("column day_summary has an invalid type")
     return (
         _minutes(row.get("stress_high"), "stress_high"),
         _minutes(row.get("recovery_high"), "recovery_high"),
-        present,
+        label,
     )
 
 

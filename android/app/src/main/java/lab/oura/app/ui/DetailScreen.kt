@@ -115,7 +115,13 @@ fun BackButton(onBack: () -> Unit, label: String, modifier: Modifier = Modifier)
  * dimmed and cannot be picked, and a caption says how many nights are cached.
  */
 @Composable
-fun RangePills(selected: DetailRange, onSelect: (DetailRange) -> Unit, modifier: Modifier = Modifier, available: Int = Int.MAX_VALUE) {
+fun RangePills(
+    selected: DetailRange,
+    onSelect: (DetailRange) -> Unit,
+    modifier: Modifier = Modifier,
+    available: Int = Int.MAX_VALUE,
+    unit: String = "nights",
+) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(OuraLabSpace.Xs)) {
@@ -143,7 +149,7 @@ fun RangePills(selected: DetailRange, onSelect: (DetailRange) -> Unit, modifier:
             }
         }
         if (DetailRange.entries.any { !rangeOpen(it, available) }) {
-            BasicText("$available nights cached", style = type.caption.copy(color = palette.ink3), modifier = Modifier.testTag("range-note"))
+            BasicText("$available $unit cached", style = type.caption.copy(color = palette.ink3), modifier = Modifier.testTag("range-note"))
         }
     }
 }
@@ -268,6 +274,8 @@ fun DetailScreen(
                             feed, shownVital, range, selected, focusDate, onBack != null,
                             { shownVital = it; onVital?.invoke(it) }, { range = it }, { selected = it },
                         )
+                        DetailKind.Activity -> ActivityDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it })
+                        DetailKind.Stress -> StressDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it })
                         DetailKind.Associations -> AssociationsDetail(feed)
                     }
                     BasicText(DETAIL_DISCLAIMER, style = type.annotation.copy(color = palette.ink2))

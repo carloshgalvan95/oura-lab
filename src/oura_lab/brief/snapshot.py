@@ -5,9 +5,9 @@ brief engine: the frame, the indices, the verdict, the habit and lag tests.
 Two choices keep a multi-user backend neutral. There is no private analytics
 file, so sleep targets are a generic default, and habit tags are never read,
 so only the structural exposures (naps and a steps split) can reach the forest
-block. The optional ``domains`` key carries the personal hub facts that ADR 0019
-and ADR 0020 allow: ``domains.sleep`` and ``domains.night_vitals``. A missing value
-stays missing and is never replaced by zero.
+block. The optional ``domains`` key carries the personal hub facts that ADR 0019,
+ADR 0020, and ADR 0021 allow: ``domains.sleep``, ``domains.night_vitals``, and
+``domains.activity``. A missing value stays missing and is never replaced by zero.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from oura_lab.brief.activity_hub import activity_domain, load_activity_extras
 from oura_lab.brief.assemble import MIN_VALID_NIGHTS, decide_latest, slot_of
 from oura_lab.brief.config import AnalyticsConfig, MadFloors
 from oura_lab.brief.derived import (
@@ -127,6 +128,7 @@ def build_snapshot(
         profile = load_profile_weight(connection, timezone)
         windows = load_optimal_windows(connection)
         vitals = load_vitals_extras(connection, frame.valid_rows, timezone)
+        activity = load_activity_extras(connection, moment.date())
     finally:
         connection.close()
     valid = frame.valid_rows
@@ -163,6 +165,9 @@ def build_snapshot(
     night_vitals = night_vitals_domain(valid, vitals)
     if night_vitals is not None:
         domains["night_vitals"] = night_vitals
+    activity_block = activity_domain(activity, frame.rows, moment.date())
+    if activity_block is not None:
+        domains["activity"] = activity_block
     return _document(moment, mode, line, quiet, blocks, domains)
 
 

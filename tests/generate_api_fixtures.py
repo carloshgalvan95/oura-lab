@@ -279,6 +279,141 @@ def _night_vitals_domain(
     return domain
 
 
+HUB_CLASS_DAYS = 14
+HUB_CLASS_STEPS = 288
+HUB_REST_PERIODS = ((date(2024, 6, 12), date(2024, 6, 14)), (date(2024, 7, 20), date(2024, 7, 23)))
+HUB_LEVELS = ("limited", "adequate", "solid", "strong", "exceptional")
+
+
+def _day_classes(rng: random.Random, steps: int) -> str:
+    """One synthetic 5 minute activity class day from 04:00: rest, a morning, bursts, an evening."""
+    classes: list[str] = []
+    for position in range(HUB_CLASS_STEPS):
+        hour = 4 + position // 12
+        if hour < 7 or hour >= 23:
+            classes.append("1")
+        elif hour in (8, 12, 17, 18) and rng.random() < 0.55:
+            classes.append(rng.choice("34"))
+        elif rng.random() < 0.04:
+            classes.append("5" if rng.random() < 0.3 else "4")
+        else:
+            classes.append(rng.choice("2223"))
+    return "".join(classes[:steps])
+
+
+def _activity_domain(
+    count: int,
+    *,
+    early: bool,
+    drop: frozenset[int] = frozenset(),
+    extras: bool = True,
+) -> dict[str, object]:
+    """Synthetic `domains.activity`: calendar days without gaps, one seed for every window size.
+
+    Without extras only the required activity series are carried. With them the domain adds the
+    daily stress summary, the resilience level, the rest mode periods, and the day curve of the
+    latest days, and the last day is a partial day.
+    """
+    rng = random.Random(SEED + 2100)
+    first = date(2024, 6, 1)
+    days = [first + timedelta(days=index) for index in range(count)]
+    rest = [
+        {"start": start.isoformat(), "end": end.isoformat()}
+        for start, end in HUB_REST_PERIODS
+        if start <= days[-1] and end >= days[0]
+    ]
+    series: dict[str, list[object]] = {
+        key: []
+        for key in (
+            "step_count",
+            "active_kcal",
+            "total_kcal",
+            "walking_equivalent_m",
+            "low_min",
+            "medium_min",
+            "high_min",
+            "sedentary_min",
+            "non_wear_min",
+            "stress_min",
+            "recovery_min",
+            "stress_summary",
+            "resilience_level",
+            "class_5_min",
+        )
+    }
+    present = 0
+    for index, day in enumerate(days):
+        partial = extras and index == count - 1
+        resting = any(
+            date.fromisoformat(item["start"]) <= day <= date.fromisoformat(item["end"])
+            for item in rest
+        )
+        weekend = day.weekday() >= 5
+        base = 4200 if resting else 7600 + (1800 if weekend else 0)
+        steps = max(600, round(base + 3300 * math.sin(index / 3.7) + rng.uniform(-1500, 1500)))
+        classes = _day_classes(rng, 150 if partial else HUB_CLASS_STEPS)
+        stress = round(rng.uniform(40, 230))
+        recovery = round(rng.uniform(25, 190))
+        level = HUB_LEVELS[(index // 9 + (index % 3 == 0)) % len(HUB_LEVELS)]
+        label = "stressful" if stress > 170 else "restored" if recovery > 1.4 * stress else "normal"
+        if partial:
+            steps = 2300
+        if index in drop:
+            for key in series:
+                series[key].append(None)
+            continue
+        present += 1
+        active = round(steps * 0.047 + rng.uniform(-25, 25))
+        series["step_count"].append(steps)
+        series["active_kcal"].append(active)
+        series["total_kcal"].append(1780 + active)
+        series["walking_equivalent_m"].append(round(steps * 0.78 + rng.uniform(-400, 400)))
+        series["low_min"].append(round(150 + steps / 60 + rng.uniform(-20, 20), 1))
+        series["medium_min"].append(round(steps / 260 + rng.uniform(0, 12), 1))
+        series["high_min"].append(round(rng.uniform(0, 24), 1) if steps > 8000 else 0.0)
+        series["sedentary_min"].append(round(560 - steps / 45 + rng.uniform(-30, 30), 1))
+        series["non_wear_min"].append(round(rng.uniform(0, 70), 1) if index % 5 == 2 else 0.0)
+        quiet = partial or index % 17 == 8
+        series["stress_min"].append(None if quiet else float(stress))
+        series["recovery_min"].append(None if quiet else float(recovery))
+        series["stress_summary"].append(None if quiet else label)
+        series["resilience_level"].append(None if index % 21 == 5 else level)
+        recent = index >= count - HUB_CLASS_DAYS
+        series["class_5_min"].append(classes if recent else None)
+    domain: dict[str, object] = {
+        "id": "activity",
+        "n": present,
+        "early": early,
+        "days": [day.isoformat() for day in days],
+        "title": "Activity",
+        "caption": f"n {present} days in this window." + (" Early signal." if early else ""),
+    }
+    for key in (
+        "step_count",
+        "active_kcal",
+        "total_kcal",
+        "walking_equivalent_m",
+        "low_min",
+        "medium_min",
+        "high_min",
+        "sedentary_min",
+        "non_wear_min",
+    ):
+        domain[key] = series[key]
+    if extras:
+        domain["partial_day"] = days[-1].isoformat()
+        domain["stress_min"] = series["stress_min"]
+        domain["recovery_min"] = series["recovery_min"]
+        domain["stress_summary"] = series["stress_summary"]
+        domain["resilience_level"] = series["resilience_level"]
+        if rest:
+            domain["rest_mode_periods"] = rest
+        domain["class_5_min"] = series["class_5_min"]
+        domain["class_step_min"] = HUB_STEP_MIN
+        domain["class_start_min"] = 240
+    return domain
+
+
 def _hub_domains(
     count: int,
     *,
@@ -286,10 +421,11 @@ def _hub_domains(
     drop: frozenset[int] = frozenset(),
     extras: bool = True,
 ) -> dict[str, object]:
-    """The synthetic hub domains of one snapshot: sleep and night vitals."""
+    """The synthetic hub domains of one snapshot: sleep, night vitals, and activity."""
     return {
         "sleep": _sleep_domain(count, early=early, drop=drop, extras=extras),
         "night_vitals": _night_vitals_domain(count, early=early, drop=drop, extras=extras),
+        "activity": _activity_domain(count, early=early, drop=drop, extras=extras),
     }
 
 

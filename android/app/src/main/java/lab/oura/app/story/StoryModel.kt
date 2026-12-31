@@ -164,11 +164,12 @@ data class StoryFeed(
     val lags: LagsStory?,
     val sleep: SleepStory?,
     val vitals: VitalsStory?,
+    val activity: ActivityStory?,
     val generatedAt: Instant?,
     val stale: Boolean,
     val quiet: Boolean,
 ) {
-    val isEmpty: Boolean get() = recovery == null && weight == null && balance == null && sleep == null && vitals == null
+    val isEmpty: Boolean get() = recovery == null && weight == null && balance == null && sleep == null && vitals == null && activity == null
 }
 
 /** The sentence every observational card carries. */
@@ -200,6 +201,7 @@ object StoryBuilder {
             lags = lagMap?.let(::lags),
             sleep = sleepStory(snapshot.domains.sleep),
             vitals = vitalsStory(snapshot.domains.nightVitals),
+            activity = activityStory(snapshot.domains.activity),
             generatedAt = snapshot.generatedAt?.let(::parseInstant),
             stale = snapshot.stale,
             quiet = snapshot.meta.quiet,
