@@ -111,19 +111,23 @@ internal fun ActivityDetail(
         if (day == null) {
             BasicText("No reading for this day.", style = type.body.copy(color = palette.ink2))
         } else {
-            val rows = buildList {
-                day.activeKcal?.let { add("Active calories" to ActivityFormat.kcal(it)) }
-                day.totalKcal?.let { add("Total calories" to ActivityFormat.kcal(it)) }
-                day.walkingM?.let { add("Energy-equivalent distance" to ActivityFormat.km(it)) }
+            val parts = buildList {
+                day.activeKcal?.let { add("Active calories ${ActivityFormat.kcal(it)}") }
+                day.totalKcal?.let { add("Total calories ${ActivityFormat.kcal(it)}") }
+                day.walkingM?.let { add("Energy-equivalent distance ${ActivityFormat.km(it)}") }
                 Intensity.entries.forEach { band ->
-                    day.minutes(band)?.let { add("Time at ${band.word} intensity" to durationWords(it)) }
+                    day.minutes(band)?.let { add("${durationWords(it)} at ${band.word} intensity") }
                 }
-                day.sedentaryMin?.let { add("Sedentary time" to durationWords(it)) }
-                day.nonWearMin?.let { add("Time not worn" to durationWords(it)) }
-                if (story.inRest(day.date)) add("Rest mode" to "on this day")
+                day.sedentaryMin?.let { add("Sedentary time ${durationWords(it)}") }
+                day.nonWearMin?.let { add("Time not worn ${durationWords(it)}") }
+                if (story.inRest(day.date)) add("Rest mode on this day")
             }
-            rows.forEach { (label, value) -> SummaryLine(label, value) }
-            if (rows.isEmpty()) BasicText("No other reading for this day.", style = type.body.copy(color = palette.ink2))
+            if (day.hasIntensity) IntensityBar(day)
+            BasicText(
+                if (parts.isEmpty()) "No other reading for this day."
+                else parts.joinToString(" ${StoryFormat.MIDDOT} ").replaceFirstChar { it.uppercase() } + ".",
+                style = type.body.copy(color = palette.ink2),
+            )
             if (day.partial) BasicText("This day is not over, so its figures are partial.", style = type.caption.copy(color = palette.ink2))
             if (day.walkingM != null) {
                 BasicText(WalkingEquivalentNote, style = type.caption.copy(color = palette.ink2), modifier = Modifier.testTag("walking-note"))
@@ -137,9 +141,11 @@ internal fun ActivityDetail(
         if (weeks == null) {
             BasicText("Needs 6 days with a step count.", style = type.body.copy(color = palette.ink2))
         } else {
-            SummaryLine("Last 7 days", "${ActivityFormat.meanSteps(weeks.recent)} steps ${StoryFormat.MIDDOT} n ${weeks.nRecent}")
-            SummaryLine("The 7 before", "${ActivityFormat.meanSteps(weeks.before)} steps ${StoryFormat.MIDDOT} n ${weeks.nBefore}")
-            SummaryLine("Change", "${if (weeks.change > 0f) "+" else ""}${ActivityFormat.meanSteps(weeks.change)} steps")
+            val change = "${if (weeks.change > 0f) "+" else ""}${ActivityFormat.meanSteps(weeks.change)} steps"
+            BasicText(
+                "Last 7 days averaged ${ActivityFormat.meanSteps(weeks.recent)} steps (${change} vs the 7 before) ${StoryFormat.MIDDOT} n ${weeks.nRecent}",
+                style = type.body.copy(color = palette.ink2),
+            )
         }
         if (story.early) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) {
@@ -231,15 +237,21 @@ internal fun StressDetail(
         if (day == null) {
             BasicText("No summary for this day.", style = type.body.copy(color = palette.ink2))
         } else {
-            val rows = buildList {
-                day.stressMin?.let { add("Stress minutes" to durationWords(it)) }
-                day.recoveryMin?.let { add("Recovery minutes" to durationWords(it)) }
-                day.stress?.let { add("Oura day summary" to it.word) }
-                day.resilience?.let { add("Oura resilience level" to it.word) }
-                if (story.inRest(day.date)) add("Rest mode" to "on this day")
+            if (day.stressMin != null || day.recoveryMin != null) {
+                StressPairBars(day.stressMin, day.recoveryMin)
             }
-            rows.forEach { (label, value) -> SummaryLine(label, value) }
-            if (rows.isEmpty()) BasicText("No summary for this day.", style = type.body.copy(color = palette.ink2))
+            val parts = buildList {
+                day.stressMin?.let { add("Stress minutes ${durationWords(it)}") }
+                day.recoveryMin?.let { add("Recovery minutes ${durationWords(it)}") }
+                day.stress?.let { add("Oura day summary ${it.word}") }
+                day.resilience?.let { add("Oura resilience level ${it.word}") }
+                if (story.inRest(day.date)) add("Rest mode on this day")
+            }
+            BasicText(
+                if (parts.isEmpty()) "No summary for this day."
+                else parts.joinToString(" ${StoryFormat.MIDDOT} ").replaceFirstChar { it.uppercase() } + ".",
+                style = type.body.copy(color = palette.ink2),
+            )
         }
     }
 
@@ -250,12 +262,16 @@ internal fun StressDetail(
         if (weeksStress == null) {
             BasicText("Needs 6 days with a stress summary.", style = type.body.copy(color = palette.ink2))
         } else {
-            SummaryLine("Stress, last 7 days", "${durationWords(weeksStress.recent)} ${StoryFormat.MIDDOT} n ${weeksStress.nRecent}")
-            SummaryLine("Stress, the 7 before", "${durationWords(weeksStress.before)} ${StoryFormat.MIDDOT} n ${weeksStress.nBefore}")
+            BasicText(
+                "Last 7 days averaged ${durationWords(weeksStress.recent)} of stress, against ${durationWords(weeksStress.before)} in the 7 before ${StoryFormat.MIDDOT} n ${weeksStress.nRecent}",
+                style = type.body.copy(color = palette.ink2),
+            )
         }
         if (weeksRecovery != null) {
-            SummaryLine("Recovery, last 7 days", "${durationWords(weeksRecovery.recent)} ${StoryFormat.MIDDOT} n ${weeksRecovery.nRecent}")
-            SummaryLine("Recovery, the 7 before", "${durationWords(weeksRecovery.before)} ${StoryFormat.MIDDOT} n ${weeksRecovery.nBefore}")
+            BasicText(
+                "Recovery averaged ${durationWords(weeksRecovery.recent)} in the last 7 days and ${durationWords(weeksRecovery.before)} in the 7 before.",
+                style = type.body.copy(color = palette.ink2),
+            )
         }
         if (story.stressN < ACTIVITY_EARLY_BELOW) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) {
