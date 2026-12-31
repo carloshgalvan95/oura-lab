@@ -9,7 +9,8 @@
     "days": {"type": "array", "items": {"type": "string"}},
     "title": {"type": "string"},
     "unit": {"type": "string"},
-    "caption": {"type": "string"}
+    "caption": {"type": "string"},
+    "source": {"type": "string", "minLength": 1}
   },
   "propertyNames": {
     "not": {

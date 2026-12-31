@@ -17,6 +17,11 @@ import duckdb
 
 from oura_lab.endpoints import ENDPOINTS, Endpoint, Field
 
+# ADR 0022: personal_info keeps only the id and the weight. These fields never land in a column
+# or in the raw JSON.
+PERSONAL_DROP = frozenset({"age", "height", "biological_sex", "email"})
+PERSONAL_KEEP = frozenset({"id", "weight"})
+
 _IDENT = re.compile(r"^[a-z][a-z0-9_]*$")
 
 _SQL_TYPE = {
@@ -184,6 +189,8 @@ def upsert(
     """
     if not records:
         return 0
+    if endpoint.name == "personal_info":
+        records = [_personal_record(record) for record in records]
     columns = _column_names(endpoint)
     require_columns(connection, endpoint.name, columns)
     rows = [_row(endpoint, record, synced_at) for record in records]
@@ -197,7 +204,24 @@ def upsert(
         f"ON CONFLICT (id) DO UPDATE SET {assignments}"
     )
     connection.executemany(sql, rows)
+    if endpoint.name == "personal_info":
+        _clear_personal_fields(connection)
     return len(rows)
+
+
+def _personal_record(record: Mapping[str, object]) -> dict[str, object]:
+    """Return a personal_info record that keeps only the id and the weight."""
+    return {key: value for key, value in record.items() if key in PERSONAL_KEEP}
+
+
+def _clear_personal_fields(connection: duckdb.DuckDBPyConnection) -> None:
+    """Null any dropped personal_info column that an older warehouse still has."""
+    present = _existing_columns(connection, "personal_info")
+    dropped = [name for name in sorted(PERSONAL_DROP) if name in present]
+    if not dropped:
+        return
+    assignments = ", ".join(f"{_quote(name)} = NULL" for name in dropped)
+    connection.execute(f'UPDATE "personal_info" SET {assignments}')
 
 
 def insert_sync_log(

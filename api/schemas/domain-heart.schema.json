@@ -1,0 +1,100 @@
+{
+  "$comment": "ADR 0022. Daily awake heart rate, workouts and sessions for the personal hub. Every array aligns with days. A missing value is null, never zero. Daily range uses awake samples only, bucketed in America/Mexico_City. workouts and sessions cover the latest 28 days. hr_5_min carries the 5 minute curve of the latest 14 days, with unrecorded intervals as null.",
+  "allOf": [
+    {
+      "$ref": "block-common.schema.json"
+    }
+  ],
+  "type": "object",
+  "properties": {
+    "id": {
+      "const": "heart"
+    },
+    "days": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 90,
+      "items": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+    },
+    "hr_min_bpm": {
+      "type": "array",
+      "items": {
+        "type": ["integer", "null"],
+        "minimum": 20,
+        "maximum": 250
+      }
+    },
+    "hr_max_bpm": {
+      "type": "array",
+      "items": {
+        "type": ["integer", "null"],
+        "minimum": 20,
+        "maximum": 250
+      }
+    },
+    "hr_avg_awake_bpm": {
+      "type": "array",
+      "items": {
+        "type": ["integer", "null"],
+        "minimum": 20,
+        "maximum": 250
+      }
+    },
+    "workouts": {
+      "type": "array",
+      "maxItems": 80,
+      "items": {
+        "type": "object",
+        "required": ["day", "activity", "duration_min", "intensity", "kcal", "start", "end"],
+        "properties": {
+          "day": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+          "activity": {"type": "string", "minLength": 1, "maxLength": 64},
+          "duration_min": {"type": "number", "minimum": 0, "maximum": 1440},
+          "intensity": {"type": ["string", "null"], "enum": ["easy", "moderate", "hard", null]},
+          "kcal": {"type": ["number", "null"], "minimum": 0, "maximum": 20000},
+          "start": {"type": "string"},
+          "end": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "sessions": {
+      "type": "array",
+      "maxItems": 80,
+      "items": {
+        "type": "object",
+        "required": ["day", "session_type", "duration_min", "start"],
+        "properties": {
+          "day": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+          "session_type": {"type": "string", "minLength": 1, "maxLength": 64},
+          "duration_min": {"type": "number", "minimum": 0, "maximum": 1440},
+          "start": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "hr_5_min": {
+      "type": "array",
+      "items": {
+        "type": ["array", "null"],
+        "maxItems": 288,
+        "items": {
+          "type": ["integer", "null"],
+          "minimum": 20,
+          "maximum": 250
+        }
+      }
+    },
+    "hr_step_s": {
+      "const": 300
+    }
+  },
+  "required": ["id", "days", "hr_min_bpm", "hr_max_bpm", "hr_avg_awake_bpm"],
+  "dependentRequired": {
+    "hr_5_min": ["hr_step_s"]
+  },
+  "unevaluatedProperties": true
+}

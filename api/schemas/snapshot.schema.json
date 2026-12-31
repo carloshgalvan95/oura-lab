@@ -39,7 +39,8 @@
       "properties": {
         "sleep": {"$ref": "domain-sleep.schema.json"},
         "night_vitals": {"$ref": "domain-night-vitals.schema.json"},
-        "activity": {"$ref": "domain-activity.schema.json"}
+        "activity": {"$ref": "domain-activity.schema.json"},
+        "heart": {"$ref": "domain-heart.schema.json"}
       },
       "unevaluatedProperties": true
     },

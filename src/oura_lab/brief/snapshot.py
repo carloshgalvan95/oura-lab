@@ -6,8 +6,9 @@ Two choices keep a multi-user backend neutral. There is no private analytics
 file, so sleep targets are a generic default, and habit tags are never read,
 so only the structural exposures (naps and a steps split) can reach the forest
 block. The optional ``domains`` key carries the personal hub facts that ADR 0019,
-ADR 0020, and ADR 0021 allow: ``domains.sleep``, ``domains.night_vitals``, and
-``domains.activity``. A missing value stays missing and is never replaced by zero.
+ADR 0020, ADR 0021, and ADR 0022 allow: ``domains.sleep``, ``domains.night_vitals``,
+``domains.activity``, and ``domains.heart``. A missing value stays missing and is
+never replaced by zero.
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ from oura_lab.brief.derived import (
 )
 from oura_lab.brief.effects import FOREST_CI_LEVEL, HabitTest, LagCell, habit_tests, lag_tests
 from oura_lab.brief.frame import BriefError, DayRow, load_frame, open_warehouse
+from oura_lab.brief.heart_hub import HEART_ZONE, heart_domain, load_heart_extras
 from oura_lab.brief.indices import Indices, compute_indices
 from oura_lab.brief.sleep import StressBalance, stress_balance
 from oura_lab.brief.sleep_hub import load_optimal_windows, sleep_domain
@@ -129,6 +131,7 @@ def build_snapshot(
         windows = load_optimal_windows(connection)
         vitals = load_vitals_extras(connection, frame.valid_rows, timezone)
         activity = load_activity_extras(connection, moment.date())
+        heart = load_heart_extras(connection, now.astimezone(HEART_ZONE).date(), HEART_ZONE)
     finally:
         connection.close()
     valid = frame.valid_rows
@@ -168,6 +171,9 @@ def build_snapshot(
     activity_block = activity_domain(activity, frame.rows, moment.date())
     if activity_block is not None:
         domains["activity"] = activity_block
+    heart_block = heart_domain(heart, now.astimezone(HEART_ZONE).date(), HEART_ZONE)
+    if heart_block is not None:
+        domains["heart"] = heart_block
     return _document(moment, mode, line, quiet, blocks, domains)
 
 
@@ -304,6 +310,7 @@ def _weight_block(weight: WeightReadout) -> dict[str, object]:
         block["anchor_kg"] = _round(anchor[1])
     if weight.profile_note:
         block["note"] = "A profile date is the sync day, not a weigh-in day."
+        block["source"] = "Oura profile"
     return block
 
 

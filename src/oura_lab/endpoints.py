@@ -6,7 +6,8 @@ https://cloud.ouraring.com/v2/static/json/openapi-1.43.json.
 
 Column names are property names from that document. Nested objects and arrays
 are stored as JSON text under the property name. ``personal_info`` is opt-in
-because that document contains personal identifiers.
+because that document contains personal identifiers. When it is stored, only
+``id`` and ``weight`` are kept (ADR 0022).
 """
 
 from __future__ import annotations

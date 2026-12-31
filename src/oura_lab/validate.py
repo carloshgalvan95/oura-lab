@@ -19,7 +19,7 @@ import os
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal, TypeGuard, cast
 
@@ -374,6 +374,23 @@ HUB_DOMAIN_KEYS = {
             "class_start_min",
         }
     ),
+    "heart": frozenset(
+        {
+            "id",
+            "n",
+            "early",
+            "days",
+            "title",
+            "caption",
+            "hr_min_bpm",
+            "hr_max_bpm",
+            "hr_avg_awake_bpm",
+            "workouts",
+            "sessions",
+            "hr_5_min",
+            "hr_step_s",
+        }
+    ),
 }
 HUB_MAX_NIGHTS = 90
 HUB_HYPNOGRAM_NIGHTS = 28
@@ -423,6 +440,17 @@ _HUB_ACTIVITY_SERIES = (
 _HUB_STRESS_SERIES = ("stress_min", "recovery_min")
 _HUB_STRESS_SUMMARIES = frozenset({"restored", "normal", "stressful"})
 _HUB_RESILIENCE_LEVELS = frozenset({"limited", "adequate", "solid", "strong", "exceptional"})
+HUB_HEART_EVENT_DAYS = 28
+HUB_HEART_CURVE_DAYS = 14
+HUB_HEART_STEP_S = 300
+HUB_HEART_MAX_STEPS = 288
+HUB_HEART_MAX_EVENTS = 80
+_HUB_HEART_SERIES = ("hr_min_bpm", "hr_max_bpm", "hr_avg_awake_bpm")
+_HUB_WORKOUT_KEYS = frozenset(
+    {"day", "activity", "duration_min", "intensity", "kcal", "start", "end"}
+)
+_HUB_SESSION_KEYS = frozenset({"day", "session_type", "duration_min", "start"})
+_HUB_WORKOUT_INTENSITY = frozenset({"easy", "moderate", "hard"})
 _HUB_MINUTES_PER_DAY = 1440
 _ZONE_NAMES = frozenset({"push", "hold", "recover"})
 
@@ -1187,6 +1215,8 @@ def _check_domains(value: object, rules: Rules, issues: list[Issue]) -> None:
             _check_night_vitals_domain(domain, issues)
         elif name == "activity":
             _check_activity_domain(domain, issues)
+        elif name == "heart":
+            _check_heart_domain(domain, issues)
 
 
 def _check_sleep_domain(domain: Mapping[str, object], issues: list[Issue]) -> None:
@@ -1261,6 +1291,140 @@ def _check_activity_domain(domain: Mapping[str, object], issues: list[Issue]) ->
     _check_activity_labels(domain, "resilience_level", _HUB_RESILIENCE_LEVELS, count, issues)
     _check_rest_periods(domain, issues)
     _check_day_classes(domain, count, issues)
+
+
+def _check_heart_domain(domain: Mapping[str, object], issues: list[Issue]) -> None:
+    name = "heart"
+    if domain.get("id") != name:
+        issues.append(Issue("domain 'heart' must have the id 'heart'"))
+    days = _hub_days(domain.get("days"), issues, name)
+    if days is None:
+        return
+    count = len(days)
+    parsed = [datetime.strptime(item, "%Y-%m-%d").date() for item in days]
+    if any((later - earlier).days != 1 for earlier, later in zip(parsed, parsed[1:], strict=False)):
+        issues.append(Issue("domain 'heart' days must run without a gap"))
+    for key in _HUB_HEART_SERIES:
+        _check_hub_numbers(domain, key, count, 20.0, 250.0, issues, name=name)
+        series = domain.get(key)
+        if isinstance(series, list) and any(
+            item is not None and _whole_number(item) is None for item in series
+        ):
+            issues.append(Issue(f"domain 'heart' {key} must hold whole numbers"))
+    _check_heart_events(domain, "workouts", _HUB_WORKOUT_KEYS, days, issues)
+    _check_heart_events(domain, "sessions", _HUB_SESSION_KEYS, days, issues)
+    _check_heart_curve(domain, count, issues)
+
+
+def _check_heart_events(
+    domain: Mapping[str, object],
+    key: str,
+    allowed: frozenset[str],
+    days: Sequence[str],
+    issues: list[Issue],
+) -> None:
+    if key not in domain:
+        return
+    events = domain[key]
+    if not isinstance(events, list) or not 0 < len(events) <= HUB_HEART_MAX_EVENTS:
+        issues.append(Issue(f"domain 'heart' {key} must hold 1 to {HUB_HEART_MAX_EVENTS} events"))
+        return
+    first = datetime.strptime(days[-1], "%Y-%m-%d").date()
+    window_start = first - timedelta(days=HUB_HEART_EVENT_DAYS - 1)
+    known = set(days)
+    for event in events:
+        mapping = _mapping(event)
+        if mapping is None or set(mapping) != allowed:
+            issues.append(Issue(f"domain 'heart' {key} objects have a closed key list"))
+            return
+        day_text = mapping.get("day")
+        if not isinstance(day_text, str) or day_text not in known:
+            issues.append(Issue(f"domain 'heart' {key} day must be one of days"))
+            return
+        day = datetime.strptime(day_text, "%Y-%m-%d").date()
+        if day < window_start:
+            issues.append(Issue(f"domain 'heart' {key} is limited to the latest 28 days"))
+            return
+        duration = mapping.get("duration_min")
+        if not _finite_number(duration) or not 0.0 <= float(duration) <= 1440.0:
+            issues.append(Issue(f"domain 'heart' {key} duration_min is outside 0 to 1440"))
+            return
+        if key == "workouts":
+            intensity = mapping.get("intensity")
+            if intensity is not None and intensity not in _HUB_WORKOUT_INTENSITY:
+                issues.append(Issue("domain 'heart' workouts intensity is outside the contract"))
+                return
+            kcal = mapping.get("kcal")
+            if kcal is not None and (not _finite_number(kcal) or not 0.0 <= float(kcal) <= 20000.0):
+                issues.append(Issue("domain 'heart' workouts kcal is outside 0 to 20000"))
+                return
+            if not isinstance(mapping.get("activity"), str) or not mapping.get("activity"):
+                issues.append(Issue("domain 'heart' workouts activity must be a non-empty string"))
+                return
+            for stamp_key in ("start", "end"):
+                stamp = mapping.get(stamp_key)
+                try:
+                    if not isinstance(stamp, str):
+                        raise ValueError
+                    parsed_stamp = datetime.fromisoformat(stamp)
+                except ValueError:
+                    issues.append(
+                        Issue(
+                            "domain 'heart' workouts start and end must be ISO 8601 with an offset"
+                        )
+                    )
+                    return
+                offset = parsed_stamp.tzinfo
+                if offset is None or offset.utcoffset(parsed_stamp) is None:
+                    issues.append(
+                        Issue(
+                            "domain 'heart' workouts start and end must be ISO 8601 with an offset"
+                        )
+                    )
+                    return
+        else:
+            session_type = mapping.get("session_type")
+            if not isinstance(session_type, str) or not session_type:
+                issues.append(
+                    Issue("domain 'heart' sessions session_type must be a non-empty string")
+                )
+                return
+            start = mapping.get("start")
+            try:
+                if not isinstance(start, str):
+                    raise ValueError
+                parsed = datetime.fromisoformat(start)
+            except ValueError:
+                issues.append(
+                    Issue("domain 'heart' sessions start must be ISO 8601 with an offset")
+                )
+                return
+            if parsed.tzinfo is None or parsed.tzinfo.utcoffset(parsed) is None:
+                issues.append(
+                    Issue("domain 'heart' sessions start must be ISO 8601 with an offset")
+                )
+                return
+
+
+def _check_heart_curve(domain: Mapping[str, object], count: int, issues: list[Issue]) -> None:
+    if "hr_5_min" not in domain and "hr_step_s" not in domain:
+        return
+    if domain.get("hr_step_s") != HUB_HEART_STEP_S:
+        issues.append(Issue("domain 'heart' hr_step_s must be 300"))
+    series = domain.get("hr_5_min")
+    if not isinstance(series, list) or len(series) != count:
+        issues.append(Issue("domain 'heart' hr_5_min must align with days"))
+        return
+    oldest = count - HUB_HEART_CURVE_DAYS
+    for position, item in enumerate(series):
+        if item is None:
+            continue
+        if position < oldest:
+            issues.append(Issue("domain 'heart' hr_5_min is limited to the latest 14 days"))
+            return
+        if not _overnight_samples_ok(item, 20.0, 250.0):
+            issues.append(Issue("domain 'heart' hr_5_min has an invalid sample list"))
+            return
 
 
 def _check_activity_stress(domain: Mapping[str, object], count: int, issues: list[Issue]) -> None:

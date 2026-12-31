@@ -185,7 +185,7 @@ def _sync_user(sub: Sub, deps: SyncDeps, requested_mode: SyncMode | None) -> str
             timezone=ZoneInfo(DEFAULT_TIMEZONE),
             overlap_days=DEFAULT_OVERLAP_DAYS,
             user_agent=f"oura-lab/{__version__}",
-            include_personal_info=False,
+            include_personal_info=True,
         )
         deps.snapshots.download_warehouse(sub, settings.database_path)
         mode: SyncMode = requested_mode or (
