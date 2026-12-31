@@ -4,7 +4,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -61,7 +61,7 @@ class DetailRangeTest {
         open(DetailKind.Recovery)
         compose.onNodeWithTag("range-quarter").assertIsNotEnabled()
         compose.onNodeWithTag("range-month").assertIsEnabled()
-        compose.onNodeWithTag("range-note").assertTextEquals("28 nights cached")
+        compose.onAllNodesWithTag("range-note").assertCountEquals(0)
         compose.onNodeWithTag("range-quarter").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("hero-kicker").assertTextContains("LAST 28 NIGHTS", substring = true)

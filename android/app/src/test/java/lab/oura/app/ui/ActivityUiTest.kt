@@ -165,6 +165,9 @@ class ActivityUiTest {
     @Test
     fun withNoActivityDomainNoCardAndNoFilterAreDrawn() {
         open(edit = { it.copy(activity = null) })
+        scrollTo(hasTestTag("more-metrics"))
+        compose.onNodeWithTag("more-metrics").performClick()
+        compose.waitForIdle()
         scrollTo(card("Weight"))
         compose.onAllNodes(hasTestTag("activity-card")).assertCountEquals(0)
         compose.onAllNodes(hasTestTag("stress-card")).assertCountEquals(0)
@@ -290,7 +293,7 @@ class ActivityUiTest {
     fun threeMonthsIsClosedOnTwentyEightDays() {
         open(detail = DetailKind.Activity)
         compose.onNodeWithTag("range-quarter").assertIsNotEnabled()
-        compose.onNodeWithTag("range-note").assertTextContains("28 days cached")
+        compose.onAllNodesWithTag("range-note").assertCountEquals(0)
     }
 
     @Test

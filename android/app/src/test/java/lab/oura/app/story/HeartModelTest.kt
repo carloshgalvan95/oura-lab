@@ -109,6 +109,6 @@ class HeartModelTest {
             StoryCopy.workoutsHighlightsTitle(story.minutesByActivity(), 28),
         )
         assertEquals(50f to 170f, heartDomain(listOf(54, 158)))
-        assertEquals("110", HeartFormat.bpmTick(110f))
+        assertEquals("110 bpm", HeartFormat.bpmTick(110f))
     }
 }
