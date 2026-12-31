@@ -30,7 +30,7 @@ A model sees precomputed aggregates only. It does not see a raw personal series,
 
 ## Personal info
 
-The Oura collection `personal_info` contains personal identifiers: age, weight, height, biological sex, and email. Sync does not request it unless `OURA_INCLUDE_PERSONAL_INFO` is set to true. Leave that variable unset on a machine that should not store those identifiers. When it is enabled, the rows stay in the private data directory. They are not fixtures, logs, or commits in this repository.
+The Oura collection `personal_info` contains personal identifiers: age, weight, height, biological sex, and email. Local sync does not request it unless `OURA_INCLUDE_PERSONAL_INFO` is set to true. The cloud sync job requests it and keeps only `weight` (ADR 0022). Age, height, biological sex and email are dropped before storage and never enter a snapshot, a log or a screen. The rows stay in the private data directory. They are not fixtures, logs, or commits in this repository.
 
 ## Local data
 

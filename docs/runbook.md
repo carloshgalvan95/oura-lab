@@ -46,7 +46,7 @@ Backfill pulls from `2018-01-01` through today. For heart rate and ring battery 
 uv run oura-lab sync --backfill
 ```
 
-Date collections are requested in chunks of at most 90 days. `end_date` is the day after the last wanted day. Heart rate style collections use chunks of at most 30 days and ISO datetimes at midnight in the configured timezone. A 401, 403, or 404 on the first page of a collection is recorded as `skip_<code>` and the run continues. `personal_info` is not requested unless `OURA_INCLUDE_PERSONAL_INFO` is true.
+Date collections are requested in chunks of at most 90 days. `end_date` is the day after the last wanted day. Heart rate style collections use chunks of at most 30 days and ISO datetimes at midnight in the configured timezone. A 401, 403, or 404 on the first page of a collection is recorded as `skip_<code>` and the run continues. Local `personal_info` is not requested unless `OURA_INCLUDE_PERSONAL_INFO` is true. The cloud sync job requests it and keeps only weight. Newly granted collections stay inside a 90 day window (ADR 0022).
 
 Exit codes: 0 when the run finishes, 1 when the lock is held, 2 when configuration is missing, 3 when the token file or the database schema cannot be used. Sync does not print the client id, the client secret, or token values.
 
