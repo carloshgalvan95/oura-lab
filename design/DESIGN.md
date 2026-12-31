@@ -116,7 +116,7 @@ The feed is a single vertical column. Margins are fluid at 18 dp on phones, 20 d
 
 - Content floor: at least 85% of a phone viewport shows cards and strip. The title row, strip, banner and bar together take at most 15%.
 - A screen has no card limit. It scrolls.
-- Today order: stale banner (when stale), the 7-day strip, the Recovery story card, the Weight and Balance mini cards in two columns, the Associations story card, the Lags story card.
+- Today order: stale banner (when stale), the 7-day strip, the Recovery story card, Sleep beside Night vitals, Activity beside Stress (Balance as a sub-metric when stress is present), a Top signal card, then More metrics for Heart rate, Workouts and Weight. More metrics is collapsed on the phone and open in a pane.
 
 ## 7. Fold8
 
@@ -125,7 +125,7 @@ All numbers are for the Fold8 and should be checked on the real device (section 
 | Screen | Size dp | Class | Composition |
 |---|---|---|---|
 | Cover | 475 x 751 | compact | The vertical feed with 20 dp margins. |
-| Inner portrait | 704 x 933 | medium | The vertical feed with 24 dp margins and two columns for the mini cards. In tabletop (a horizontal hinge) the Recovery card stays above the hinge and the rest sits below. |
+| Inner portrait | 704 x 933 | medium | The vertical feed with 24 dp margins and two columns for the mini cards. In tabletop (a horizontal hinge) the Recovery detail stays above the hinge in compact mode and the rest of the feed sits below. |
 | Inner landscape | 933 x 704 | expanded | `NavigationRail` (80 dp), then a list pane and a detail pane. A 48 dp crease ma is centered on the fold (x 466). |
 
 - The list and detail use `ListDetailPaneScaffold`. The selected card opens its detail in the right pane. Nothing is drawn across the hinge.
@@ -161,7 +161,7 @@ A night is a stone: a moss circle (r 4) for recover, a stone dot (r 3) for hold,
 - **Stale banner.** Ochre at 8% (light) or 12% (dark), a 1 dp ochre border, a 20 dp radius, at least 72 dp high. Text: "Not updated since <date>", "Last sync <date, time> · Pull to refresh", and a `Refresh` button.
 
 ### 9.4 Cards
-- **Recovery story card.** Kicker `RECOVERY · N <n>`, the figure and the zone, a verdict headline in Fraunces, and a `well` that holds the chart. The kicker names the day on screen (`RECOVERY · FRI 28 · N <n>`) and a day with no reading says "No reading". The scale runs from -1.6 to +1.5 and grows only when a reading falls outside it, with no "0" label. The chart has the hold band, raw points, a 7-night monotone spline in moss that ends in a dot, and the marked night as a double ring joined to the curve by a dashed guide. The words recover, hold and push sit in a right margin so no curve runs under a word. A micro legend names the dots and the line. A footer states the weekly change and n. A tap opens the detail. On a 412 x 915 phone the first fold ends in the Associations card, and a 32 dp fade above the bar softens the cut.
+- **Recovery story card.** Kicker `RECOVERY · N <n>`, the figure and the zone, a verdict headline in Fraunces, and a `well` that holds the chart. The kicker names the day on screen (`RECOVERY · FRI 28 · N <n>`) and a day with no reading says "No reading". The scale runs from -1.6 to +1.5 and grows only when a reading falls outside it, with no "0" label. The chart has the hold band, raw points, a 7-night monotone spline in moss that ends in a dot, and the marked night as a double ring joined to the curve by a dashed guide. The words recover, hold and push sit in a right margin so no curve runs under a word. A micro legend names the dots and the line. A footer states the weekly change and n. A tap opens the detail. On a 412 x 915 phone the first fold reaches Sleep, Night vitals, and the Activity and Stress row, and a 32 dp fade above the bar softens the cut.
 - **Weight mini card.** The last weight in kg as the main figure (`metric-l`), a weekly trend such as `+0.2 kg / wk`, and a scatter with a trend line.
 - **Balance mini card.** The last night in signed minutes, and seven bars in moss above zero and clay below. There is no weekend hatch.
 - **Associations story card.** A forest of habit-a to habit-d against an outcome, with the sentence "An association, not a cause." and an `early signal` chip when n is below 5.
@@ -174,22 +174,22 @@ A night is a stone: a moss circle (r 4) for recover, a stone dot (r 3) for hold,
 - Charts never encode p or q: no outlines, stars, bold or opacity tied to them.
 
 ### 9.6 Highlights
-Filters: All findings, Recovery, Balance. The Associations forest runs from -1 to +1 with `less`, `0`, `more` on the axis, an interval per row (the caption prints the level the snapshot carries) and n in `tnum`, split into with and without when known. The Lags stone map has columns for 0, 1 and 2 days, hatched when early. The zone-share bar closes the feed.
+Filters: All findings, Recovery, Balance, Sleep, Heart & recovery, Activity, Stress, Workouts. The row is a `LazyRow` that scrolls the active filter into view. The Associations forest runs from -1 to +1 with `less`, `0`, `more` on the axis, an interval per row (the caption prints the level the snapshot carries) and n in `tnum`, split into with and without when known. The Lags stone map has columns for 0, 1 and 2 days, hatched when early. The zone-share bar closes the feed. Descriptive Sleep and Activity cards do not carry "An association, not a cause."
 
 ### 9.7 Nights
 The 28-stone calendar. Tapping a night opens a summary card (the index, the balance, the 7-night mean) and a 7-day balance strip. The strip names its days with two letters (`Th`, `Fr`), the chosen day is bold in ink and writes its value on its bar in whole minutes (`+1m`), and a line under the bars gives the scale. On an expanded window the summary moves to the detail pane.
 
 ### 9.8 Detail
 Recovery, Associations, Weight and Balance open a detail:
-- A 48 dp back target, the hero numeral in `metric-xl` with the zone (on a phone), and a range selector `1 wk`, `1 mo`, `3 mo`. The kicker counts the range on screen (`LAST 7 NIGHTS · N 7`). When only 28 nights are cached, `3 mo` is dimmed and cannot be picked, and a caption says how many nights are cached.
-- An elevated chart card with a serif headline and the chart well. Recovery, Weight and Balance then add context cards computed only from the snapshot: what changed this week, the nights by zone, the trend summary and the nights split.
+- A 48 dp back target, a sentence title, the hero numeral in `metric-xl` with the zone (on a phone), and a range selector `1 wk`, `1 mo`, `3 mo` in a sunken track. The kicker counts the range on screen (`LAST 7 NIGHTS · N 7`). When only 28 nights are in the brief, `3 mo` is dimmed and cannot be picked. Night vitals and Heart rate ticks carry their unit. Temperature always uses one decimal and an explicit sign.
+- An elevated chart card with the chart well. The sentence title sits once, above the hero. Recovery, Weight and Balance then add context cards computed only from the snapshot: what changed this week, the nights by zone, the trend summary and the nights split.
 - Weight reads its axis in kg and Balance in minutes, in a right margin. Balance carries the legend `Recovery ahead of stress · Stress ahead of recovery`.
 - A scrub reads one night into a callout with no lag, and a soft haptic on each night.
 - The zone bar and the footer disclaimer close the detail.
 - A missing night says "no reading". A value is never zero when missing.
 
 ### 9.9 Account
-Refresh, Connect or Reconnect Oura, Disconnect Oura, Sign out and Delete my data (two steps). It shows the last sync time, the cached night count, and a theme selector: System, Light, Dark.
+Refresh, Connect or Reconnect Oura, or Disconnect Oura (never both), Sign out and Delete my data (two steps, clay). It shows the last sync time, the nights in this brief, and a theme selector: System, Light, Dark.
 
 ### 9.10 States
 - **Loading.** Skeletons with the geometry of the cards: `well` blocks pulsing on `sand`.
