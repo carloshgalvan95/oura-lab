@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import java.time.LocalDate
 import java.time.ZoneId
@@ -136,7 +137,7 @@ fun WeightMiniCard(story: WeightStory, onOpen: () -> Unit, modifier: Modifier = 
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
     StoryCard(modifier = modifier, radius = OuraLabRadius.Mini, onClick = onOpen, description = "Weight. Opens the detail.", active = active) {
-        Kicker("Weight")
+        Kicker("Weight ${StoryFormat.MIDDOT} n ${story.n}")
         BasicText(story.last?.let(StoryFormat::kg) ?: "No reading", style = type.metricL.copy(color = palette.ink))
         val trend = story.weeklySlope?.let(StoryFormat::weeklyKg)
         if (trend != null) {
@@ -146,6 +147,7 @@ fun WeightMiniCard(story: WeightStory, onOpen: () -> Unit, modifier: Modifier = 
         }
         story.source?.let { BasicText(it, style = type.caption.copy(color = palette.ink3), maxLines = 1) }
         Well { WeightChart(story, FeedWindow, Modifier.height(OuraLabChart.MiniHeight)) }
+        if (story.early || story.n < 7) EarlyChip()
     }
 }
 
@@ -154,10 +156,11 @@ fun BalanceMiniCard(story: BalanceStory, onOpen: () -> Unit, modifier: Modifier 
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
     StoryCard(modifier = modifier, radius = OuraLabRadius.Mini, onClick = onOpen, description = "Balance. Opens the detail.", active = active) {
-        Kicker("Balance")
+        Kicker("Balance ${StoryFormat.MIDDOT} n ${story.n}")
         BasicText(story.last?.let(StoryFormat::minutes) ?: "No reading", style = type.metricL.copy(color = palette.ink))
         BasicText("last night", style = type.caption.copy(color = palette.ink2))
         Well { BalanceChart(story, 7, Modifier.height(OuraLabChart.MiniHeight)) }
+        if (story.early || story.n < 7) EarlyChip()
     }
 }
 
@@ -200,6 +203,33 @@ fun LagsCard(story: LagsStory, modifier: Modifier = Modifier, rows: Int = 3) {
         Well(Modifier.fillMaxWidth()) {
             LagStoneMap(story.rows.take(rows), Modifier.padding(OuraLabSpace.M))
         }
+        AssociationNote()
+    }
+}
+
+/** The strongest association on Today, opening Highlights. */
+@Composable
+fun TopSignalCard(
+    story: AssociationsStory,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    active: Boolean = false,
+) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    val top = story.rows.maxByOrNull { kotlin.math.abs(it.effect) }
+    val n = top?.n ?: 0
+    StoryCard(
+        modifier = modifier.testTag("top-signal"),
+        onClick = onOpen,
+        description = "Top signal. Opens Highlights.",
+        active = active,
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Kicker("Top signal ${StoryFormat.MIDDOT} n $n")
+            if (story.early || top?.early == true) EarlyChip()
+        }
+        BasicText(StoryCopy.associationsTitle(story), style = type.titleCard.copy(color = palette.ink), maxLines = 2)
         AssociationNote()
     }
 }

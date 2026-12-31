@@ -195,8 +195,8 @@ object HeartFormat {
     fun activityWord(activity: String): String =
         activity.replace('_', ' ').replaceFirstChar { it.uppercase() }
 
-    /** A bpm axis tick: the whole number, with no unit, so the labels stay short. */
-    fun bpmTick(value: Float): String = "%d".format(java.util.Locale.US, kotlin.math.round(value).toInt())
+    /** A bpm axis tick: the whole number with its unit. */
+    fun bpmTick(value: Float): String = bpm(kotlin.math.round(value).toInt())
 }
 
 /**

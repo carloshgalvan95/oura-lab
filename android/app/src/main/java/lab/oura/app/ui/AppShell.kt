@@ -180,7 +180,11 @@ fun AppShell(
                     if (destination == Destination.Nights) {
                         NightPane(feed, nightDate)
                     } else {
-                        DetailScreen(paneDetail ?: DetailKind.Recovery, feed, onBack = null, focusDate = todayDate, marginOverride = OuraLabSpace.S0, vital = vital, onVital = { vital = it })
+                        DetailScreen(
+                            paneDetail ?: DetailKind.Recovery, feed, onBack = null, focusDate = todayDate,
+                            marginOverride = OuraLabSpace.S0, vital = vital, onVital = { vital = it },
+                            compact = posture is Posture.Tabletop,
+                        )
                     }
                 },
             )

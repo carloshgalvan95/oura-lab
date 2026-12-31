@@ -61,6 +61,7 @@ internal fun ActivityDetail(
     showNumeral: Boolean,
     onRange: (DetailRange) -> Unit,
     onScrub: (Int) -> Unit,
+    compact: Boolean = false,
 ) {
     val story = feed.activity ?: return NoReading()
     val palette = LocalOuraPalette.current
@@ -69,30 +70,31 @@ internal fun ActivityDetail(
     val picked = selected?.let { shown.getOrNull(it) }
     val day = readDay(shown, selected, focusDate) ?: story.latest
     val steps = day?.steps
-    HeroBlock(
+    val chartHeight = if (compact) OuraLabChart.CompactDetailHeight else OuraLabChart.DetailHeight
+    val complete = shown.filter { !it.partial }
+    HubDetailLead(
+        StoryCopy.stepsDetailTitle(complete.map { it.steps?.toFloat() }),
         DetailHero(
             kicker = StoryCopy.activityKicker(dayLabel(day, story, picked != null), shown.size, shown.count { it.steps != null }),
             numeral = steps?.let(ActivityFormat::steps) ?: "No reading",
             words = if (steps == null) "" else "${StoryFormat.MIDDOT} steps" + if (day.partial) " so far" else "",
         ),
-        showNumeral,
+        showNumeral, range, onRange, story.days.size, unit = "days", compact = compact,
     )
-    RangePills(range, onRange, available = story.days.size, unit = "days")
-
-    val complete = shown.filter { !it.partial }
-    ChartCard(StoryCopy.stepsDetailTitle(complete.map { it.steps?.toFloat() })) {
+    ChartCard {
         ScrubWell(
             shown.size,
             selected,
             picked?.let(::stepsCallout),
             rightMargin = AxisLabelMargin,
             legend = stepsLegend(story),
+            chartHeight = chartHeight,
         ) { chartModifier ->
             StepsChart(story, range.nights, chartModifier, selected, onScrub, OuraLabChart.CalloutLane)
         }
     }
 
-    if (shown.any { it.hasIntensity }) {
+    if (!compact && shown.any { it.hasIntensity }) {
         ChartCard(StoryCopy.intensityDetailTitle(complete.map { it.activeMin })) {
             ScrubWell(
                 shown.size,
@@ -100,13 +102,14 @@ internal fun ActivityDetail(
                 picked?.let(::activeCallout),
                 rightMargin = AxisLabelMargin,
                 legend = intensityLegend(story),
+                chartHeight = chartHeight,
             ) { chartModifier ->
                 IntensityChart(story, range.nights, chartModifier, selected, onScrub, OuraLabChart.CalloutLane)
             }
         }
     }
 
-    StoryCard {
+    if (!compact) StoryCard {
         Kicker("Around the day${day?.let { " ${StoryFormat.MIDDOT} ${StoryFormat.monthDay(it.date)}" }.orEmpty()}")
         if (day == null) {
             BasicText("No reading for this day.", style = type.body.copy(color = palette.ink2))
@@ -129,6 +132,9 @@ internal fun ActivityDetail(
                 style = type.body.copy(color = palette.ink2),
             )
             if (day.partial) BasicText("This day is not over, so its figures are partial.", style = type.caption.copy(color = palette.ink2))
+            if (shown.any { it.partial }) {
+                BasicText("${complete.size} complete days ${StoryFormat.MIDDOT} today in progress", style = type.caption.copy(color = palette.ink2))
+            }
             if (day.walkingM != null) {
                 BasicText(WalkingEquivalentNote, style = type.caption.copy(color = palette.ink2), modifier = Modifier.testTag("walking-note"))
             }
@@ -136,7 +142,7 @@ internal fun ActivityDetail(
     }
 
     val weeks = weekMeans(story.completeDays.map { it.steps?.toFloat() })
-    StoryCard {
+    if (!compact) StoryCard {
         Kicker("What changed this week")
         if (weeks == null) {
             BasicText("Needs 6 days with a step count.", style = type.body.copy(color = palette.ink2))
@@ -153,11 +159,11 @@ internal fun ActivityDetail(
                 BasicText("n ${story.n} of $ACTIVITY_EARLY_BELOW days", style = type.caption.copy(color = palette.ink2))
             }
         }
-        AssociationNote()
+        BasicText("Excludes today (in progress).", style = type.caption.copy(color = palette.ink3))
     }
 
     val curve = day?.curve?.takeIf { it.hasWear }
-    if (day != null && curve != null) {
+    if (!compact && day != null && curve != null) {
         var step by remember(day.date) { mutableStateOf<Int?>(null) }
         StoryCard {
             Kicker("The day in 5 minute steps ${StoryFormat.MIDDOT} ${StoryFormat.monthDay(day.date)}")
@@ -182,7 +188,7 @@ internal fun ActivityDetail(
 }
 
 /**
- * The stress detail: stress minutes and recovery minutes for every day of the range as two lines,
+ * The stress detail: stress minutes and recovery minutes for every day of the range as diverging bars,
  * Oura's day summary and resilience level for the chosen day, and how the last week compares. It is a
  * daily summary and the note says so. There is no intraday series.
  */
@@ -195,6 +201,7 @@ internal fun StressDetail(
     showNumeral: Boolean,
     onRange: (DetailRange) -> Unit,
     onScrub: (Int) -> Unit,
+    compact: Boolean = false,
 ) {
     val story = feed.activity?.takeIf { it.hasStress } ?: return NoReading()
     val palette = LocalOuraPalette.current
@@ -208,56 +215,59 @@ internal fun StressDetail(
         picked != null || day.date != story.latestStress?.date -> StoryFormat.fullDay(day.date)
         else -> "Latest day"
     }
-    HeroBlock(
+    val chartHeight = if (compact) OuraLabChart.CompactDetailHeight else OuraLabChart.DetailHeight
+    val stressValues = shown.map { it.stressMin }
+    HubDetailLead(
+        StoryCopy.stressDetailTitle(stressValues, shown.map { it.recoveryMin }),
         DetailHero(
             kicker = StoryCopy.activityKicker(label, shown.size, shown.count { it.stressMin != null }),
             numeral = stress?.let(::durationWords) ?: "No reading",
             words = if (stress == null) "" else "${StoryFormat.MIDDOT} stress minutes",
         ),
-        showNumeral,
+        showNumeral, range, onRange, story.days.size, unit = "days", compact = compact,
     )
-    RangePills(range, onRange, available = story.days.size, unit = "days")
-
-    val stressValues = shown.map { it.stressMin }
-    ChartCard(StoryCopy.stressDetailTitle(stressValues, shown.map { it.recoveryMin })) {
+    ChartCard {
         ScrubWell(
             shown.size,
             selected,
             picked?.let(::stressCallout),
             rightMargin = AxisLabelMargin,
             legend = stressLegend(story),
+            chartHeight = chartHeight,
         ) { chartModifier ->
             StressChart(story, range.nights, chartModifier, selected, onScrub, OuraLabChart.CalloutLane)
         }
         BasicText(StressNote, style = type.annotation.copy(color = palette.ink2), modifier = Modifier.testTag("stress-note"))
     }
 
-    StoryCard {
-        Kicker("Around the day${day?.let { " ${StoryFormat.MIDDOT} ${StoryFormat.monthDay(it.date)}" }.orEmpty()}")
-        if (day == null) {
-            BasicText("No summary for this day.", style = type.body.copy(color = palette.ink2))
-        } else {
-            if (day.stressMin != null || day.recoveryMin != null) {
-                StressPairBars(day.stressMin, day.recoveryMin)
+    if (!compact) {
+        StoryCard {
+            Kicker("Around the day${day?.let { " ${StoryFormat.MIDDOT} ${StoryFormat.monthDay(it.date)}" }.orEmpty()}")
+            if (day == null) {
+                BasicText("No summary for this day.", style = type.body.copy(color = palette.ink2))
+            } else {
+                if (day.stressMin != null || day.recoveryMin != null) {
+                    StressPairBars(day.stressMin, day.recoveryMin)
+                }
+                val parts = buildList {
+                    day.stressMin?.let { add("Stress minutes ${durationWords(it)}") }
+                    day.recoveryMin?.let { add("Recovery minutes ${durationWords(it)}") }
+                    day.stress?.let { add("Oura day summary ${it.word}") }
+                    day.resilience?.let { add("Oura resilience level ${it.word}") }
+                    if (story.inRest(day.date)) add("Rest mode on this day")
+                }
+                BasicText(
+                    if (parts.isEmpty()) "No summary for this day."
+                    else parts.joinToString(" ${StoryFormat.MIDDOT} ").replaceFirstChar { it.uppercase() } + ".",
+                    style = type.body.copy(color = palette.ink2),
+                )
             }
-            val parts = buildList {
-                day.stressMin?.let { add("Stress minutes ${durationWords(it)}") }
-                day.recoveryMin?.let { add("Recovery minutes ${durationWords(it)}") }
-                day.stress?.let { add("Oura day summary ${it.word}") }
-                day.resilience?.let { add("Oura resilience level ${it.word}") }
-                if (story.inRest(day.date)) add("Rest mode on this day")
-            }
-            BasicText(
-                if (parts.isEmpty()) "No summary for this day."
-                else parts.joinToString(" ${StoryFormat.MIDDOT} ").replaceFirstChar { it.uppercase() } + ".",
-                style = type.body.copy(color = palette.ink2),
-            )
         }
     }
 
     val weeksStress = weekMeans(story.completeDays.map { it.stressMin })
     val weeksRecovery = weekMeans(story.completeDays.map { it.recoveryMin })
-    StoryCard {
+    if (!compact) StoryCard {
         Kicker("What changed this week")
         if (weeksStress == null) {
             BasicText("Needs 6 days with a stress summary.", style = type.body.copy(color = palette.ink2))
@@ -279,6 +289,6 @@ internal fun StressDetail(
                 BasicText("n ${story.stressN} of $ACTIVITY_EARLY_BELOW days", style = type.caption.copy(color = palette.ink2))
             }
         }
-        AssociationNote()
+        BasicText("Excludes today (in progress).", style = type.caption.copy(color = palette.ink3))
     }
 }

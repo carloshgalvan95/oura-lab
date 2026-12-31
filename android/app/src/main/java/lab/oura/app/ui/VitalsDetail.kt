@@ -65,6 +65,7 @@ internal fun VitalsDetail(
     onMetric: (VitalMetric) -> Unit,
     onRange: (DetailRange) -> Unit,
     onScrub: (Int) -> Unit,
+    compact: Boolean = false,
 ) {
     val story = feed.vitals ?: return NoReading()
     val palette = LocalOuraPalette.current
@@ -78,24 +79,27 @@ internal fun VitalsDetail(
     val night = story.nightOn(day)
     val label = if (day != null && day != story.latest?.date) StoryFormat.fullDay(day) else "Latest night"
     val value = night?.value(active)
-    HeroBlock(
+    val chartHeight = if (compact) OuraLabChart.CompactDetailHeight else OuraLabChart.DetailHeight
+    val hasBand = story.n >= 7 && story.band(active) != null
+    HubDetailLead(
+        StoryCopy.vitalDetailTitle(active, values),
         DetailHero(
             kicker = StoryCopy.detailKicker(label, shown.size, values.count { it != null }),
-            numeral = value?.let { VitalFormat.value(active, it, fine = true) } ?: "No reading",
+            numeral = value?.let { VitalFormat.value(active, it) } ?: "No reading",
             words = "${StoryFormat.MIDDOT} ${vitalNote(active)}",
         ),
-        showNumeral,
+        showNumeral, range, onRange, story.nights.size, compact = compact,
+        pills = { VitalPills(active, carried, onMetric) },
     )
-    VitalPills(active, carried, onMetric)
-    RangePills(range, onRange, available = story.nights.size)
 
-    ChartCard(StoryCopy.vitalDetailTitle(active, values)) {
+    ChartCard {
         ScrubWell(
             shown.size,
             selected,
-            picked?.let { calloutFor(it.date, it.value(active)?.let { v -> VitalFormat.value(active, v, fine = true) }) },
+            picked?.let { calloutFor(it.date, it.value(active)?.let { v -> VitalFormat.value(active, v) }) },
             rightMargin = AxisLabelMargin,
-            legend = vitalLegend(active, story.band(active) != null),
+            legend = vitalLegend(active, hasBand),
+            chartHeight = chartHeight,
         ) { chartModifier ->
             VitalTrendChart(story, active, range.nights, chartModifier, selected, onScrub, OuraLabChart.CalloutLane)
         }
@@ -111,53 +115,54 @@ internal fun VitalsDetail(
         }
     }
 
-    StoryCard {
-        Kicker("What changed this week")
-        val trend = vitalTrend(story, active)
-        val recent = trend.recent
-        val longMean = trend.longMean
-        if (recent == null || longMean == null) {
-            BasicText("Needs 3 nights in the last 7 and 7 in the last 28.", style = type.body.copy(color = palette.ink2))
-        } else {
-            BasicText(StoryCopy.vitalTrendLine(trend), style = type.body.copy(color = palette.ink2))
-        }
-        val band = trend.band
-        val position = trend.position
-        if (band != null && position != null) {
-            BasicText(
-                "The last 7 nights sit ${position.words}, ${VitalFormat.band(active, band)}.",
-                style = type.caption.copy(color = palette.ink2),
-            )
-        } else if (band == null) {
-            BasicText("A personal range needs 14 nights.", style = type.caption.copy(color = palette.ink2))
-        }
-        if (trend.early) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) {
-                EarlyChip()
-                BasicText("n ${trend.nLong} of 28 nights", style = type.caption.copy(color = palette.ink2))
+    if (!compact) {
+        StoryCard {
+            Kicker("What changed this week")
+            val trend = vitalTrend(story, active)
+            val recent = trend.recent
+            val longMean = trend.longMean
+            if (recent == null || longMean == null) {
+                BasicText("Needs 3 nights in the last 7 and 7 in the last 28.", style = type.body.copy(color = palette.ink2))
+            } else {
+                BasicText(StoryCopy.vitalTrendLine(trend), style = type.body.copy(color = palette.ink2))
             }
-        }
-        val curve = night?.let { found -> curveMetric(active, found)?.let { found to it } }
-        if (night != null && curve != null) {
-            val (found, metricOfCurve) = curve
-            val overnight = found.overnight
-            val axis = overnightAxis(found, feed.sleep?.nightOn(found.date), feed.sleep?.stepMin ?: 5)
-            val series = overnight?.samples(metricOfCurve)
-            if (overnight != null && axis != null && series != null) {
-                Kicker("Overnight ${metricOfCurve.label} ${StoryFormat.MIDDOT} ${StoryFormat.monthDay(found.date)}")
-                Well(Modifier.fillMaxWidth().testTag("overnight-context")) {
-                    Column {
-                        OvernightCurve(
-                            series, axis.offsetOf(overnight.start), overnight.stepS, axis.spanS, axis.origin, metricOfCurve,
-                            "Overnight ${metricOfCurve.label} in 5 minute steps.",
-                            Modifier.height(OuraLabChart.RecoveryHeight),
-                            markLowest = metricOfCurve == VitalMetric.NightHr,
-                        )
-                        ChartLegend("Line: ${metricOfCurve.label} (${metricOfCurve.unit}) ${StoryFormat.MIDDOT} 5 minute steps")
+            val band = if (story.n >= 7) trend.band else null
+            val position = trend.position
+            if (band != null && position != null) {
+                BasicText(
+                    "The last 7 nights sit ${position.words}, ${VitalFormat.band(active, band)}.",
+                    style = type.caption.copy(color = palette.ink2),
+                )
+            } else if (band == null) {
+                BasicText("A personal range needs 14 nights.", style = type.caption.copy(color = palette.ink2))
+            }
+            if (trend.early) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) {
+                    EarlyChip()
+                    BasicText("n ${trend.nLong} of 28 nights", style = type.caption.copy(color = palette.ink2))
+                }
+            }
+            val curve = night?.let { found -> curveMetric(active, found)?.let { found to it } }
+            if (night != null && curve != null) {
+                val (found, metricOfCurve) = curve
+                val overnight = found.overnight
+                val axis = overnightAxis(found, feed.sleep?.nightOn(found.date), feed.sleep?.stepMin ?: 5)
+                val series = overnight?.samples(metricOfCurve)
+                if (overnight != null && axis != null && series != null) {
+                    Kicker("Overnight ${metricOfCurve.label} ${StoryFormat.MIDDOT} ${StoryFormat.monthDay(found.date)}")
+                    Well(Modifier.fillMaxWidth().testTag("overnight-context")) {
+                        Column {
+                            OvernightCurve(
+                                series, axis.offsetOf(overnight.start), overnight.stepS, axis.spanS, axis.origin, metricOfCurve,
+                                "Overnight ${metricOfCurve.label} in 5 minute steps.",
+                                Modifier.height(OuraLabChart.RecoveryHeight),
+                                markLowest = metricOfCurve == VitalMetric.NightHr,
+                            )
+                            ChartLegend("Line: ${metricOfCurve.label} (${metricOfCurve.unit}) ${StoryFormat.MIDDOT} 5 minute steps")
+                        }
                     }
                 }
             }
         }
-        AssociationNote()
     }
 }

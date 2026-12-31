@@ -142,27 +142,25 @@ fun vitalTrend(story: VitalsStory, metric: VitalMetric): VitalTrend {
 /** The metrics the snapshot carries any value for, in reading order. */
 fun carriedMetrics(story: VitalsStory): List<VitalMetric> = VitalMetric.entries.filter(story::has)
 
-/** Number words for a vital. The minus sign is U+2212. A temperature deviation always carries its sign. */
+/** Number words for a vital. The minus sign is U+2212. A temperature deviation always carries its sign and one decimal. */
 object VitalFormat {
     /** The figure with its unit: `54 ms`, `+0.1 \u00B0C`. */
     fun value(metric: VitalMetric, value: Float, fine: Boolean = false): String = "${number(metric, value, fine)} ${metric.unit}"
 
-    fun number(metric: VitalMetric, value: Float, fine: Boolean = false): String {
-        val decimals = if (metric == VitalMetric.Temperature && fine) 2 else metric.decimals
-        return if (metric.signed) StoryFormat.signed(value, decimals) else StoryFormat.plain(value, decimals)
+    fun number(metric: VitalMetric, value: Float, @Suppress("UNUSED_PARAMETER") fine: Boolean = false): String {
+        return if (metric.signed) StoryFormat.signed(value, metric.decimals) else StoryFormat.plain(value, metric.decimals)
     }
+
+    /** An axis tick with its unit, for example `59 ms` or `+0.3 \u00B0C`. */
+    fun axisTick(metric: VitalMetric, value: Float): String = value(metric, value)
 
     /** A change in the unit of the metric, always signed. */
-    fun change(metric: VitalMetric, value: Float): String {
-        val decimals = if (metric == VitalMetric.Temperature) 2 else metric.decimals
-        return "${StoryFormat.signed(value, decimals)} ${metric.unit}"
-    }
+    fun change(metric: VitalMetric, value: Float): String =
+        "${StoryFormat.signed(value, metric.decimals)} ${metric.unit}"
 
-    /** A size without a sign, for a phrase that already says higher or lower: `3 ms`, `0.12 \u00B0C`. */
-    fun amount(metric: VitalMetric, value: Float): String {
-        val decimals = if (metric == VitalMetric.Temperature) 2 else metric.decimals
-        return "${StoryFormat.plain(abs(value), decimals)} ${metric.unit}"
-    }
+    /** A size without a sign, for a phrase that already says higher or lower: `3 ms`, `0.1 \u00B0C`. */
+    fun amount(metric: VitalMetric, value: Float): String =
+        "${StoryFormat.plain(abs(value), metric.decimals)} ${metric.unit}"
 
     fun band(metric: VitalMetric, band: VitalBand): String =
         "${number(metric, band.low)} to ${number(metric, band.high)} ${metric.unit}"
@@ -263,7 +261,6 @@ fun overnightAxis(night: VitalNight, sleep: SleepNight?, stepMin: Int): Overnigh
     val phases = sleep?.phases
     val seriesEnd = overnight.steps.toLong() * overnight.stepS
     if (bed == null || phases.isNullOrEmpty()) return OvernightAxis(overnight.start, seriesEnd)
-    val offset = java.time.Duration.between(bed, overnight.start).seconds
     val hypnogramSpan = phases.size.toLong() * stepMin * 60L
-    return OvernightAxis(bed, maxOf(hypnogramSpan, offset + seriesEnd))
+    return OvernightAxis(bed, hypnogramSpan)
 }

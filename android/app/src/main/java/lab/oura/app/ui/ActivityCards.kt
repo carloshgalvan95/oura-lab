@@ -108,7 +108,7 @@ fun ActivityMiniCard(
                 )
             }
         }
-        if (story.early) EarlyChip()
+        if (story.early || story.n < 7) EarlyChip()
     }
 }
 
@@ -124,6 +124,7 @@ fun StressMiniCard(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
     active: Boolean = false,
+    balance: lab.oura.app.story.BalanceStory? = null,
 ) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
@@ -136,7 +137,7 @@ fun StressMiniCard(
         description = "Stress, ${stressWords(selected, day)}. Opens the detail.",
         active = active,
     ) {
-        Kicker("Stress ${StoryFormat.MIDDOT} n ${story.stressN}")
+        Kicker((if (balance != null) "Stress & balance" else "Stress") + " ${StoryFormat.MIDDOT} n ${story.stressN}")
         BasicText(
             stress?.let(::durationWords) ?: "No reading",
             style = type.metricL.copy(color = if (stress == null) palette.ink3 else palette.ink),
@@ -160,6 +161,9 @@ fun StressMiniCard(
                 Spacer(Modifier.height(OuraLabSpace.S))
                 BasicText("recovery ${day?.recoveryMin?.let(::durationWords) ?: "no reading"}", style = type.micro.copy(color = palette.ink3), maxLines = 1)
                 BasicText("Oura: ${day?.stress?.word ?: "no label"}", style = type.micro.copy(color = palette.ink3), maxLines = 1)
+                balance?.last?.let {
+                    BasicText("balance ${StoryFormat.minutes(it)}", style = type.micro.copy(color = palette.ink3), maxLines = 1)
+                }
             }
         }
         if (story.stressN < ACTIVITY_EARLY_BELOW) EarlyChip()
@@ -249,7 +253,7 @@ fun ActivityHighlightsCard(story: ActivityStory, onOpen: () -> Unit, modifier: M
                 ChartLegend(WeekdayLegend)
             }
         }
-        AssociationNote()
+        BasicText("Excludes today (in progress).", style = type.caption.copy(color = palette.ink3))
     }
 }
 
@@ -314,7 +318,7 @@ fun StressHighlightsCard(story: ActivityStory, onOpen: () -> Unit, modifier: Mod
             }
         }
         BasicText(StressNote, style = type.annotation.copy(color = palette.ink2), modifier = Modifier.testTag("stress-note"))
-        AssociationNote()
+        BasicText("Excludes today (in progress).", style = type.caption.copy(color = palette.ink3))
     }
 }
 

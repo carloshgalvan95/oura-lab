@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import lab.oura.app.story.SleepNight
@@ -56,7 +57,7 @@ fun SleepMiniCard(
     val date = selected ?: story.latest?.date
     val night = story.nightOn(date)
     StoryCard(
-        modifier = modifier,
+        modifier = modifier.testTag("sleep-card"),
         radius = OuraLabRadius.Mini,
         onClick = onOpen,
         description = "Sleep, ${sleepWords(date, night)}. Opens the detail.",
@@ -80,7 +81,7 @@ fun SleepMiniCard(
                 BasicText("REM ${stages?.rem?.let(::durationWords) ?: "no reading"}", style = type.micro.copy(color = palette.ink3), maxLines = 1)
             }
         }
-        if (story.early) EarlyChip()
+        if (story.early || story.n < 7) EarlyChip()
     }
 }
 
@@ -129,7 +130,7 @@ fun SleepHighlightsCard(story: SleepStory, onOpen: () -> Unit, modifier: Modifie
                 style = type.caption.copy(color = palette.ink2),
             )
         }
-        AssociationNote()
+        BasicText("Excludes nights with no reading.", style = type.caption.copy(color = palette.ink3))
     }
 }
 

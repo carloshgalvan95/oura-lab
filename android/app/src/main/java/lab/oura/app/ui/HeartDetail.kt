@@ -39,6 +39,7 @@ internal fun HeartDetail(
     showNumeral: Boolean,
     onRange: (DetailRange) -> Unit,
     onScrub: (Int) -> Unit,
+    compact: Boolean = false,
 ) {
     val story = feed.heart ?: return NoReading()
     val palette = LocalOuraPalette.current
@@ -48,7 +49,9 @@ internal fun HeartDetail(
     val day = picked ?: focusDate?.let(story::dayOn) ?: story.latest
     var segment by remember(day?.date) { mutableStateOf<IntRange?>(null) }
     var step by remember(day?.date) { mutableStateOf<Int?>(null) }
-    HeroBlock(
+    val chartHeight = if (compact) OuraLabChart.CompactDetailHeight else OuraLabChart.DetailHeight
+    HubDetailLead(
+        StoryCopy.heartRangeTitle(shown),
         DetailHero(
             kicker = StoryCopy.activityKicker(
                 heartDayLabel(day, story, picked != null),
@@ -58,22 +61,22 @@ internal fun HeartDetail(
             numeral = day?.avgAwakeBpm?.let(HeartFormat::bpm) ?: "No reading",
             words = day?.let(HeartFormat::range)?.let { "${StoryFormat.MIDDOT} $it" } ?: "",
         ),
-        showNumeral,
+        showNumeral, range, onRange, story.days.size, unit = "days", compact = compact,
     )
-    RangePills(range, onRange, available = story.days.size, unit = "days")
-    ChartCard(StoryCopy.heartRangeTitle(shown)) {
+    ChartCard {
         ScrubWell(
             shown.size,
             selected,
             picked?.let(::rangeCallout),
             rightMargin = AxisLabelMargin,
             legend = HeartRangeLegend,
+            chartHeight = chartHeight,
         ) { chartModifier ->
             HeartRangeChart(shown, chartModifier, selected, detail = true, onScrub = onScrub, topLane = OuraLabChart.CalloutLane)
         }
     }
     val curve = day?.curve
-    if (day != null && curve != null) {
+    if (!compact && day != null && curve != null) {
         val workouts = story.workoutsOn(day.date)
         val sessions = story.sessionsOn(day.date)
         val workoutRanges = workouts.mapNotNull { workout ->
@@ -126,21 +129,23 @@ internal fun HeartDetail(
             }
         }
     }
-    StoryCard {
-        Kicker("Around the day${day?.let { " ${StoryFormat.MIDDOT} ${StoryFormat.monthDay(it.date)}" }.orEmpty()}")
-        if (day == null) {
-            BasicText("No reading for this day.", style = type.body.copy(color = palette.ink2))
-        } else {
-            val parts = listOfNotNull(
-                day.minBpm?.let { "lowest awake ${HeartFormat.bpm(it)}" },
-                day.maxBpm?.let { "highest ${HeartFormat.bpm(it)}" },
-                day.avgAwakeBpm?.let { "mean ${HeartFormat.bpm(it)}" },
-            )
-            BasicText(
-                if (parts.isEmpty()) "No reading for this day." else parts.joinToString(" ${StoryFormat.MIDDOT} ")
-                    .replaceFirstChar { it.uppercase() } + ".",
-                style = type.body.copy(color = palette.ink2),
-            )
+    if (!compact) {
+        StoryCard {
+            Kicker("Around the day${day?.let { " ${StoryFormat.MIDDOT} ${StoryFormat.monthDay(it.date)}" }.orEmpty()}")
+            if (day == null) {
+                BasicText("No reading for this day.", style = type.body.copy(color = palette.ink2))
+            } else {
+                val parts = listOfNotNull(
+                    day.minBpm?.let { "lowest awake ${HeartFormat.bpm(it)}" },
+                    day.maxBpm?.let { "highest ${HeartFormat.bpm(it)}" },
+                    day.avgAwakeBpm?.let { "mean ${HeartFormat.bpm(it)}" },
+                )
+                BasicText(
+                    if (parts.isEmpty()) "No reading for this day." else parts.joinToString(" ${StoryFormat.MIDDOT} ")
+                        .replaceFirstChar { it.uppercase() } + ".",
+                    style = type.body.copy(color = palette.ink2),
+                )
+            }
         }
     }
 }
@@ -155,6 +160,7 @@ internal fun WorkoutsDetail(
     showNumeral: Boolean,
     onRange: (DetailRange) -> Unit,
     onScrub: (Int) -> Unit,
+    compact: Boolean = false,
 ) {
     val story = feed.heart ?: return NoReading()
     if (!story.hasWorkouts && !story.hasSessions) return NoReading()
@@ -174,16 +180,17 @@ internal fun WorkoutsDetail(
             chartDays.indexOfFirst { it.first == date }.takeIf { it >= 0 }
         }
     }
-    HeroBlock(
+    val chartHeight = if (compact) OuraLabChart.CompactDetailHeight else OuraLabChart.DetailHeight
+    HubDetailLead(
+        StoryCopy.workoutsRangeTitle(minutes, window),
         DetailHero(
             kicker = StoryCopy.workoutsKicker(window, story.workoutsIn(end, window)),
             numeral = HeartFormat.minutes(minutes),
             words = "${StoryFormat.MIDDOT} over $window days",
         ),
-        showNumeral,
+        showNumeral, range, onRange, story.days.size, unit = "days", compact = compact,
     )
-    RangePills(range, onRange, available = story.days.size, unit = "days")
-    ChartCard(StoryCopy.workoutsRangeTitle(minutes, window)) {
+    ChartCard {
         ScrubWell(
             chartDays.size,
             chartIndex,
@@ -193,6 +200,7 @@ internal fun WorkoutsDetail(
             },
             rightMargin = AxisLabelMargin,
             legend = if (weekly) "Bars: weekly workout minutes ${StoryFormat.MIDDOT} Dash: no workout" else WorkoutsWeekLegend,
+            chartHeight = chartHeight,
         ) { chartModifier ->
             WorkoutWeekChart(
                 story,
@@ -212,7 +220,7 @@ internal fun WorkoutsDetail(
         }
     }
     val byType = story.minutesByActivity(window)
-    if (byType.isNotEmpty()) {
+    if (!compact && byType.isNotEmpty()) {
         ChartCard(StoryCopy.workoutsTypeTitle(byType, window)) {
             Well(Modifier.fillMaxWidth()) {
                 WorkoutTypeBars(
@@ -224,13 +232,13 @@ internal fun WorkoutsDetail(
         }
     }
     val byIntensity = story.minutesByIntensity(window)
-    if (byIntensity.isNotEmpty()) {
+    if (!compact && byIntensity.isNotEmpty()) {
         StoryCard {
             Kicker("By intensity")
             WorkoutIntensityBar(byIntensity)
         }
     }
-    if (story.hasSessions) {
+    if (!compact && story.hasSessions) {
         StoryCard {
             Kicker("Sessions ${StoryFormat.MIDDOT} n ${story.sessions.size}")
             story.sessions.takeLast(8).forEach { session ->
@@ -241,9 +249,11 @@ internal fun WorkoutsDetail(
             }
         }
     }
-    BasicText(
-        "These charts describe workouts and sessions in your own data. They are not a training plan.",
-        style = type.caption.copy(color = palette.ink2),
-        modifier = Modifier.testTag("workouts-note"),
-    )
+    if (!compact) {
+        BasicText(
+            "These charts describe workouts and sessions in your own data. They are not a training plan.",
+            style = type.caption.copy(color = palette.ink2),
+            modifier = Modifier.testTag("workouts-note"),
+        )
+    }
 }

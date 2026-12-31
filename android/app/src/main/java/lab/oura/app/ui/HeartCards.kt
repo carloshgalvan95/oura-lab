@@ -54,7 +54,7 @@ fun HeartMiniCard(
         Well(Modifier.fillMaxWidth()) {
             HeartRangeChart(story.days.takeLast(14), Modifier.height(OuraLabChart.MiniHeight).fillMaxWidth())
         }
-        if (story.early) EarlyChip()
+        if (story.early || story.n < 7) EarlyChip()
     }
 }
 
@@ -89,7 +89,7 @@ fun WorkoutsMiniCard(
         Well(Modifier.fillMaxWidth()) {
             WorkoutWeekChart(story, end, Modifier.height(OuraLabChart.MiniHeight).fillMaxWidth())
         }
-        if (story.early) EarlyChip()
+        if (story.early || story.n < 7) EarlyChip()
     }
 }
 

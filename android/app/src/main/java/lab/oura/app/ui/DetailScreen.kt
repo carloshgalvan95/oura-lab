@@ -111,8 +111,8 @@ fun BackButton(onBack: () -> Unit, label: String, modifier: Modifier = Modifier)
 }
 
 /**
- * The range pills. With [available] nights cached, a range that asks for more than the cache holds is
- * dimmed and cannot be picked, and a caption says how many nights are cached.
+ * The range pills in one sunken track. A range that asks for more history than the brief holds is
+ * dimmed and cannot be picked.
  */
 @Composable
 fun RangePills(
@@ -120,36 +120,70 @@ fun RangePills(
     onSelect: (DetailRange) -> Unit,
     modifier: Modifier = Modifier,
     available: Int = Int.MAX_VALUE,
-    unit: String = "nights",
+    @Suppress("UNUSED_PARAMETER") unit: String = "nights",
 ) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(OuraLabSpace.Xs)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) {
-            DetailRange.entries.forEach { range ->
-                val on = range == selected
-                val open = rangeOpen(range, available)
-                val shape = RoundedCornerShape(OuraLabRadius.Full)
-                Box(
-                    Modifier
-                        .height(OuraLabSpace.TouchTarget)
-                        .clip(shape)
-                        .background(if (on) palette.moss else palette.tile)
-                        .border(OuraLabStroke.Hairline, if (on) palette.moss else palette.hairline, shape)
-                        .selectable(selected = on, enabled = open, role = Role.Tab) { onSelect(range) }
-                        .testTag("range-${range.name.lowercase()}"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    BasicText(
-                        range.label,
-                        style = type.bodyStrong.copy(color = if (on) palette.ctaOnMoss else if (open) palette.ink else palette.ink3),
-                        modifier = Modifier.padding(horizontal = OuraLabSpace.L),
-                    )
-                }
+    val track = RoundedCornerShape(OuraLabRadius.Full)
+    Row(
+        modifier
+            .height(OuraLabChart.RangeTrack)
+            .clip(track)
+            .background(palette.well)
+            .padding(OuraLabSpace.Xs),
+        horizontalArrangement = Arrangement.spacedBy(OuraLabSpace.Xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DetailRange.entries.forEach { range ->
+            val on = range == selected
+            val open = rangeOpen(range, available)
+            val shape = RoundedCornerShape(OuraLabRadius.Full)
+            Box(
+                Modifier
+                    .height(OuraLabChart.RangeTrack - OuraLabSpace.S)
+                    .clip(shape)
+                    .background(if (on) palette.moss else palette.well)
+                    .selectable(selected = on, enabled = open, role = Role.Tab) { onSelect(range) }
+                    .testTag("range-${range.name.lowercase()}"),
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText(
+                    range.label,
+                    style = type.bodyStrong.copy(color = if (on) palette.ctaOnMoss else if (open) palette.ink else palette.ink3),
+                    modifier = Modifier.padding(horizontal = OuraLabSpace.L),
+                )
             }
         }
-        if (DetailRange.entries.any { !rangeOpen(it, available) }) {
-            BasicText("$available $unit cached", style = type.caption.copy(color = palette.ink3), modifier = Modifier.testTag("range-note"))
+    }
+}
+
+/** The sentence title, hero and range of a hub detail. Compact mode puts the range beside the numeral. */
+@Composable
+internal fun HubDetailLead(
+    title: String,
+    hero: DetailHero,
+    showNumeral: Boolean,
+    range: DetailRange,
+    onRange: (DetailRange) -> Unit,
+    available: Int,
+    unit: String = "nights",
+    compact: Boolean = false,
+    pills: (@Composable () -> Unit)? = null,
+) {
+    val palette = LocalOuraPalette.current
+    val type = LocalOuraType.current
+    Column(verticalArrangement = Arrangement.spacedBy(OuraLabSpace.S)) {
+        BasicText(title, style = type.titleCard.copy(color = palette.ink), modifier = Modifier.testTag("detail-title"))
+        if (compact) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                HeroBlock(hero, showNumeral)
+                RangePills(range, onRange, available = available, unit = unit)
+            }
+            pills?.invoke()
+        } else {
+            HeroBlock(hero, showNumeral)
+            pills?.invoke()
+            RangePills(range, onRange, available = available, unit = unit)
         }
     }
 }
@@ -189,13 +223,14 @@ internal fun ScrubWell(
     modifier: Modifier = Modifier,
     rightMargin: Dp = OuraLabSpace.M,
     legend: String? = null,
+    chartHeight: Dp = OuraLabChart.DetailHeight,
     chart: @Composable (Modifier) -> Unit,
 ) {
     val haze = rememberHazeState()
     Well(modifier.fillMaxWidth()) {
         Column {
             Box(Modifier.fillMaxWidth()) {
-                chart(Modifier.height(OuraLabChart.DetailHeight).hazeSource(haze))
+                chart(Modifier.height(chartHeight).hazeSource(haze))
                 if (selected != null && callout != null) {
                     GlassCallout(
                         callout,
@@ -236,6 +271,7 @@ fun DetailScreen(
     marginOverride: Dp? = null,
     vital: VitalMetric = VitalMetric.Hrv,
     onVital: ((VitalMetric) -> Unit)? = null,
+    compact: Boolean = false,
 ) {
     val palette = LocalOuraPalette.current
     val type = LocalOuraType.current
@@ -266,21 +302,21 @@ fun DetailScreen(
             item(key = "body") {
                 Column(Modifier.feedEnter(0, ledger, "body"), verticalArrangement = Arrangement.spacedBy(OuraLabSpace.L)) {
                     when (kind) {
-                        DetailKind.Recovery -> RecoveryDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it })
-                        DetailKind.Weight -> WeightDetail(feed, range, selected, onBack != null, { range = it }, { selected = it })
-                        DetailKind.Balance -> BalanceDetail(feed, range, selected, onBack != null, { range = it }, { selected = it })
-                        DetailKind.Sleep -> SleepDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it })
+                        DetailKind.Recovery -> RecoveryDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it }, compact)
+                        DetailKind.Weight -> WeightDetail(feed, range, selected, onBack != null, { range = it }, { selected = it }, compact)
+                        DetailKind.Balance -> BalanceDetail(feed, range, selected, onBack != null, { range = it }, { selected = it }, compact)
+                        DetailKind.Sleep -> SleepDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it }, compact)
                         DetailKind.NightVitals -> VitalsDetail(
                             feed, shownVital, range, selected, focusDate, onBack != null,
-                            { shownVital = it; onVital?.invoke(it) }, { range = it }, { selected = it },
+                            { shownVital = it; onVital?.invoke(it) }, { range = it }, { selected = it }, compact,
                         )
-                        DetailKind.Activity -> ActivityDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it })
-                        DetailKind.Stress -> StressDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it })
-                        DetailKind.HeartRate -> HeartDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it })
-                        DetailKind.Workouts -> WorkoutsDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it })
+                        DetailKind.Activity -> ActivityDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it }, compact)
+                        DetailKind.Stress -> StressDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it }, compact)
+                        DetailKind.HeartRate -> HeartDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it }, compact)
+                        DetailKind.Workouts -> WorkoutsDetail(feed, range, selected, focusDate, onBack != null, { range = it }, { selected = it }, compact)
                         DetailKind.Associations -> AssociationsDetail(feed)
                     }
-                    BasicText(DETAIL_DISCLAIMER, style = type.annotation.copy(color = palette.ink2))
+                    if (!compact) BasicText(DETAIL_DISCLAIMER, style = type.annotation.copy(color = palette.ink2))
                 }
             }
         }
@@ -302,11 +338,13 @@ internal fun HeroBlock(hero: DetailHero, numeral: Boolean = true) {
     }
 }
 
-/** A detail's chart card: the headline in the serif, then the chart well. */
+/** A detail's chart card. A [title] is drawn only when the lead does not already carry that sentence. */
 @Composable
-internal fun ChartCard(title: String, content: @Composable () -> Unit) {
+internal fun ChartCard(title: String? = null, content: @Composable () -> Unit) {
     StoryCard {
-        BasicText(title, style = LocalOuraType.current.titleCard.copy(color = LocalOuraPalette.current.ink))
+        if (title != null) {
+            BasicText(title, style = LocalOuraType.current.titleCard.copy(color = LocalOuraPalette.current.ink))
+        }
         content()
     }
 }
@@ -320,6 +358,7 @@ private fun RecoveryDetail(
     showNumeral: Boolean,
     onRange: (DetailRange) -> Unit,
     onScrub: (Int) -> Unit,
+    compact: Boolean,
 ) {
     val story = feed.recovery ?: return NoReading()
     val shown = story.nights.takeLast(range.nights)
@@ -335,28 +374,34 @@ private fun RecoveryDetail(
     } else {
         DetailHero(kicker, "No reading", "")
     }
-    HeroBlock(hero, showNumeral)
-    RangePills(range, onRange, available = story.nights.size)
     val share = story.zoneShare(range.nights)
-    ChartCard(StoryCopy.recoveryDetailTitle(share, night?.zone)) {
-        ScrubWell(shown.size, selected, picked?.let(::nightCallout), rightMargin = ZoneLabelMargin, legend = RecoveryLegend) { chartModifier ->
+    val chartHeight = if (compact) OuraLabChart.CompactDetailHeight else OuraLabChart.DetailHeight
+    HubDetailLead(StoryCopy.recoveryDetailTitle(share, night?.zone), hero, showNumeral, range, onRange, story.nights.size, compact = compact)
+    ChartCard {
+        ScrubWell(
+            shown.size, selected, picked?.let(::nightCallout), rightMargin = ZoneLabelMargin, legend = RecoveryLegend,
+            chartHeight = chartHeight,
+        ) { chartModifier ->
             RecoveryChart(story, range.nights, chartModifier, selected, onScrub, OuraLabChart.CalloutLane, markedDate = (focus ?: story.latest)?.date)
         }
     }
-    StoryCard {
-        Kicker("What changed this week")
-        val means = weekMeans(story.nights.map { it.index })
-        if (means == null) {
-            BasicText("Needs 6 nights with a reading.", style = LocalOuraType.current.body.copy(color = LocalOuraPalette.current.ink2))
-        } else {
-            SummaryLine("Last 7 nights", "${StoryFormat.signed(means.recent, 2)} ${StoryFormat.MIDDOT} n ${means.nRecent}")
-            SummaryLine("The 7 before", "${StoryFormat.signed(means.before, 2)} ${StoryFormat.MIDDOT} n ${means.nBefore}")
-            SummaryLine("Change", StoryFormat.signed(means.change, 2))
+    if (!compact) {
+        StoryCard {
+            Kicker("What changed this week")
+            val means = weekMeans(story.nights.map { it.index })
+            if (means == null) {
+                BasicText("Needs 6 nights with a reading.", style = LocalOuraType.current.body.copy(color = LocalOuraPalette.current.ink2))
+            } else {
+                BasicText(
+                    "Last 7 nights ${StoryFormat.signed(means.recent, 2)} ${StoryFormat.MIDDOT} the 7 before ${StoryFormat.signed(means.before, 2)} ${StoryFormat.MIDDOT} change ${StoryFormat.signed(means.change, 2)} ${StoryFormat.MIDDOT} n ${means.nRecent}",
+                    style = LocalOuraType.current.body.copy(color = LocalOuraPalette.current.ink2),
+                )
+            }
         }
-    }
-    StoryCard {
-        Kicker("Nights by zone ${StoryFormat.MIDDOT} n ${share.total}")
-        ZoneBar(share)
+        StoryCard {
+            Kicker("Nights by zone ${StoryFormat.MIDDOT} n ${share.total}")
+            ZoneBar(share)
+        }
     }
 }
 
@@ -368,33 +413,40 @@ private fun WeightDetail(
     showNumeral: Boolean,
     onRange: (DetailRange) -> Unit,
     onScrub: (Int) -> Unit,
+    compact: Boolean,
 ) {
     val story = feed.weight ?: return NoReading()
     val dates = story.dates.takeLast(range.nights)
     val values = story.kg.takeLast(range.nights)
     val value = selected?.let { values.getOrNull(it) } ?: story.last
     val date = selected?.let { dates.getOrNull(it) }
-    HeroBlock(
-        DetailHero(
-            kicker = StoryCopy.detailKicker(date?.let(StoryFormat::monthDay) ?: "Last reading", values.size, values.count { it != null }),
-            numeral = value?.let(StoryFormat::kg) ?: "No reading",
-            words = story.weeklySlope?.let { "${StoryFormat.MIDDOT} ${StoryFormat.weeklyKg(it)}" } ?: "",
-        ),
-        showNumeral,
+    val hero = DetailHero(
+        kicker = StoryCopy.detailKicker(date?.let(StoryFormat::monthDay) ?: "Last reading", values.size, values.count { it != null }),
+        numeral = value?.let(StoryFormat::kg) ?: "No reading",
+        words = story.weeklySlope?.let { "${StoryFormat.MIDDOT} ${StoryFormat.weeklyKg(it)}" } ?: "",
     )
-    RangePills(range, onRange, available = story.dates.size)
-    ChartCard(StoryCopy.weightTitle(story)) {
-        ScrubWell(values.size, selected, date?.let { calloutFor(it, values.getOrNull(selected)?.let(StoryFormat::kg)) }, rightMargin = AxisLabelMargin, legend = WeightLegend) { chartModifier ->
+    val chartHeight = if (compact) OuraLabChart.CompactDetailHeight else OuraLabChart.DetailHeight
+    HubDetailLead(StoryCopy.weightTitle(story), hero, showNumeral, range, onRange, story.dates.size, compact = compact)
+    ChartCard {
+        ScrubWell(
+            values.size, selected, date?.let { calloutFor(it, values.getOrNull(selected)?.let(StoryFormat::kg)) },
+            rightMargin = AxisLabelMargin, legend = WeightLegend, chartHeight = chartHeight,
+        ) { chartModifier ->
             WeightChart(story, range.nights, chartModifier, true, selected, onScrub, OuraLabChart.CalloutLane)
         }
     }
-    StoryCard {
-        Kicker("Trend summary")
-        SummaryLine("Weekly trend", story.weeklySlope?.let(StoryFormat::weeklyKg) ?: "needs more nights")
+    if (!compact) {
         val span = valueRange(values)
-        SummaryLine("Range", span?.let { "${StoryFormat.kg(it.low)} to ${StoryFormat.kg(it.high)}" } ?: "no reading")
-        SummaryLine("Readings in range", (span?.n ?: 0).toString())
-        story.source?.let { SummaryLine("Source", it) }
+        val parts = listOfNotNull(
+            story.weeklySlope?.let { "Weekly trend ${StoryFormat.weeklyKg(it)}" } ?: "Weekly trend needs more nights",
+            span?.let { "Range ${StoryFormat.kg(it.low)} to ${StoryFormat.kg(it.high)}" },
+            span?.let { "n ${it.n}" },
+            story.source,
+        )
+        StoryCard {
+            Kicker("Trend summary")
+            BasicText(parts.joinToString(" ${StoryFormat.MIDDOT} ") + ".", style = LocalOuraType.current.body.copy(color = LocalOuraPalette.current.ink2))
+        }
     }
 }
 
@@ -406,33 +458,38 @@ private fun BalanceDetail(
     showNumeral: Boolean,
     onRange: (DetailRange) -> Unit,
     onScrub: (Int) -> Unit,
+    compact: Boolean,
 ) {
     val story = feed.balance ?: return NoReading()
     val dates = story.dates.takeLast(range.nights)
     val values = story.values.takeLast(range.nights)
     val value = selected?.let { values.getOrNull(it) } ?: story.last
     val date = selected?.let { dates.getOrNull(it) }
-    HeroBlock(
-        DetailHero(
-            kicker = StoryCopy.detailKicker(date?.let(StoryFormat::monthDay) ?: "Last night", values.size, values.count { it != null }),
-            numeral = value?.let(StoryFormat::minutes) ?: "No reading",
-            words = "",
-        ),
-        showNumeral,
+    val hero = DetailHero(
+        kicker = StoryCopy.detailKicker(date?.let(StoryFormat::monthDay) ?: "Last night", values.size, values.count { it != null }),
+        numeral = value?.let(StoryFormat::minutes) ?: "No reading",
+        words = "",
     )
-    RangePills(range, onRange, available = story.dates.size)
     val split = balanceSplit(values)
-    ChartCard(StoryCopy.balanceDetailTitle(split)) {
-        ScrubWell(values.size, selected, date?.let { calloutFor(it, values.getOrNull(selected)?.let(StoryFormat::minutes)) }, rightMargin = AxisLabelMargin, legend = BalanceLegend) { chartModifier ->
+    val chartHeight = if (compact) OuraLabChart.CompactDetailHeight else OuraLabChart.DetailHeight
+    HubDetailLead(StoryCopy.balanceDetailTitle(split), hero, showNumeral, range, onRange, story.dates.size, compact = compact)
+    ChartCard {
+        ScrubWell(
+            values.size, selected, date?.let { calloutFor(it, values.getOrNull(selected)?.let(StoryFormat::minutes)) },
+            rightMargin = AxisLabelMargin, legend = BalanceLegend, chartHeight = chartHeight,
+        ) { chartModifier ->
             BalanceChart(story, range.nights, chartModifier, true, selected, onScrub, OuraLabChart.CalloutLane)
         }
     }
-    StoryCard {
-        Kicker("Nights split ${StoryFormat.MIDDOT} n ${split.total}")
-        SummaryLine("Recovery ahead of stress", split.positive.toString())
-        SummaryLine("Stress ahead of recovery", split.negative.toString())
-        if (split.even > 0) SummaryLine("Even", split.even.toString())
-        SummaryLine("Mean", split.mean?.let(StoryFormat::minutes) ?: "no reading")
+    if (!compact) {
+        val even = if (split.even > 0) " ${StoryFormat.MIDDOT} ${split.even} even" else ""
+        StoryCard {
+            Kicker("Nights split ${StoryFormat.MIDDOT} n ${split.total}")
+            BasicText(
+                "${split.positive} nights with recovery ahead of stress ${StoryFormat.MIDDOT} ${split.negative} with stress ahead$even ${StoryFormat.MIDDOT} mean ${split.mean?.let(StoryFormat::minutes) ?: "no reading"}.",
+                style = LocalOuraType.current.body.copy(color = LocalOuraPalette.current.ink2),
+            )
+        }
     }
 }
 
@@ -441,6 +498,8 @@ private fun AssociationsDetail(feed: StoryFeed) {
     val story = feed.associations ?: return NoReading()
     val top = strongest(story.rows)
     val n = story.rows.maxOfOrNull { it.n } ?: 0
+    val shownRows = story.rows.filter { it.n > 0 }
+    val missing = story.rows.size - shownRows.size
     HeroBlock(
         DetailHero(
             kicker = "Strongest association ${StoryFormat.MIDDOT} n $n",
@@ -448,10 +507,26 @@ private fun AssociationsDetail(feed: StoryFeed) {
             words = top?.let { "${StoryFormat.MIDDOT} ${it.label}" } ?: "",
         ),
     )
-    Well(Modifier.fillMaxWidth()) { ForestPlot(story.rows, Modifier.padding(OuraLabSpace.M)) }
-    BasicText(StoryFormat.interval(story.intervalLevel), style = LocalOuraType.current.caption.copy(color = LocalOuraPalette.current.ink3))
-    feed.lags?.let { lags -> Well(Modifier.fillMaxWidth()) { LagStoneMap(lags.rows, Modifier.padding(OuraLabSpace.M)) } }
-    AssociationNote()
+    StoryCard {
+        BasicText(StoryCopy.associationsTitle(story), style = LocalOuraType.current.titleCard.copy(color = LocalOuraPalette.current.ink))
+        Well(Modifier.fillMaxWidth()) { ForestPlot(shownRows, Modifier.padding(OuraLabSpace.M)) }
+        BasicText(StoryFormat.interval(story.intervalLevel), style = LocalOuraType.current.caption.copy(color = LocalOuraPalette.current.ink3))
+        if (missing > 0) {
+            val word = if (missing == 1) "pair needs" else "pairs need"
+            BasicText("$missing $word more nights.", style = LocalOuraType.current.caption.copy(color = LocalOuraPalette.current.ink3))
+        }
+        AssociationNote()
+    }
+    feed.lags?.let { lags ->
+        val lagRows = lags.rows.filter { row -> row.stones.any { it.n > 0 } }
+        if (lagRows.isNotEmpty()) {
+            StoryCard {
+                BasicText(StoryCopy.lagsTitle(lags), style = LocalOuraType.current.titleCard.copy(color = LocalOuraPalette.current.ink))
+                Well(Modifier.fillMaxWidth()) { LagStoneMap(lagRows, Modifier.padding(OuraLabSpace.M)) }
+                AssociationNote()
+            }
+        }
+    }
 }
 
 @Composable
