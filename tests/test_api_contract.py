@@ -190,6 +190,37 @@ def test_activity_domain_schema_is_additive_and_rejects_bad_shapes() -> None:
     assert list(snapshot.iter_errors({**payload, "domains": {"activity": lone}}))
 
 
+def test_heart_domain_schema_is_additive_and_rejects_bad_shapes() -> None:
+    """The heart domain validates as committed and without its optional parts."""
+    snapshot = _validator("snapshot.schema.json")
+    payload = fixtures()["detail_long_90.json"]
+    assert isinstance(payload, dict)
+    snapshot.validate(payload)
+    lean = {key: value for key, value in payload["domains"].items() if key != "heart"}
+    snapshot.validate({**payload, "domains": lean})
+    sparse = fixtures()["detail_sparse.json"]
+    assert isinstance(sparse, dict)
+    snapshot.validate(sparse)
+    assert "workouts" not in sparse["domains"]["heart"]
+
+    def broken(change: dict[str, object]) -> dict[str, object]:
+        heart = dict(payload["domains"]["heart"])
+        heart.update(change)
+        return {**payload, "domains": {"heart": heart}}
+
+    for change in (
+        {"id": "workout"},
+        {"hr_min_bpm": [1.5]},
+        {"hr_max_bpm": [10]},
+        {"hr_avg_awake_bpm": ["x"]},
+        {"hr_step_s": 60},
+        {"workouts": [{"day": "2024-06-01"}]},
+        {"days": []},
+    ):
+        errors = list(snapshot.iter_errors(broken(change)))
+        assert errors, change
+
+
 def test_openapi_examples_and_shape() -> None:
     """The OpenAPI document is v1, has no user id, and its examples validate."""
     document = yaml.safe_load(OPENAPI.read_text(encoding="utf-8"))

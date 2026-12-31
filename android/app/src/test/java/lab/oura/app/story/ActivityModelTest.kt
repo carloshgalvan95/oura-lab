@@ -208,7 +208,7 @@ class ActivityModelTest {
         val snapshot = parseSnapshot(File(fixtures, "normal_day.json").readText())
         val feed = StoryBuilder.from(snapshot)
         assertNotNull(feed.activity)
-        val alone = feed.copy(recovery = null, weight = null, balance = null, sleep = null, vitals = null)
+        val alone = feed.copy(recovery = null, weight = null, balance = null, sleep = null, vitals = null, heart = null)
         assertFalse(alone.isEmpty)
         assertTrue(alone.copy(activity = null).isEmpty)
         val older = parseSnapshot(
